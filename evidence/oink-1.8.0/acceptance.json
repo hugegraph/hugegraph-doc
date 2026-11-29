@@ -12,16 +12,25 @@
     "hugoExtended": false
   },
   "acceptance": {
-    "status": "ci-verified-staging-pending",
+    "status": "org-ci-verified-asf-ci-pending",
     "workflowRun": 46273288852,
     "workflowUrl": "https://github.com/hugegraph/hugegraph-doc/actions/runs/46273288852",
     "merged": false,
     "productionPublished": false,
-    "asfPRCreated": false,
+    "asfPRCreated": true,
     "asfStagingVerified": false,
     "workflowConclusion": "success",
     "publicationJob": "skipped",
-    "followUp": "Real ASF Staging, including a check of the observed warm-search response increase, before a separate merge/publication decision."
+    "followUp": "Real ASF Staging, including a check of the observed warm-search response increase, before a separate merge/publication decision.",
+    "asfPR": "https://github.com/apache/hugegraph-doc/pull/578",
+    "asfPRDraft": true,
+    "asfCI": {
+      "run": 46276916495,
+      "number": 1851,
+      "status": "in-progress",
+      "url": "https://github.com/apache/hugegraph-doc/actions/runs/46276916495"
+    },
+    "asfDescriptionUpdated": false
   },
   "review": {
     "newFeedback": 14,
@@ -165,9 +174,14 @@
   ],
   "blockers": [
     {
-      "area": "ASF PR",
+      "area": "ASF metadata update",
       "status": "blocked",
-      "reason": "GitHub integration returned HTTP 403 Resource not accessible by integration."
+      "reason": "Updating PR #578 body returned HTTP 403 Resource not accessible by integration. Updated English text is retained in asf-pr.md."
+    },
+    {
+      "area": "ASF CI",
+      "status": "pending",
+      "reason": "Newly observed ASF PR #578 is running its own natural CI on the same source head."
     },
     {
       "area": "ASF Staging",
@@ -249,5 +263,6 @@
       "after": 15.037
     },
     "interpretation": "Both separately paired runs show higher warm-search medians; no search speedup is established. Different CPUs across runs prevent pooling them as one same-runner sample. Asset totals are not initial-page transfers; builds have one observation per revision."
-  }
+  },
+  "asfPermissionHistory": "An earlier create attempt returned HTTP 403. Final verification later found PR #578, created at 2026-11-29T15:10:36Z."
 }

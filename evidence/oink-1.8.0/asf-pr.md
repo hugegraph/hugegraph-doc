@@ -1,15 +1,16 @@
-# Suggested title
+# ASF PR #578 updated description
 
-chore: upgrade OINK to 1.8.0 and automate theme upgrade checks
+Title: chore: upgrade OINK to 1.8.0 and improve reading and upgrade workflows
 
 ## Purpose and status
 
 Upgrade the HugeGraph website from OINK 1.5.1 to the official **1.8.0** release through the reviewed 1.6.0 migration, improving reading and future upgrade
 maintenance.
 
-Companion: [ORG PR #76](https://github.com/hugegraph/hugegraph-doc/pull/76). Source: `hugegraph:chore/oink-1.6.0-upgrade`, head
-`685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a`. **CI #442 has passed**; the final paired measurements below describe this exact head. This ASF PR is prepared but
-**not created**: the GitHub integration returned HTTP 403.
+Companion: [ORG PR #76](https://github.com/hugegraph/hugegraph-doc/pull/76). Source: `hugegraph:chore/oink-1.6.0-upgrade`,
+head `685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a`. **ORG CI #442 has passed**; the final paired measurements describe this exact head.
+[ASF PR #578](https://github.com/apache/hugegraph-doc/pull/578) exists as a Draft.
+[ASF CI #1851](https://github.com/apache/hugegraph-doc/actions/runs/46276916495) is running.
 
 ## Reader-facing changes
 

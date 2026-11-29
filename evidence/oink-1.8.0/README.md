@@ -1,6 +1,7 @@
 # OINK 1.8.0 upgrade report and evidence
 
-[ORG PR #76](https://github.com/hugegraph/hugegraph-doc/pull/76) is open and non-draft. Implementation and CI are complete; real ASF Staging remains pending.
+[ORG PR #76](https://github.com/hugegraph/hugegraph-doc/pull/76) is open and non-draft. Implementation and ORG CI are complete; ASF CI and real Staging remain
+pending.
 This branch stores evidence separately from the implementation and is not a publication branch.
 
 ## Source and scope
@@ -152,7 +153,10 @@ The helper keeps failure reports and user changes; boundary checks are not an at
 
 ## Follow-up and future upgrades
 
-ASF PR creation returned **HTTP 403: Resource not accessible by integration**. An [English PR draft](asf-pr.md) is ready for an authorized account.
+[ASF PR #578](https://github.com/apache/hugegraph-doc/pull/578) now exists as a Draft on the same source head.
+[ASF CI #1851](https://github.com/apache/hugegraph-doc/actions/runs/46276916495) is running; ORG success is not relabeled as an ASF result.
+The earlier API creation attempt returned HTTP 403; the PR appeared later during final verification.
+Updating its body also returned HTTP 403. The [updated English description](asf-pr.md) is prepared but has not been applied by this integration.
 Real ASF Staging also needs the [trusted master workflow
 prerequisite](https://github.com/hugegraph/hugegraph-doc/commit/aabf5ddc77b9ebbfbca21226570a6526c322e0c7)
 and a candidate branch in the ASF repository. Coordinate the prerequisite separately because merging it can trigger the existing Production workflow.
