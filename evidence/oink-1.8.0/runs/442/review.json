@@ -1,0 +1,176 @@
+{
+  "baseHead": "309011eab90ae2ab259e525a5030e8c8ecaaa8b8",
+  "head": "685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a",
+  "from": "v1.6.0",
+  "to": "v1.8.0",
+  "mode": "ci-evidence-only",
+  "status": "ci-evidence-only",
+  "scope": "Paired latest-only screenshots and measurements; not full acceptance.",
+  "steps": [
+    {
+      "command": [
+        "git",
+        "worktree",
+        "add",
+        "--detach",
+        "/home/runner/work/_temp/oink-evidence/before-source",
+        "309011eab90ae2ab259e525a5030e8c8ecaaa8b8"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/001.log",
+      "status": "passed",
+      "seconds": 0.212
+    },
+    {
+      "command": [
+        "/home/runner/work/_temp/oink-evidence/before-source/scripts/hugo.sh",
+        "build",
+        "--destination",
+        "/home/runner/work/_temp/oink-evidence/baseline-site"
+      ],
+      "cwd": "/home/runner/work/_temp/oink-evidence/before-source",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/002.log",
+      "status": "passed",
+      "seconds": 15.951
+    },
+    {
+      "command": [
+        "npm",
+        "ci"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc/tests/e2e",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/003.log",
+      "status": "passed",
+      "seconds": 0.327
+    },
+    {
+      "command": [
+        "npx",
+        "playwright",
+        "install",
+        "chromium"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc/tests/e2e",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/004.log",
+      "status": "passed",
+      "seconds": 0.537
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:visual",
+        "--",
+        "--grep",
+        "en-upgrade-home-slate-light|en-fields-desktop-light|cn-fields-mobile-dark|en-search-desktop-light|en-duo-desktop|cn-duo-mobile|en-appearance-desktop-light|cn-appearance-mobile-dark|upgrade-release-mobile-light|en-upgrade-help-desktop-light"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc/tests/e2e",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/005.log",
+      "status": "passed",
+      "seconds": 14.322
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:metrics"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc/tests/e2e",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/006.log",
+      "status": "passed",
+      "seconds": 21.791
+    },
+    {
+      "command": [
+        "scripts/hugo.sh",
+        "build",
+        "--destination",
+        "/home/runner/work/_temp/oink-evidence/strict"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/007.log",
+      "status": "passed",
+      "seconds": 15.036
+    },
+    {
+      "command": [
+        "npx",
+        "playwright",
+        "install",
+        "chromium"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc/tests/e2e",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/008.log",
+      "status": "passed",
+      "seconds": 0.541
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:visual",
+        "--",
+        "--grep",
+        "en-upgrade-home-slate-light|en-fields-desktop-light|cn-fields-mobile-dark|en-search-desktop-light|en-duo-desktop|cn-duo-mobile|en-appearance-desktop-light|cn-appearance-mobile-dark|upgrade-release-mobile-light|en-upgrade-help-desktop-light"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc/tests/e2e",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/009.log",
+      "status": "passed",
+      "seconds": 17.147
+    },
+    {
+      "command": [
+        "npm",
+        "run",
+        "test:metrics"
+      ],
+      "cwd": "/home/runner/work/hugegraph-doc/hugegraph-doc/tests/e2e",
+      "log": "/home/runner/work/_temp/oink-evidence/logs/010.log",
+      "status": "passed",
+      "seconds": 24.29
+    }
+  ],
+  "before": {
+    "status": "passed",
+    "source": "309011eab90ae2ab259e525a5030e8c8ecaaa8b8",
+    "hugo": "hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio",
+    "metrics": "/home/runner/work/_temp/oink-evidence/before-metrics.json",
+    "captures": "/home/runner/work/_temp/oink-evidence/before"
+  },
+  "browserLock": "02b5d8698a50512a1590c96da80e0b8a0d0fc4044b749529c8fcf7f51865c491",
+  "browsers": [
+    "chromium"
+  ],
+  "performance": {
+    "buildSeconds": {
+      "before": 15.952,
+      "after": 15.037,
+      "change": -0.915,
+      "percent": -5.74
+    },
+    "bytes": {
+      "css": {
+        "before": 761804,
+        "after": 848731,
+        "change": 86927,
+        "percent": 11.41
+      },
+      "js": {
+        "before": 10620847,
+        "after": 10910671,
+        "change": 289824,
+        "percent": 2.73
+      },
+      "search": {
+        "before": 3294910,
+        "after": 3294734,
+        "change": -176,
+        "percent": -0.01
+      }
+    },
+    "beforeBrowser": "/home/runner/work/_temp/oink-evidence/before-browser",
+    "afterBrowser": "/home/runner/work/_temp/oink-evidence/after-browser",
+    "conditions": "Same runner; isolated Hugo caches. Toolchain versions recorded separately. One build sample per revision; not a benchmark claim."
+  },
+  "acceptance": "Advisory evidence only; blocking build/E2E and ASF Staging remain separate."
+}

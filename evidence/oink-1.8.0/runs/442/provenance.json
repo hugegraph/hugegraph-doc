@@ -1,0 +1,67 @@
+{
+  "workflowRun": 46273288852,
+  "url": "https://github.com/hugegraph/hugegraph-doc/actions/runs/46273288852",
+  "sourceHead": "685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a",
+  "baseHead": "309011eab90ae2ab259e525a5030e8c8ecaaa8b8",
+  "artifactId": 15316410468,
+  "artifactBytes": 41013310,
+  "artifactSha256": "9e9d06e82a3b415277877a878dfee33e86da4b5dfa74c97a5ceadf7ffd83522e",
+  "retained": "Unmodified reports, raw measurements, complete workflow job logs and three representative screenshot pairs; the full capture set is in the Actions artifact.",
+  "files": {
+    "review.json": "f3f6afa581b9c4ecb75eed627552a1e3d19fd9f22e66ea6d336e0796cda5b5db",
+    "report.md": "697e10546a5018e6ef657190ed317035e79649c9d6f563a6aecd3df62123163e",
+    "toolchain.json": "094a18d3e26be287869bea8101851d48a8eee1d9a56694c4075ad240a9cb5ccd",
+    "before-metrics.json": "7388faececfa4a82af1ccd8f91717ede8da01c0f0ff133d084fcf6f82caed24a",
+    "after-metrics.json": "2a9f887fb5e065f0d51e7ef965f75877603c28eb49dc2fe4237d5aff03c99c4e",
+    "before-browser/metrics.json": "5e5dd3b745a2137676d018ad3f851447ffd52b8d2d01bcb2b2f229ac0cc81f0c",
+    "after-browser/metrics.json": "cde3c34c33e125ec78955a783dc7743f98c1240cb2aeac96d649d6996207d00d",
+    "before/cn-upgrade-release-mobile-light.png": "c6be54a26e41e98673b471638676d6741f285fa6ee2637d8e0d92acf6b3ccd87",
+    "before/cn-appearance-mobile-dark.png": "d21785cbfd0cf66ae1d8e47fc7a6f63795b9cc9a9374f53d3412fc302583de04",
+    "before/en-upgrade-help-desktop-light.png": "c21cc004a419f5d11c3471e883f41962340f8327b6dd213a8650666ec5ad7271",
+    "after/cn-upgrade-release-mobile-light.png": "a7fd8f1887ee2139511adabc2f26b65689b2efeeb67fcd4029ca7e6a3815a077",
+    "after/cn-appearance-mobile-dark.png": "931d89533c8a67e2a3c24e7c75bb6d7a7cb2feb081f8df8e16bfe74c6bf67c61",
+    "after/en-upgrade-help-desktop-light.png": "597448e8e5b3ea6d5361796d6ceca55fa81eb0de52440690820806c27b3732e7",
+    "logs/prepare.log": "c34fa5813a3cfba6ae1550303e406dbca15cbcc097cc1a7974d087fb623d5c91",
+    "logs/build-group-0.log": "4f7f7442ce14d9194f3c5046a5aaf88aa3f5199f3f96f4b4826115b64c1e3e4d",
+    "logs/aggregate.log": "ddb0a18f0ab3fb9a6b10f75d3766289ec68fe90e329683c4155fd6a201edd40f",
+    "logs/visual.log": "3606a31e8a971d996fc79db40817d17e6b280b253571b2015b9cf34555fca974"
+  },
+  "jobs": {
+    "prepare": 141378785082,
+    "build-group-0": 141379334015,
+    "aggregate": 141379875208,
+    "visual": 141385099684
+  },
+  "ci": {
+    "status": "success",
+    "versions": [
+      "latest",
+      "1.7",
+      "1.5",
+      "1.3",
+      "1.0"
+    ],
+    "html": 1189,
+    "files": 3926,
+    "errorDocuments": 10,
+    "pythonDistinct": 326,
+    "pythonBeforeBuildPassed": 325,
+    "pythonRenderedDownloadPassed": 1,
+    "uiAi": 83,
+    "nodeContracts": 26,
+    "chromium": 495,
+    "firefoxWebkit": 52,
+    "visual": 111,
+    "pairedScreenshotsPerRevision": 11,
+    "searchSamplesPerRevision": 20,
+    "publish": "skipped"
+  },
+  "visualReview": "Three raw Before/After pairs inspected independently. Long English help wraps with no visible keycap overlap; six themes and all mobile appearance controls fit; release notes retain aligned headings and readable long code. Automated EN/CN help geometry passed in all three engines.",
+  "measurementEnvironment": {
+    "platform": "linux",
+    "architecture": "x64",
+    "cpu": "Intel(R) Xeon(R) 6975P-C",
+    "node": "v24.22.3",
+    "workers": 1
+  }
+}

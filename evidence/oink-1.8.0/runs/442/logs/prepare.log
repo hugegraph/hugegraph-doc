@@ -1,0 +1,1234 @@
+﻿2026-11-29T14:31:29.3777635Z Current runner version: '2.338.2'
+2026-11-29T14:31:29.3801873Z ##[group]Runner Image Provisioner
+2026-11-29T14:31:29.3802774Z Hosted Compute Agent
+2026-11-29T14:31:29.3803666Z Version: 20261111.635
+2026-11-29T14:31:29.3804379Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-11-29T14:31:29.3805160Z Build Date: 2026-11-11T01:49:01Z
+2026-11-29T14:31:29.3805876Z Worker ID: {14e12015-24f3-42b6-b629-5dfd0a8392d1}
+2026-11-29T14:31:29.3806581Z Region: westus2
+2026-11-29T14:31:29.3807173Z Cloud: Azure
+2026-11-29T14:31:29.3807777Z ##[endgroup]
+2026-11-29T14:31:29.3809229Z ##[group]Operating System
+2026-11-29T14:31:29.3809986Z Ubuntu
+2026-11-29T14:31:29.3810553Z 26.04.1
+2026-11-29T14:31:29.3811125Z LTS
+2026-11-29T14:31:29.3811729Z ##[endgroup]
+2026-11-29T14:31:29.3812272Z ##[group]Runner Image
+2026-11-29T14:31:29.3812947Z Image: ubuntu-26.04
+2026-11-29T14:31:29.3813887Z Version: 20261122.9.1
+2026-11-29T14:31:29.3815257Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-11-29T14:31:29.3816818Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-11-29T14:31:29.3817870Z ##[endgroup]
+2026-11-29T14:31:29.3818961Z ##[group]GITHUB_TOKEN Permissions
+2026-11-29T14:31:29.3820904Z Contents: read
+2026-11-29T14:31:29.3821532Z Metadata: read
+2026-11-29T14:31:29.3822171Z ##[endgroup]
+2026-11-29T14:31:29.3824582Z Secret source: Actions
+2026-11-29T14:31:29.3825661Z Cache mode: write
+2026-11-29T14:31:29.3826603Z Prepare workflow directory
+2026-11-29T14:31:29.4385356Z Prepare all required actions
+2026-11-29T14:31:29.4434898Z Getting action download info
+2026-11-29T14:31:29.8137448Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-11-29T14:31:29.9160252Z Download action repository 'actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1' (SHA:ece7cb06caefa5fff74198d8649806c4678c61a1)
+2026-11-29T14:31:29.9719777Z Download action repository 'actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e' (SHA:b7ad1dad31e06c5925ef5d2fc7ad053ef454303e)
+2026-11-29T14:31:30.1742748Z Download action repository 'actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9' (SHA:55cc8345863c7cc4c66a329aec7e433d2d1c52a9)
+2026-11-29T14:31:30.2470244Z Download action repository 'actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a' (SHA:043fb46d1a93c77aae656e7c1c64a875d1fc6a0a)
+2026-11-29T14:31:30.3956578Z Complete job name: prepare
+2026-11-29T14:31:30.4932516Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-11-29T14:31:30.4933978Z with:
+2026-11-29T14:31:30.4934485Z   ref: 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a
+2026-11-29T14:31:30.4935160Z   fetch-depth: 0
+2026-11-29T14:31:30.4935889Z   persist-credentials: false
+2026-11-29T14:31:30.4936731Z   repository: hugegraph/hugegraph-doc
+2026-11-29T14:31:30.4940458Z   token: ***
+2026-11-29T14:31:30.4940905Z   ssh-strict: true
+2026-11-29T14:31:30.4941352Z   ssh-user: git
+2026-11-29T14:31:30.4941852Z   clean: true
+2026-11-29T14:31:30.4942305Z   sparse-checkout-cone-mode: true
+2026-11-29T14:31:30.4942839Z   fetch-tags: false
+2026-11-29T14:31:30.4943536Z   show-progress: true
+2026-11-29T14:31:30.4943999Z   lfs: false
+2026-11-29T14:31:30.4944425Z   submodules: false
+2026-11-29T14:31:30.4944886Z   set-safe-directory: true
+2026-11-29T14:31:30.4945396Z   allow-unsafe-pr-checkout: false
+2026-11-29T14:31:30.4946282Z env:
+2026-11-29T14:31:30.4946755Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:30.4947282Z   GOTOOLCHAIN: local
+2026-11-29T14:31:30.4947822Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:30.4948569Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:30.4949318Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:30.4949929Z ##[endgroup]
+2026-11-29T14:31:30.8560344Z Syncing repository: hugegraph/hugegraph-doc
+2026-11-29T14:31:30.8563825Z ##[group]Getting Git version info
+2026-11-29T14:31:30.8565469Z Working directory is '/home/runner/work/hugegraph-doc/hugegraph-doc'
+2026-11-29T14:31:30.8568337Z [command]/usr/bin/git version
+2026-11-29T14:31:30.8569510Z git version 2.56.1
+2026-11-29T14:31:30.8584643Z ##[endgroup]
+2026-11-29T14:31:30.8596594Z Temporarily overriding HOME='/home/runner/work/_temp/743a484f-ae1d-4167-a1ff-b3e842ed4f4e' before making global git config changes
+2026-11-29T14:31:30.8599710Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-29T14:31:30.8603500Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hugegraph-doc/hugegraph-doc
+2026-11-29T14:31:30.8669849Z Deleting the contents of '/home/runner/work/hugegraph-doc/hugegraph-doc'
+2026-11-29T14:31:30.8675213Z ##[group]Determining repository object format
+2026-11-29T14:31:30.8677038Z ##[endgroup]
+2026-11-29T14:31:30.8678949Z ##[group]Initializing the repository
+2026-11-29T14:31:30.8680434Z [command]/usr/bin/git init /home/runner/work/hugegraph-doc/hugegraph-doc
+2026-11-29T14:31:30.8784494Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-11-29T14:31:30.8786848Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-11-29T14:31:30.8788999Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-11-29T14:31:30.8790645Z hint: call:
+2026-11-29T14:31:30.8791623Z hint:
+2026-11-29T14:31:30.8792797Z hint: 	git config --global init.defaultBranch <name>
+2026-11-29T14:31:30.8794371Z hint:
+2026-11-29T14:31:30.8795942Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-11-29T14:31:30.8797878Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-11-29T14:31:30.8799603Z hint:
+2026-11-29T14:31:30.8800613Z hint: 	git branch -m <name>
+2026-11-29T14:31:30.8801816Z hint:
+2026-11-29T14:31:30.8803555Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-11-29T14:31:30.8805819Z Initialized empty Git repository in /home/runner/work/hugegraph-doc/hugegraph-doc/.git/
+2026-11-29T14:31:30.8815172Z [command]/usr/bin/git remote add origin https://github.com/hugegraph/hugegraph-doc
+2026-11-29T14:31:30.8864321Z ##[endgroup]
+2026-11-29T14:31:30.8866067Z ##[group]Disabling automatic garbage collection
+2026-11-29T14:31:30.8869975Z [command]/usr/bin/git config --local gc.auto 0
+2026-11-29T14:31:30.8916822Z ##[endgroup]
+2026-11-29T14:31:30.8919059Z ##[group]Setting up auth
+2026-11-29T14:31:30.8920267Z Removing SSH command configuration
+2026-11-29T14:31:30.8922440Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-29T14:31:30.8960821Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-29T14:31:30.9455106Z Removing HTTP extra header
+2026-11-29T14:31:30.9460800Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-29T14:31:30.9501675Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-29T14:31:30.9766632Z Removing includeIf entries pointing to credentials config files
+2026-11-29T14:31:30.9771671Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-29T14:31:30.9807977Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-29T14:31:31.0076333Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-11-29T14:31:31.0115855Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git.path /home/runner/work/_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:31.0149270Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:31.0189210Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:31.0222393Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:31.0252720Z ##[endgroup]
+2026-11-29T14:31:31.0254267Z ##[group]Fetching the repository
+2026-11-29T14:31:31.0259240Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules origin +refs/heads/*:refs/remotes/origin/* +refs/tags/*:refs/tags/*
+2026-11-29T14:31:35.4382732Z From https://github.com/hugegraph/hugegraph-doc
+2026-11-29T14:31:35.4384214Z  * [new branch]        asf-site                -> origin/asf-site
+2026-11-29T14:31:35.4385074Z  * [new branch]        bench/perf-1.8          -> origin/bench/perf-1.8
+2026-11-29T14:31:35.4386149Z  * [new branch]        chore/oink-1.6.0-upgrade -> origin/chore/oink-1.6.0-upgrade
+2026-11-29T14:31:35.4387347Z  * [new branch]        ci/staging-candidate-toolchain -> origin/ci/staging-candidate-toolchain
+2026-11-29T14:31:35.4388556Z  * [new branch]        cla-assist              -> origin/cla-assist
+2026-11-29T14:31:35.4389565Z  * [new branch]        codex/ascii-evidence    -> origin/codex/ascii-evidence
+2026-11-29T14:31:35.4390646Z  * [new branch]        codex/ascii-screenshots -> origin/codex/ascii-screenshots
+2026-11-29T14:31:35.4391797Z  * [new branch]        codex/document-schema-clone -> origin/codex/document-schema-clone
+2026-11-29T14:31:35.4393391Z  * [new branch]        codex/document-store-process-lifecycle -> origin/codex/document-store-process-lifecycle
+2026-11-29T14:31:35.4394749Z  * [new branch]        codex/oink-1.4-evidence -> origin/codex/oink-1.4-evidence
+2026-11-29T14:31:35.4395946Z  * [new branch]        codex/search-index-evaluation -> origin/codex/search-index-evaluation
+2026-11-29T14:31:35.4397522Z  * [new branch]        copilot/fix-1fbad58a-dcaf-40b9-b452-afb85710bcff -> origin/copilot/fix-1fbad58a-dcaf-40b9-b452-afb85710bcff
+2026-11-29T14:31:35.4399792Z  * [new branch]        copilot/fix-2596b891-a191-44d8-a42b-66e0b97fbbc1 -> origin/copilot/fix-2596b891-a191-44d8-a42b-66e0b97fbbc1
+2026-11-29T14:31:35.4400930Z  * [new branch]        copilot/fix-47b82b24-f8a0-49b5-bf08-c266c809bc27 -> origin/copilot/fix-47b82b24-f8a0-49b5-bf08-c266c809bc27
+2026-11-29T14:31:35.4401969Z  * [new branch]        copilot/fix-b3bb652a-9760-4878-a933-00f5641fd6a3 -> origin/copilot/fix-b3bb652a-9760-4878-a933-00f5641fd6a3
+2026-11-29T14:31:35.4402746Z  * [new branch]        doc-sync/ai-hugegraph-ml -> origin/doc-sync/ai-hugegraph-ml
+2026-11-29T14:31:35.4404537Z  * [new branch]        doc-sync/ai-hugegraph-python-client -> origin/doc-sync/ai-hugegraph-python-client
+2026-11-29T14:31:35.4406484Z  * [new branch]        docs/ai-workflows-refresh-20261115 -> origin/docs/ai-workflows-refresh-20261115
+2026-11-29T14:31:35.4408519Z  * [new branch]        docs/computing-guide-refresh-20261115 -> origin/docs/computing-guide-refresh-20261115
+2026-11-29T14:31:35.4409449Z  * [new branch]        docs/developer-upgrade-checks-20261115 -> origin/docs/developer-upgrade-checks-20261115
+2026-11-29T14:31:35.4410228Z  * [new branch]        docs/graphid-upgrade-guard -> origin/docs/graphid-upgrade-guard
+2026-11-29T14:31:35.4410881Z  * [new branch]        docs/helm-chart-page    -> origin/docs/helm-chart-page
+2026-11-29T14:31:35.4411458Z  * [new branch]        docs/helm-ops-refresh   -> origin/docs/helm-ops-refresh
+2026-11-29T14:31:35.4412021Z  * [new branch]        docs/helm-seatunnel     -> origin/docs/helm-seatunnel
+2026-11-29T14:31:35.4412552Z  * [new branch]        docs/helm-vermeer       -> origin/docs/helm-vermeer
+2026-11-29T14:31:35.4413761Z  * [new branch]        docs/helm-vermeer-refresh-20261115 -> origin/docs/helm-vermeer-refresh-20261115
+2026-11-29T14:31:35.4414544Z  * [new branch]        docs/hubble-refresh-20261115 -> origin/docs/hubble-refresh-20261115
+2026-11-29T14:31:35.4415178Z  * [new branch]        docs/hubble-text2gql    -> origin/docs/hubble-text2gql
+2026-11-29T14:31:35.4415951Z  * [new branch]        docs/issue-103-deployment-contracts -> origin/docs/issue-103-deployment-contracts
+2026-11-29T14:31:35.4416755Z  * [new branch]        docs/issue-103-http-contracts -> origin/docs/issue-103-http-contracts
+2026-11-29T14:31:35.4417482Z  * [new branch]        docs/mcp-guide-hugegraph-20261012 -> origin/docs/mcp-guide-hugegraph-20261012
+2026-11-29T14:31:35.4418196Z  * [new branch]        docs/schema-sync-options-3235 -> origin/docs/schema-sync-options-3235
+2026-11-29T14:31:35.4418920Z  * [new branch]        docs/server-api-semantics-20261115 -> origin/docs/server-api-semantics-20261115
+2026-11-29T14:31:35.4419766Z  * [new branch]        docs/storage-deployment-refresh-20261115 -> origin/docs/storage-deployment-refresh-20261115
+2026-11-29T14:31:35.4420580Z  * [new branch]        docs/toolchain-workflows-20261115 -> origin/docs/toolchain-workflows-20261115
+2026-11-29T14:31:35.4421274Z  * [new branch]        evidence/oink-1.6.0-upgrade -> origin/evidence/oink-1.6.0-upgrade
+2026-11-29T14:31:35.4421904Z  * [new branch]        evidence/oink-1.8.0-upgrade -> origin/evidence/oink-1.8.0-upgrade
+2026-11-29T14:31:35.4422505Z  * [new branch]        feat/graphspace-doc     -> origin/feat/graphspace-doc
+2026-11-29T14:31:35.4423098Z  * [new branch]        feat/oink-community-content -> origin/feat/oink-community-content
+2026-11-29T14:31:35.4423927Z  * [new branch]        feat/oink-download-asf  -> origin/feat/oink-download-asf
+2026-11-29T14:31:35.4424589Z  * [new branch]        fix/doc-store-upgrade-preflight -> origin/fix/doc-store-upgrade-preflight
+2026-11-29T14:31:35.4425262Z  * [new branch]        fix/language-menu-contrast -> origin/fix/language-menu-contrast
+2026-11-29T14:31:35.4426153Z  * [new branch]        gh-pages                -> origin/gh-pages
+2026-11-29T14:31:35.4427188Z  * [new branch]        handoff/oink-site-improvements -> origin/handoff/oink-site-improvements
+2026-11-29T14:31:35.4427818Z  * [new branch]        junie-init              -> origin/junie-init
+2026-11-29T14:31:35.4428335Z  * [new branch]        master                  -> origin/master
+2026-11-29T14:31:35.4429051Z  * [new branch]        master-before-apache    -> origin/master-before-apache
+2026-11-29T14:31:35.4429822Z  * [new branch]        oink-918                -> origin/oink-918
+2026-11-29T14:31:35.4430468Z  * [new branch]        pr-15                   -> origin/pr-15
+2026-11-29T14:31:35.4431067Z  * [new branch]        pr-assets/oink-1.5.1-duo-view -> origin/pr-assets/oink-1.5.1-duo-view
+2026-11-29T14:31:35.4431969Z  * [new branch]        release-0.10            -> origin/release-0.10
+2026-11-29T14:31:35.4432496Z  * [new branch]        release-0.11            -> origin/release-0.11
+2026-11-29T14:31:35.4433490Z  * [new branch]        review-evidence/helm-seatunnel-c3d9700 -> origin/review-evidence/helm-seatunnel-c3d9700
+2026-11-29T14:31:35.4434370Z  * [new branch]        review/asf-store-callback-docs -> origin/review/asf-store-callback-docs
+2026-11-29T14:31:35.4435251Z  * [new branch]        verify/rc-1.8.0-20261013 -> origin/verify/rc-1.8.0-20261013
+2026-11-29T14:31:35.4436342Z  * [new branch]        verify/rc-1.8.0-classpath-20261013 -> origin/verify/rc-1.8.0-classpath-20261013
+2026-11-29T14:31:35.4437236Z  * [new branch]        website                 -> origin/website
+2026-11-29T14:31:35.4437770Z  * [new tag]           v0.9                    -> v0.9
+2026-11-29T14:31:35.4439363Z [command]/usr/bin/git rev-parse --verify --quiet 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a^{object}
+2026-11-29T14:31:35.4439995Z 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a
+2026-11-29T14:31:35.4440918Z ##[endgroup]
+2026-11-29T14:31:35.4441417Z ##[group]Determining the checkout info
+2026-11-29T14:31:35.4442231Z ##[endgroup]
+2026-11-29T14:31:35.4442596Z [command]/usr/bin/git sparse-checkout disable
+2026-11-29T14:31:35.4491635Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-11-29T14:31:35.4522719Z ##[group]Checking out the ref
+2026-11-29T14:31:35.4526921Z [command]/usr/bin/git checkout --progress --force 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a
+2026-11-29T14:31:35.7017835Z Note: switching to '685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a'.
+2026-11-29T14:31:35.7018357Z 
+2026-11-29T14:31:35.7018721Z You are in 'detached HEAD' state. You can look around, make experimental
+2026-11-29T14:31:35.7019656Z changes and commit them, and you can discard any commits you make in this
+2026-11-29T14:31:35.7020495Z state without impacting any branches by switching back to a branch.
+2026-11-29T14:31:35.7020998Z 
+2026-11-29T14:31:35.7021278Z If you want to create a new branch to retain commits you create, you may
+2026-11-29T14:31:35.7021798Z do so (now or later) by using -c with the switch command. Example:
+2026-11-29T14:31:35.7022110Z 
+2026-11-29T14:31:35.7022226Z   git switch -c <new-branch-name>
+2026-11-29T14:31:35.7022438Z 
+2026-11-29T14:31:35.7022583Z Or undo this operation with:
+2026-11-29T14:31:35.7022765Z 
+2026-11-29T14:31:35.7022874Z   git switch -
+2026-11-29T14:31:35.7023006Z 
+2026-11-29T14:31:35.7023537Z Turn off this advice by setting config variable advice.detachedHead to false
+2026-11-29T14:31:35.7023914Z 
+2026-11-29T14:31:35.7024199Z HEAD is now at 685795cc test: exclude native screen-reader notes from shortcut geometry
+2026-11-29T14:31:35.7042317Z ##[endgroup]
+2026-11-29T14:31:35.7095961Z [command]/usr/bin/git log -1 --format=%H
+2026-11-29T14:31:35.7123523Z 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a
+2026-11-29T14:31:35.7132550Z ##[group]Removing auth
+2026-11-29T14:31:35.7132871Z Removing SSH command configuration
+2026-11-29T14:31:35.7136578Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-29T14:31:35.7168645Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-29T14:31:35.7441308Z Removing HTTP extra header
+2026-11-29T14:31:35.7445719Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-29T14:31:35.7480386Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-29T14:31:35.7752434Z Removing includeIf entries pointing to credentials config files
+2026-11-29T14:31:35.7754067Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-29T14:31:35.7781996Z includeif.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git.path
+2026-11-29T14:31:35.7783679Z includeif.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git/worktrees/*.path
+2026-11-29T14:31:35.7784643Z includeif.gitdir:/github/workspace/.git.path
+2026-11-29T14:31:35.7785334Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-29T14:31:35.7795291Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git.path
+2026-11-29T14:31:35.7829690Z /home/runner/work/_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:35.7854428Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-b08c69e5\-5116\-4e92\-89c5\-a85a60746d85\.config
+2026-11-29T14:31:35.7884237Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git/worktrees/*.path
+2026-11-29T14:31:35.7910704Z /home/runner/work/_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:35.7937923Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/hugegraph-doc/hugegraph-doc/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-b08c69e5\-5116\-4e92\-89c5\-a85a60746d85\.config
+2026-11-29T14:31:35.7972515Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-11-29T14:31:35.8004805Z /github/runner_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:35.8012144Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-b08c69e5\-5116\-4e92\-89c5\-a85a60746d85\.config
+2026-11-29T14:31:35.8048888Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-11-29T14:31:35.8073722Z /github/runner_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config
+2026-11-29T14:31:35.8082464Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-b08c69e5\-5116\-4e92\-89c5\-a85a60746d85\.config
+2026-11-29T14:31:35.8121261Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-29T14:31:35.8405178Z Removing credentials config '/home/runner/work/_temp/git-credentials-b08c69e5-5116-4e92-89c5-a85a60746d85.config'
+2026-11-29T14:31:35.8417248Z ##[endgroup]
+2026-11-29T14:31:35.8685892Z ##[group]Run actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+2026-11-29T14:31:35.8686302Z with:
+2026-11-29T14:31:35.8686500Z   python-version: 3.13
+2026-11-29T14:31:35.8686719Z   check-latest: false
+2026-11-29T14:31:35.8688903Z   token: ***
+2026-11-29T14:31:35.8689118Z   update-environment: true
+2026-11-29T14:31:35.8689355Z   allow-prereleases: false
+2026-11-29T14:31:35.8689578Z   freethreaded: false
+2026-11-29T14:31:35.8689776Z env:
+2026-11-29T14:31:35.8689961Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:35.8690195Z   GOTOOLCHAIN: local
+2026-11-29T14:31:35.8690460Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:35.8690875Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:35.8691282Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:35.8691579Z ##[endgroup]
+2026-11-29T14:31:35.9993477Z ##[group]Installed versions
+2026-11-29T14:31:36.0096480Z Successfully set up CPython (3.13.18)
+2026-11-29T14:31:36.0097389Z ##[endgroup]
+2026-11-29T14:31:36.0235720Z ##[group]Run set -euo pipefail
+2026-11-29T14:31:36.0236160Z [36;1mset -euo pipefail[0m
+2026-11-29T14:31:36.0236548Z [36;1mall_selection="$(jq -er '[.versions[].id] | join(",")' versions.json)"[0m
+2026-11-29T14:31:36.0237152Z [36;1mlatest_selection="$(jq -er '[.versions[] | select(.archived == false) | .id] | join(",")' versions.json)"[0m
+2026-11-29T14:31:36.0237818Z [36;1mlatest_ref="$(jq -er '[.versions[] | select(.archived == false) | .ref] | join(",")' versions.json)"[0m
+2026-11-29T14:31:36.0238291Z [36;1mtest -n "$all_selection"[0m
+2026-11-29T14:31:36.0238564Z [36;1mtest -n "$latest_selection"[0m
+2026-11-29T14:31:36.0238882Z [36;1mtest "${latest_selection#*,}" = "$latest_selection"[0m
+2026-11-29T14:31:36.0239205Z [36;1mtest -n "$latest_ref"[0m
+2026-11-29T14:31:36.0239465Z [36;1mtest "${latest_ref#*,}" = "$latest_ref"[0m
+2026-11-29T14:31:36.0239757Z [36;1mselection="$all_selection"[0m
+2026-11-29T14:31:36.0240029Z [36;1msite_origin="$PRODUCTION_ORIGIN"[0m
+2026-11-29T14:31:36.0240367Z [36;1mhistorical_origin="$PRODUCTION_ORIGIN"[0m
+2026-11-29T14:31:36.0240671Z [36;1martifact_prefix="production"[0m
+2026-11-29T14:31:36.0240935Z [36;1mpublish_branch=""[0m
+2026-11-29T14:31:36.0241172Z [36;1mlatest_sha="$EVENT_SHA"[0m
+2026-11-29T14:31:36.0241416Z [36;1m[0m
+2026-11-29T14:31:36.0241652Z [36;1mif [[ "$EVENT_NAME" == workflow_dispatch ]]; then[0m
+2026-11-29T14:31:36.0241977Z [36;1m  candidate="$CANDIDATE_BRANCH"[0m
+2026-11-29T14:31:36.0242244Z [36;1m  test -n "$candidate"[0m
+2026-11-29T14:31:36.0242541Z [36;1m  [[ "$candidate" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]][0m
+2026-11-29T14:31:36.0243332Z [36;1m  [[ "$candidate" != refs/* && "$candidate" != */ && "$candidate" != *//* ]][0m
+2026-11-29T14:31:36.0243888Z [36;1m  [[ "$candidate" != *..* ]][0m
+2026-11-29T14:31:36.0244180Z [36;1m  [[ ! "$candidate" =~ ^[0-9a-fA-F]{40}$ ]][0m
+2026-11-29T14:31:36.0244553Z [36;1m  [[ "$candidate" != asf-site && "$candidate" != asf-staging-oink ]][0m
+2026-11-29T14:31:36.0245028Z [36;1m  resolved="$(git ls-remote --heads origin "refs/heads/$candidate")"[0m
+2026-11-29T14:31:36.0245441Z [36;1m  test "$(wc -l <<<"$resolved" | tr -d ' ')" = 1[0m
+2026-11-29T14:31:36.0245786Z [36;1m  latest_sha="$(awk '{print $1}' <<<"$resolved")"[0m
+2026-11-29T14:31:36.0246103Z [36;1m  [[ "$latest_sha" =~ ^[0-9a-f]{40}$ ]][0m
+2026-11-29T14:31:36.0246414Z [36;1m  git fetch --no-tags origin "$latest_sha"[0m
+2026-11-29T14:31:36.0246691Z [36;1m[0m
+2026-11-29T14:31:36.0246881Z [36;1m  case "$OPERATION" in[0m
+2026-11-29T14:31:36.0247127Z [36;1m    staging-next)[0m
+2026-11-29T14:31:36.0247457Z [36;1m      # Dispatches must load this privileged workflow from master;[0m
+2026-11-29T14:31:36.0247926Z [36;1m      # the candidate is data resolved to an immutable commit below.[0m
+2026-11-29T14:31:36.0248323Z [36;1m      test "$GITHUB_REF" = "refs/heads/master"[0m
+2026-11-29T14:31:36.0248700Z [36;1m      test "$CONFIRMATION" = "publish asf-staging-oink"[0m
+2026-11-29T14:31:36.0249059Z [36;1m      site_origin="$STAGING_ORIGIN"[0m
+2026-11-29T14:31:36.0249355Z [36;1m      artifact_prefix="staging"[0m
+2026-11-29T14:31:36.0249650Z [36;1m      publish_branch="asf-staging-oink"[0m
+2026-11-29T14:31:36.0249959Z [36;1m      if [[ "$SCOPE" == latest ]]; then[0m
+2026-11-29T14:31:36.0250255Z [36;1m        selection="$latest_selection"[0m
+2026-11-29T14:31:36.0250522Z [36;1m      else[0m
+2026-11-29T14:31:36.0250766Z [36;1m        test "$SCOPE" = full[0m
+2026-11-29T14:31:36.0251053Z [36;1m        historical_origin="$STAGING_ORIGIN"[0m
+2026-11-29T14:31:36.0251329Z [36;1m      fi[0m
+2026-11-29T14:31:36.0251522Z [36;1m      ;;[0m
+2026-11-29T14:31:36.0251735Z [36;1m    production-history-refresh)[0m
+2026-11-29T14:31:36.0252041Z [36;1m      test "$GITHUB_REF" = refs/heads/master[0m
+2026-11-29T14:31:36.0252370Z [36;1m      test "$CONFIRMATION" = "publish asf-site"[0m
+2026-11-29T14:31:36.0252696Z [36;1m      test "$candidate" = "$latest_ref"[0m
+2026-11-29T14:31:36.0253433Z [36;1m      test "$SCOPE" = full[0m
+2026-11-29T14:31:36.0253897Z [36;1m      publish_branch="asf-site"[0m
+2026-11-29T14:31:36.0254167Z [36;1m      ;;[0m
+2026-11-29T14:31:36.0254367Z [36;1m    *) exit 1 ;;[0m
+2026-11-29T14:31:36.0254574Z [36;1m  esac[0m
+2026-11-29T14:31:36.0254787Z [36;1melif [[ "$EVENT_NAME" == push ]]; then[0m
+2026-11-29T14:31:36.0255094Z [36;1m  test "$GITHUB_REF" = refs/heads/master[0m
+2026-11-29T14:31:36.0255397Z [36;1m  publish_branch="asf-site"[0m
+2026-11-29T14:31:36.0255651Z [36;1melse[0m
+2026-11-29T14:31:36.0255867Z [36;1m  test "$EVENT_NAME" = pull_request[0m
+2026-11-29T14:31:36.0256139Z [36;1mfi[0m
+2026-11-29T14:31:36.0256314Z [36;1m[0m
+2026-11-29T14:31:36.0256483Z [36;1m{[0m
+2026-11-29T14:31:36.0256684Z [36;1m  echo "selection=$selection"[0m
+2026-11-29T14:31:36.0256959Z [36;1m  echo "site_origin=$site_origin"[0m
+2026-11-29T14:31:36.0257272Z [36;1m  echo "historical_origin=$historical_origin"[0m
+2026-11-29T14:31:36.0257614Z [36;1m  echo "artifact_prefix=$artifact_prefix"[0m
+2026-11-29T14:31:36.0257936Z [36;1m  echo "publish_branch=$publish_branch"[0m
+2026-11-29T14:31:36.0258235Z [36;1m  echo "latest_sha=$latest_sha"[0m
+2026-11-29T14:31:36.0258503Z [36;1m  echo "source_sha=$latest_sha"[0m
+2026-11-29T14:31:36.0258761Z [36;1m} >> "$GITHUB_OUTPUT"[0m
+2026-11-29T14:31:36.0384906Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:31:36.0385175Z env:
+2026-11-29T14:31:36.0385390Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:36.0385660Z   GOTOOLCHAIN: local
+2026-11-29T14:31:36.0385962Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:36.0386582Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:36.0387000Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:36.0387393Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0387866Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:31:36.0388339Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0388741Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0389157Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0389578Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:31:36.0389929Z   EVENT_NAME: pull_request
+2026-11-29T14:31:36.0417456Z   EVENT_SHA: 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a
+2026-11-29T14:31:36.0417978Z   OPERATION: 
+2026-11-29T14:31:36.0418290Z   SCOPE: 
+2026-11-29T14:31:36.0418584Z   CANDIDATE_BRANCH: 
+2026-11-29T14:31:36.0418919Z   CONFIRMATION: 
+2026-11-29T14:31:36.0419249Z ##[endgroup]
+2026-11-29T14:31:36.0742994Z ##[group]Run # This parser comes from the trusted workflow checkout. Candidate
+2026-11-29T14:31:36.0743743Z [36;1m# This parser comes from the trusted workflow checkout. Candidate[0m
+2026-11-29T14:31:36.0744268Z [36;1m# input is limited to numeric version pins and its go.mod directive.[0m
+2026-11-29T14:31:36.0744899Z [36;1mpython3 scripts/site_toolchain.py --ref "$SOURCE_SHA" --github-output >> "$GITHUB_OUTPUT"[0m
+2026-11-29T14:31:36.0778799Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:31:36.0779061Z env:
+2026-11-29T14:31:36.0779266Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:36.0779527Z   GOTOOLCHAIN: local
+2026-11-29T14:31:36.0779826Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:36.0780254Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:36.0780669Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:36.0781058Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0781550Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:31:36.0782022Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0782427Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0782836Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.0783358Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:31:36.0783750Z   SOURCE_SHA: 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a
+2026-11-29T14:31:36.0784066Z ##[endgroup]
+2026-11-29T14:31:36.7380141Z ##[group]Run actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e
+2026-11-29T14:31:36.7380530Z with:
+2026-11-29T14:31:36.7380724Z   go-version: 1.27.4
+2026-11-29T14:31:36.7380928Z   cache: true
+2026-11-29T14:31:36.7381118Z   check-latest: false
+2026-11-29T14:31:36.7383862Z   token: ***
+2026-11-29T14:31:36.7384076Z env:
+2026-11-29T14:31:36.7384278Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:36.7384538Z   GOTOOLCHAIN: local
+2026-11-29T14:31:36.7384804Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:36.7385214Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:36.7385618Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:36.7385984Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.7386401Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:31:36.7386826Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.7387227Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.7387603Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:36.7387977Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:31:36.7388294Z ##[endgroup]
+2026-11-29T14:31:36.8590761Z Setup go version spec 1.27.4
+2026-11-29T14:31:36.8695138Z Found in cache @ /opt/hostedtoolcache/go/1.27.4/x64
+2026-11-29T14:31:36.8696301Z Added go to the path
+2026-11-29T14:31:36.8699619Z Successfully set up Go version 1.27.4
+2026-11-29T14:31:37.5223821Z [command]/opt/hostedtoolcache/go/1.27.4/x64/bin/go env GOMODCACHE
+2026-11-29T14:31:37.5259137Z [command]/opt/hostedtoolcache/go/1.27.4/x64/bin/go env GOCACHE
+2026-11-29T14:31:37.5288740Z /home/runner/go/pkg/mod
+2026-11-29T14:31:37.5321270Z /home/runner/.cache/go-build
+2026-11-29T14:31:37.7801245Z Cache hit for: setup-go-Linux-x64-ubuntu26-go-1.27.4-3e9b541d3703c1b20899744174949d1792faa6ea583f039190f9e973ff87f5ca
+2026-11-29T14:31:39.0886497Z Received 4194304 of 57418493 (7.3%), 4.0 MBs/sec
+2026-11-29T14:31:39.5206035Z Received 57418493 of 57418493 (100.0%), 38.2 MBs/sec
+2026-11-29T14:31:39.5207160Z Cache Size: ~55 MB (57418493 B)
+2026-11-29T14:31:39.5315279Z [command]/usr/bin/tar -xf /home/runner/work/_temp/30a60205-17ce-47c2-98cd-6f0496b86714/cache.tzst -P -C /home/runner/work/hugegraph-doc/hugegraph-doc --use-compress-program unzstd
+2026-11-29T14:31:39.8473096Z Cache restored successfully
+2026-11-29T14:31:39.8506015Z Cache restored from key: setup-go-Linux-x64-ubuntu26-go-1.27.4-3e9b541d3703c1b20899744174949d1792faa6ea583f039190f9e973ff87f5ca
+2026-11-29T14:31:39.8519126Z go version go1.27.4 linux/amd64
+2026-11-29T14:31:39.8519339Z 
+2026-11-29T14:31:39.8519658Z ##[group]go env
+2026-11-29T14:31:39.8842688Z AR='ar'
+2026-11-29T14:31:39.8843285Z CC='gcc'
+2026-11-29T14:31:39.8843745Z CGO_CFLAGS='-O2 -g'
+2026-11-29T14:31:39.8844255Z CGO_CPPFLAGS=''
+2026-11-29T14:31:39.8844764Z CGO_CXXFLAGS='-O2 -g'
+2026-11-29T14:31:39.8845160Z CGO_ENABLED='1'
+2026-11-29T14:31:39.8845489Z CGO_FFLAGS='-O2 -g'
+2026-11-29T14:31:39.8845804Z CGO_LDFLAGS='-O2 -g'
+2026-11-29T14:31:39.8846101Z CXX='g++'
+2026-11-29T14:31:39.8846372Z GCCGO='gccgo'
+2026-11-29T14:31:39.8846655Z GO111MODULE=''
+2026-11-29T14:31:39.8846935Z GOAMD64='v1'
+2026-11-29T14:31:39.8847217Z GOARCH='amd64'
+2026-11-29T14:31:39.8847497Z GOAUTH='netrc'
+2026-11-29T14:31:39.8847800Z GOBIN='/home/runner/go/bin'
+2026-11-29T14:31:39.8848187Z GOCACHE='/home/runner/.cache/go-build'
+2026-11-29T14:31:39.8848599Z GOCACHEPROG=''
+2026-11-29T14:31:39.8848883Z GODEBUG=''
+2026-11-29T14:31:39.8849186Z GOENV='/home/runner/.config/go/env'
+2026-11-29T14:31:39.8849555Z GOEXE=''
+2026-11-29T14:31:39.8849830Z GOEXPERIMENT=''
+2026-11-29T14:31:39.8850116Z GOFIPS140='off'
+2026-11-29T14:31:39.8850391Z GOFLAGS=''
+2026-11-29T14:31:39.8851365Z GOGCCFLAGS='-fPIC -m64 -pthread -Wl,--no-gc-sections -fmessage-length=0 -ffile-prefix-map=/tmp/go-build2725321705=/tmp/go-build -gno-record-gcc-switches'
+2026-11-29T14:31:39.8852249Z GOHOSTARCH='amd64'
+2026-11-29T14:31:39.8852755Z GOHOSTOS='linux'
+2026-11-29T14:31:39.8853004Z GOINSECURE=''
+2026-11-29T14:31:39.8853585Z GOMOD='/home/runner/work/hugegraph-doc/hugegraph-doc/go.mod'
+2026-11-29T14:31:39.8854034Z GOMODCACHE='/home/runner/go/pkg/mod'
+2026-11-29T14:31:39.8854363Z GONOPROXY=''
+2026-11-29T14:31:39.8854594Z GONOSUMDB=''
+2026-11-29T14:31:39.8854822Z GOOS='linux'
+2026-11-29T14:31:39.8855059Z GOPACKAGESDRIVER=''
+2026-11-29T14:31:39.8855346Z GOPATH='/home/runner/go'
+2026-11-29T14:31:39.8855624Z GOPRIVATE=''
+2026-11-29T14:31:39.8855925Z GOPROXY='https://proxy.golang.org,direct'
+2026-11-29T14:31:39.8856322Z GOROOT='/opt/hostedtoolcache/go/1.27.4/x64'
+2026-11-29T14:31:39.8856687Z GOSUMDB='sum.golang.org'
+2026-11-29T14:31:39.8856962Z GOTELEMETRY='local'
+2026-11-29T14:31:39.8857277Z GOTELEMETRYDIR='/home/runner/.config/go/telemetry'
+2026-11-29T14:31:39.8857652Z GOTMPDIR=''
+2026-11-29T14:31:39.8857886Z GOTOOLCHAIN='local'
+2026-11-29T14:31:39.8858270Z GOTOOLDIR='/opt/hostedtoolcache/go/1.27.4/x64/pkg/tool/linux_amd64'
+2026-11-29T14:31:39.8858713Z GOVCS=''
+2026-11-29T14:31:39.8858941Z GOVERSION='go1.27.4'
+2026-11-29T14:31:39.8859233Z GOWORK=''
+2026-11-29T14:31:39.8859474Z PKG_CONFIG='pkg-config'
+2026-11-29T14:31:39.8859644Z 
+2026-11-29T14:31:39.8859972Z ##[endgroup]
+2026-11-29T14:31:39.9049983Z Prepare all required actions
+2026-11-29T14:31:39.9050517Z Getting action download info
+2026-11-29T14:31:40.0395407Z Download action repository 'peaceiris/actions-hugo@2752ce1d29631191ea3f27c23495fa06139a5b78' (SHA:2752ce1d29631191ea3f27c23495fa06139a5b78)
+2026-11-29T14:31:40.2044014Z ##[group]Run ./.github/actions/setup-site-tools
+2026-11-29T14:31:40.2044342Z with:
+2026-11-29T14:31:40.2044548Z   hugo-version: 0.170.1
+2026-11-29T14:31:40.2044770Z env:
+2026-11-29T14:31:40.2044963Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:40.2045211Z   GOTOOLCHAIN: local
+2026-11-29T14:31:40.2045486Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:40.2045901Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:40.2046304Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:40.2046688Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2047170Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:31:40.2047599Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2047983Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2048386Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2048771Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:31:40.2049096Z ##[endgroup]
+2026-11-29T14:31:40.2103792Z ##[start-action display=Setup Hugo;id=__self.__peaceiris_actions-hugo]
+2026-11-29T14:31:40.2139299Z ##[group]Run peaceiris/actions-hugo@2752ce1d29631191ea3f27c23495fa06139a5b78
+2026-11-29T14:31:40.2139689Z with:
+2026-11-29T14:31:40.2139890Z   hugo-version: 0.170.1
+2026-11-29T14:31:40.2140119Z   extended: false
+2026-11-29T14:31:40.2140314Z env:
+2026-11-29T14:31:40.2140509Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:40.2140748Z   GOTOOLCHAIN: local
+2026-11-29T14:31:40.2141023Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:40.2141432Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:40.2141835Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:40.2142216Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2142652Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:31:40.2143074Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2143720Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2144104Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.2144494Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:31:40.2144818Z ##[endgroup]
+2026-11-29T14:31:40.2911078Z Hugo version: 0.170.1
+2026-11-29T14:31:40.6389877Z [command]/usr/bin/tar xz --warning=no-unknown-keyword --overwrite -C /home/runner/actions_hugo/_temp -f /home/runner/work/_temp/3a78f522-4efc-41a4-a5c6-b324124b0bac
+2026-11-29T14:31:40.8760126Z [command]/home/runner/actions_hugo/bin/hugo version
+2026-11-29T14:31:40.9300887Z hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio
+2026-11-29T14:31:40.9468357Z ##[end-action id=__self.__peaceiris_actions-hugo;outcome=success;conclusion=success;duration_ms=736]
+2026-11-29T14:31:40.9509614Z ##[group]Run sudo apt-get update
+2026-11-29T14:31:40.9509958Z [36;1msudo apt-get update[0m
+2026-11-29T14:31:40.9510293Z [36;1msudo apt-get install --yes --no-install-recommends webp[0m
+2026-11-29T14:31:40.9510661Z [36;1mcommand -v cwebp[0m
+2026-11-29T14:31:40.9510897Z [36;1mcommand -v dwebp[0m
+2026-11-29T14:31:40.9544383Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:31:40.9544631Z env:
+2026-11-29T14:31:40.9544841Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:40.9545106Z   GOTOOLCHAIN: local
+2026-11-29T14:31:40.9545388Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:40.9545805Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:40.9546203Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:40.9546588Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.9547029Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:31:40.9547646Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.9548030Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.9548420Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:40.9548813Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:31:40.9549141Z ##[endgroup]
+2026-11-29T14:31:41.0394500Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-11-29T14:31:41.0604488Z Get:6 https://packages.microsoft.com/ubuntu/26.04/prod resolute InRelease [3964 B]
+2026-11-29T14:31:41.0916794Z Get:7 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main amd64 Packages [192 kB]
+2026-11-29T14:31:41.1095849Z Get:8 https://packages.microsoft.com/ubuntu/26.04/prod resolute/main arm64 Packages [178 kB]
+2026-11-29T14:31:41.2029786Z Hit:2 http://azure.archive.ubuntu.com/ubuntu resolute InRelease
+2026-11-29T14:31:41.2064239Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute-updates InRelease [137 kB]
+2026-11-29T14:31:41.2090594Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute-backports InRelease [137 kB]
+2026-11-29T14:31:41.2113556Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute-security InRelease [137 kB]
+2026-11-29T14:31:41.2283820Z Get:9 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 Packages [928 kB]
+2026-11-29T14:31:41.2334518Z Get:10 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main Translation-en [205 kB]
+2026-11-29T14:31:41.2356703Z Get:11 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe amd64v3 Packages [402 kB]
+2026-11-29T14:31:41.2409640Z Get:12 http://azure.archive.ubuntu.com/ubuntu resolute-updates/universe Translation-en [127 kB]
+2026-11-29T14:31:41.2411231Z Get:13 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted amd64v3 Packages [640 kB]
+2026-11-29T14:31:41.2437902Z Get:14 http://azure.archive.ubuntu.com/ubuntu resolute-updates/restricted Translation-en [132 kB]
+2026-11-29T14:31:41.2535959Z Get:15 http://azure.archive.ubuntu.com/ubuntu resolute-security/main amd64v3 Packages [765 kB]
+2026-11-29T14:31:41.2578482Z Get:16 http://azure.archive.ubuntu.com/ubuntu resolute-security/main Translation-en [165 kB]
+2026-11-29T14:31:41.2597908Z Get:17 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe amd64v3 Packages [229 kB]
+2026-11-29T14:31:41.2619183Z Get:18 http://azure.archive.ubuntu.com/ubuntu resolute-security/universe Translation-en [74.4 kB]
+2026-11-29T14:31:41.3060239Z Get:19 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted amd64v3 Packages [618 kB]
+2026-11-29T14:31:41.3094667Z Get:20 http://azure.archive.ubuntu.com/ubuntu resolute-security/restricted Translation-en [128 kB]
+2026-11-29T14:31:44.4635616Z Fetched 5199 kB in 1s (10.1 MB/s)
+2026-11-29T14:31:45.1173904Z Reading package lists...
+2026-11-29T14:31:45.1516569Z Reading package lists...
+2026-11-29T14:31:45.2926407Z Building dependency tree...
+2026-11-29T14:31:45.2933870Z Reading state information...
+2026-11-29T14:31:45.3737924Z Solving dependencies...
+2026-11-29T14:31:45.4529271Z The following additional packages will be installed:
+2026-11-29T14:31:45.4534460Z   libgif7 libglut3.12 libopengl0
+2026-11-29T14:31:45.4714855Z The following NEW packages will be installed:
+2026-11-29T14:31:45.4718954Z   libgif7 libglut3.12 libopengl0 webp
+2026-11-29T14:31:45.4918579Z 0 upgraded, 4 newly installed, 0 to remove and 38 not upgraded.
+2026-11-29T14:31:45.4919230Z Need to get 275 kB of archives.
+2026-11-29T14:31:45.4919636Z After this operation, 1051 kB of additional disk space will be used.
+2026-11-29T14:31:45.4920117Z Get:1 file:/etc/apt/apt-mirrors.txt Mirrorlist [144 B]
+2026-11-29T14:31:45.5134576Z Get:2 http://azure.archive.ubuntu.com/ubuntu resolute-updates/main amd64v3 libgif7 amd64 5.2.2-1ubuntu3.2 [34.9 kB]
+2026-11-29T14:31:45.5155220Z Get:3 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 libglut3.12 amd64 3.4.0-6 [102 kB]
+2026-11-29T14:31:45.5182631Z Get:4 http://azure.archive.ubuntu.com/ubuntu resolute/main amd64v3 libopengl0 amd64 1.7.0-3 [32.8 kB]
+2026-11-29T14:31:45.5199258Z Get:5 http://azure.archive.ubuntu.com/ubuntu resolute/universe amd64v3 webp amd64 1.5.0-0.1build1 [105 kB]
+2026-11-29T14:31:45.8166466Z Fetched 275 kB in 0s (6697 kB/s)
+2026-11-29T14:31:45.8396503Z Selecting previously unselected package libgif7:amd64.
+2026-11-29T14:31:45.8647672Z (Reading database ... 
+2026-11-29T14:31:45.8648108Z (Reading database ... 5%
+2026-11-29T14:31:45.8648461Z (Reading database ... 10%
+2026-11-29T14:31:45.8648949Z (Reading database ... 15%
+2026-11-29T14:31:45.8649360Z (Reading database ... 20%
+2026-11-29T14:31:45.8650245Z (Reading database ... 25%
+2026-11-29T14:31:45.8650978Z (Reading database ... 30%
+2026-11-29T14:31:45.8651535Z (Reading database ... 35%
+2026-11-29T14:31:45.8651990Z (Reading database ... 40%
+2026-11-29T14:31:45.8652382Z (Reading database ... 45%
+2026-11-29T14:31:45.8652756Z (Reading database ... 50%
+2026-11-29T14:31:45.8923383Z (Reading database ... 55%
+2026-11-29T14:31:45.9226770Z (Reading database ... 60%
+2026-11-29T14:31:45.9516086Z (Reading database ... 65%
+2026-11-29T14:31:45.9798130Z (Reading database ... 70%
+2026-11-29T14:31:46.0170882Z (Reading database ... 75%
+2026-11-29T14:31:46.1534777Z (Reading database ... 80%
+2026-11-29T14:31:46.3709370Z (Reading database ... 85%
+2026-11-29T14:31:46.5761856Z (Reading database ... 90%
+2026-11-29T14:31:46.7487345Z (Reading database ... 95%
+2026-11-29T14:31:46.7487809Z (Reading database ... 100%
+2026-11-29T14:31:46.7488699Z (Reading database ... 214389 files and directories currently installed.)
+2026-11-29T14:31:46.7531590Z Preparing to unpack .../libgif7_5.2.2-1ubuntu3.2_amd64v3.deb ...
+2026-11-29T14:31:46.7562825Z Unpacking libgif7:amd64 (5.2.2-1ubuntu3.2) ...
+2026-11-29T14:31:46.7811141Z Selecting previously unselected package libglut3.12:amd64.
+2026-11-29T14:31:46.7947929Z Preparing to unpack .../libglut3.12_3.4.0-6_amd64v3.deb ...
+2026-11-29T14:31:46.7957368Z Unpacking libglut3.12:amd64 (3.4.0-6) ...
+2026-11-29T14:31:46.8204438Z Selecting previously unselected package libopengl0:amd64.
+2026-11-29T14:31:46.8342529Z Preparing to unpack .../libopengl0_1.7.0-3_amd64v3.deb ...
+2026-11-29T14:31:46.8350682Z Unpacking libopengl0:amd64 (1.7.0-3) ...
+2026-11-29T14:31:46.8582496Z Selecting previously unselected package webp.
+2026-11-29T14:31:46.8712848Z Preparing to unpack .../webp_1.5.0-0.1build1_amd64v3.deb ...
+2026-11-29T14:31:46.8719725Z Unpacking webp (1.5.0-0.1build1) ...
+2026-11-29T14:31:46.9204489Z Setting up libopengl0:amd64 (1.7.0-3) ...
+2026-11-29T14:31:46.9238669Z Setting up libglut3.12:amd64 (3.4.0-6) ...
+2026-11-29T14:31:46.9261832Z Setting up libgif7:amd64 (5.2.2-1ubuntu3.2) ...
+2026-11-29T14:31:46.9284054Z Setting up webp (1.5.0-0.1build1) ...
+2026-11-29T14:31:46.9307690Z Processing triggers for man-db (2.13.1-1build1) ...
+2026-11-29T14:31:46.9330686Z Not building database; man-db/auto-update is not 'true'.
+2026-11-29T14:31:46.9344260Z Processing triggers for libc-bin (2.43-2ubuntu2.7) ...
+2026-11-29T14:31:47.7178539Z 
+2026-11-29T14:31:47.7179068Z Running kernel seems to be up-to-date.
+2026-11-29T14:31:47.7179788Z 
+2026-11-29T14:31:47.7179970Z Restarting services...
+2026-11-29T14:31:47.7274211Z 
+2026-11-29T14:31:47.7274750Z Service restarts being deferred:
+2026-11-29T14:31:47.7277922Z  systemctl restart hosted-compute-agent.service
+2026-11-29T14:31:47.7278487Z 
+2026-11-29T14:31:47.7278830Z No containers need to be restarted.
+2026-11-29T14:31:47.7279176Z 
+2026-11-29T14:31:47.7279356Z No user sessions are running outdated binaries.
+2026-11-29T14:31:47.7279658Z 
+2026-11-29T14:31:47.7280131Z No VM guests are running outdated hypervisor (qemu) binaries on this host.
+2026-11-29T14:31:48.5319288Z /usr/bin/cwebp
+2026-11-29T14:31:48.5319887Z /usr/bin/dwebp
+2026-11-29T14:31:48.5373029Z ##[group]Run python3 scripts/site_toolchain.py --check
+2026-11-29T14:31:48.5373776Z [36;1mpython3 scripts/site_toolchain.py --check[0m
+2026-11-29T14:31:48.5374127Z [36;1mbash dist/validate-links.sh[0m
+2026-11-29T14:31:48.5374584Z [36;1mgo mod download[0m
+2026-11-29T14:31:48.5374838Z [36;1mPYTHONDONTWRITEBYTECODE=1 \[0m
+2026-11-29T14:31:48.5375200Z [36;1m  python3 -m unittest discover -s scripts -p 'test_*.py' -v[0m
+2026-11-29T14:31:48.5408662Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:31:48.5408914Z env:
+2026-11-29T14:31:48.5409117Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:31:48.5409376Z   GOTOOLCHAIN: local
+2026-11-29T14:31:48.5409660Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:31:48.5410065Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:31:48.5410465Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:31:48.5410845Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:48.5411308Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:31:48.5411732Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:48.5412113Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:48.5412516Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:31:48.5412905Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:31:48.5413461Z ##[endgroup]
+2026-11-29T14:31:48.5795875Z {
+2026-11-29T14:31:48.5796400Z   "hugo": "0.170.1",
+2026-11-29T14:31:48.5796932Z   "go": "1.27.4"
+2026-11-29T14:31:48.5797378Z }
+2026-11-29T14:31:48.5901460Z Starting link validation...
+2026-11-29T14:32:18.3874797Z Link validation passed!
+2026-11-29T14:32:20.0709094Z version build workers: 2; available CPUs: 4
+2026-11-29T14:32:20.0717638Z test_bounded_workers_collect_failures_and_finish_other_versions (test_build_versions.BuildVersionsTest.test_bounded_workers_collect_failures_and_finish_other_versions) ... [version 0] FAILED: build failed
+2026-11-29T14:32:20.0720233Z ok
+2026-11-29T14:32:20.0726910Z [version 1.7] cache restored; validating (0.00s)
+2026-11-29T14:32:20.0728537Z [version 1.7] cache validated (0.00s)
+2026-11-29T14:32:20.0729728Z test_cached_version_still_validated (test_build_versions.BuildVersionsTest.test_cached_version_still_validated) ... ok
+2026-11-29T14:32:20.0745378Z version build workers: 2; available CPUs: 4
+2026-11-29T14:32:20.0748121Z [version 1.7] building (0.00s)
+2026-11-29T14:32:20.0775165Z [version 1.7] build validated (0.00s)
+2026-11-29T14:32:20.0776427Z [version 1.7] complete (0.00s)
+2026-11-29T14:32:20.0779150Z [version 1.5] building (0.00s)
+2026-11-29T14:32:20.0779818Z [version 1.5] build validated (0.00s)
+2026-11-29T14:32:20.0791144Z test_configured_hugo_cache_preserved_and_isolated_by_version (test_build_versions.BuildVersionsTest.test_configured_hugo_cache_preserved_and_isolated_by_version) ... ok
+2026-11-29T14:32:20.0792638Z [version 1.5] complete (0.00s)
+2026-11-29T14:32:20.0798521Z [version 1.7] building (0.00s)
+2026-11-29T14:32:20.0802104Z [version 1.7] build validated (0.00s)
+2026-11-29T14:32:20.0808389Z [version 1.7] cache save unavailable: symlink is not a cache input: /tmp/tmpnzne9oid/cache/1.7 (0.00s)
+2026-11-29T14:32:20.0809565Z [version 1.7] complete (0.00s)
+2026-11-29T14:32:20.0813902Z test_corrupt_cache_symlink_does_not_fail_validated_build (test_build_versions.BuildVersionsTest.test_corrupt_cache_symlink_does_not_fail_validated_build) ... ok
+2026-11-29T14:32:20.0818975Z [version 1.7] building (0.00s)
+2026-11-29T14:32:20.0820904Z test_failed_fresh_validation_not_cached (test_build_versions.BuildVersionsTest.test_failed_fresh_validation_not_cached) ... ok
+2026-11-29T14:32:20.0826628Z [version 1.7] building (0.00s)
+2026-11-29T14:32:20.0829160Z [version 1.7] build validated (0.00s)
+2026-11-29T14:32:20.0830476Z [version 1.7] complete (0.00s)
+2026-11-29T14:32:20.0831747Z test_forced_rebuild_does_not_restore (test_build_versions.BuildVersionsTest.test_forced_rebuild_does_not_restore) ... ok
+2026-11-29T14:32:20.0847193Z test_hugo_cache_inside_output_rejected_before_cleanup (test_build_versions.BuildVersionsTest.test_hugo_cache_inside_output_rejected_before_cleanup) ... ok
+2026-11-29T14:32:20.0852200Z [version 1.7] cache restored; validating (0.00s)
+2026-11-29T14:32:20.0853538Z [version 1.7] cached artifact failed validation; rebuilding (0.00s)
+2026-11-29T14:32:20.0854289Z [version 1.7] building (0.00s)
+2026-11-29T14:32:20.0854830Z [version 1.7] build validated (0.00s)
+2026-11-29T14:32:20.0855667Z [version 1.7] complete (0.00s)
+2026-11-29T14:32:20.0857074Z test_invalid_cached_artifact_rebuilt_and_validated (test_build_versions.BuildVersionsTest.test_invalid_cached_artifact_rebuilt_and_validated) ... ok
+2026-11-29T14:32:20.0861986Z [version 1.7] building (0.00s)
+2026-11-29T14:32:20.0864589Z [version 1.7] build validated (0.00s)
+2026-11-29T14:32:20.0865922Z [version 1.7] complete (0.00s)
+2026-11-29T14:32:20.0867203Z test_miss_builds_and_validates (test_build_versions.BuildVersionsTest.test_miss_builds_and_validates) ... ok
+2026-11-29T14:32:20.0868304Z test_rejects_drifted_plan (test_build_versions.BuildVersionsTest.test_rejects_drifted_plan) ... ok
+2026-11-29T14:32:20.0869829Z test_rejects_worker_counts_outside_final_limit (test_build_versions.BuildVersionsTest.test_rejects_worker_counts_outside_final_limit) ... ok
+2026-11-29T14:32:20.0878498Z [version 1.7] cache restore unavailable; rebuilding: disk (0.00s)
+2026-11-29T14:32:20.0879054Z [version 1.7] building (0.00s)
+2026-11-29T14:32:20.0880585Z [version 1.7] build validated (0.00s)
+2026-11-29T14:32:20.0882171Z [version 1.7] complete (0.00s)
+2026-11-29T14:32:20.0883423Z test_restore_io_failure_falls_back_to_build (test_build_versions.BuildVersionsTest.test_restore_io_failure_falls_back_to_build) ... ok
+2026-11-29T14:32:20.0913919Z test_capture_rejects_different_go_pins_before_any_capture (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_different_go_pins_before_any_capture) ... ok
+2026-11-29T14:32:20.2452836Z test_capture_rejects_source_changes_during_before_or_after (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_source_changes_during_before_or_after) ... ok
+2026-11-29T14:32:20.3694869Z test_capture_rejects_untracked_inputs_but_allows_ci_outputs (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_untracked_inputs_but_allows_ci_outputs) ... ok
+2026-11-29T14:32:20.3727746Z test_failed_capture_retains_failure_without_accepting_upgrade (test_capture_oink_evidence.CaptureEvidenceTest.test_failed_capture_retains_failure_without_accepting_upgrade) ... ok
+2026-11-29T14:32:20.4914320Z test_nearest_pin_transition_survives_followup_and_go_only_commits (test_capture_oink_evidence.CaptureEvidenceTest.test_nearest_pin_transition_survives_followup_and_go_only_commits) ... ok
+2026-11-29T14:32:41.1021460Z test_artifact_validator_rejects_plain_text_profile_urls (test_community_roster.CommunityContentContractTests.test_artifact_validator_rejects_plain_text_profile_urls) ... ok
+2026-11-29T14:32:41.1893350Z test_artifact_validator_rejects_swapped_role_sections (test_community_roster.CommunityContentContractTests.test_artifact_validator_rejects_swapped_role_sections) ... ok
+2026-11-29T14:32:41.1898438Z test_community_markdown_follows_section_order_and_about_is_unchanged (test_community_roster.CommunityContentContractTests.test_community_markdown_follows_section_order_and_about_is_unchanged) ... ok
+2026-11-29T14:32:41.1906206Z test_component_pilots_are_bilingual_and_scoped (test_community_roster.CommunityContentContractTests.test_component_pilots_are_bilingual_and_scoped) ... ok
+2026-11-29T14:32:41.2132912Z test_component_pilots_render_in_html_print_and_markdown (test_community_roster.CommunityContentContractTests.test_component_pilots_render_in_html_print_and_markdown) ... ok
+2026-11-29T14:32:41.2135906Z test_docs_roots_respect_core_platform_llmsfull_ownership (test_community_roster.CommunityContentContractTests.test_docs_roots_respect_core_platform_llmsfull_ownership) ... ok
+2026-11-29T14:32:41.4987848Z test_explicit_artifact_validator_accepts_prebuilt_site (test_community_roster.CommunityContentContractTests.test_explicit_artifact_validator_accepts_prebuilt_site) ... ok
+2026-11-29T14:32:41.5295893Z test_fixed_metadata_is_present_in_actual_offline_indexes (test_community_roster.CommunityContentContractTests.test_fixed_metadata_is_present_in_actual_offline_indexes) ... ok
+2026-11-29T14:32:41.5317677Z test_search_metadata_covers_fixed_bilingual_entries (test_community_roster.CommunityContentContractTests.test_search_metadata_covers_fixed_bilingual_entries) ... ok
+2026-11-29T14:32:41.5853633Z test_atomic_roster_write_failure_keeps_last_good_selected (test_community_roster.CommunityRosterTests.test_atomic_roster_write_failure_keeps_last_good_selected) ... ok
+2026-11-29T14:32:41.5867109Z test_avatar_directory_parent_symlink_is_rejected (test_community_roster.CommunityRosterTests.test_avatar_directory_parent_symlink_is_rejected) ... ok
+2026-11-29T14:32:41.5874717Z test_avatar_metadata_is_stripped (test_community_roster.CommunityRosterTests.test_avatar_metadata_is_stripped) ... ok
+2026-11-29T14:32:41.5909712Z test_avatar_path_rejects_extra_segments_and_symlinks (test_community_roster.CommunityRosterTests.test_avatar_path_rejects_extra_segments_and_symlinks) ... ok
+2026-11-29T14:32:41.5912266Z test_build_roster_derives_roles_and_order (test_community_roster.CommunityRosterTests.test_build_roster_derives_roles_and_order) ... ok
+2026-11-29T14:32:41.5914806Z test_build_roster_rejects_committee_ldap_drift (test_community_roster.CommunityRosterTests.test_build_roster_rejects_committee_ldap_drift) ... ok
+2026-11-29T14:32:41.5917622Z test_build_roster_rejects_duplicate_ldap_ids (test_community_roster.CommunityRosterTests.test_build_roster_rejects_duplicate_ldap_ids) ... ok
+2026-11-29T14:32:41.5930114Z test_candidate_cleanup_failure_does_not_publish_roster (test_community_roster.CommunityRosterTests.test_candidate_cleanup_failure_does_not_publish_roster) ... ok
+2026-11-29T14:32:41.5942485Z test_chair_values_must_be_strict_booleans (test_community_roster.CommunityRosterTests.test_chair_values_must_be_strict_booleans) ... ok
+2026-11-29T14:32:41.6799987Z test_checked_in_bundle_validates (test_community_roster.CommunityRosterTests.test_checked_in_bundle_validates) ... ok
+2026-11-29T14:32:41.6814522Z test_copy_failure_preserves_last_good_bundle (test_community_roster.CommunityRosterTests.test_copy_failure_preserves_last_good_bundle) ... ok
+2026-11-29T14:32:41.6844466Z test_corrupt_existing_candidate_destination_is_replaced (test_community_roster.CommunityRosterTests.test_corrupt_existing_candidate_destination_is_replaced) ... ok
+2026-11-29T14:32:41.6846526Z test_display_order_can_override_public_name_sorting (test_community_roster.CommunityRosterTests.test_display_order_can_override_public_name_sorting) ... ok
+2026-11-29T14:32:41.6853801Z test_fetch_failure_preserves_last_good (test_community_roster.CommunityRosterTests.test_fetch_failure_preserves_last_good) ... ok
+2026-11-29T14:32:41.6855986Z test_github_login_is_default_display_name_with_explicit_name_override (test_community_roster.CommunityRosterTests.test_github_login_is_default_display_name_with_explicit_name_override) ... ok
+2026-11-29T14:32:41.6894372Z test_local_roster_schema_errors_are_roster_errors (test_community_roster.CommunityRosterTests.test_local_roster_schema_errors_are_roster_errors) ... ok
+2026-11-29T14:32:41.6908702Z test_malformed_json_and_encoder_timeout_are_roster_errors (test_community_roster.CommunityRosterTests.test_malformed_json_and_encoder_timeout_are_roster_errors) ... ok
+2026-11-29T14:32:41.6911184Z test_mapping_rejects_invalid_identity_characters (test_community_roster.CommunityRosterTests.test_mapping_rejects_invalid_identity_characters) ... ok
+2026-11-29T14:32:41.6913521Z test_mapping_requires_unique_numeric_ids (test_community_roster.CommunityRosterTests.test_mapping_requires_unique_numeric_ids) ... ok
+2026-11-29T14:32:41.6936870Z test_member_name_and_initials_must_be_non_empty_and_derived (test_community_roster.CommunityRosterTests.test_member_name_and_initials_must_be_non_empty_and_derived) ... ok
+2026-11-29T14:32:41.6942056Z test_nested_source_schema_errors_are_roster_errors (test_community_roster.CommunityRosterTests.test_nested_source_schema_errors_are_roster_errors) ... ok
+2026-11-29T14:32:41.6945158Z test_network_response_contracts_are_bounded_and_allowlisted (test_community_roster.CommunityRosterTests.test_network_response_contracts_are_bounded_and_allowlisted) ... ok
+2026-11-29T14:32:41.6968213Z test_orphan_unlink_failure_is_a_successful_commit_warning (test_community_roster.CommunityRosterTests.test_orphan_unlink_failure_is_a_successful_commit_warning) ... ::warning file=static/img/community/avatars/old.webp::could not remove unreferenced avatar: unlink failed
+2026-11-29T14:32:41.6971677Z ok
+2026-11-29T14:32:41.6974165Z test_redirect_is_rejected_before_following_disallowed_host (test_community_roster.CommunityRosterTests.test_redirect_is_rejected_before_following_disallowed_host) ... ok
+2026-11-29T14:32:41.7000654Z test_refresh_duplicate_ldap_ids_preserves_last_good (test_community_roster.CommunityRosterTests.test_refresh_duplicate_ldap_ids_preserves_last_good) ... ok
+2026-11-29T14:32:41.7006602Z test_refresh_validates_paths_before_creating_data_directory (test_community_roster.CommunityRosterTests.test_refresh_validates_paths_before_creating_data_directory) ... ok
+2026-11-29T14:32:41.8526072Z test_same_names_use_asf_id_tiebreaker_across_hash_seeds (test_community_roster.CommunityRosterTests.test_same_names_use_asf_id_tiebreaker_across_hash_seeds) ... ok
+2026-11-29T14:32:41.8529245Z test_truncated_vp8x_without_image_bitstream_is_rejected (test_community_roster.CommunityRosterTests.test_truncated_vp8x_without_image_bitstream_is_rejected) ... ok
+2026-11-29T14:32:41.8542360Z test_unmapped_profile_must_be_exact_phonebook_url (test_community_roster.CommunityRosterTests.test_unmapped_profile_must_be_exact_phonebook_url) ... ok
+2026-11-29T14:32:41.8553564Z test_validator_rejects_same_name_out_of_asf_id_order (test_community_roster.CommunityRosterTests.test_validator_rejects_same_name_out_of_asf_id_order) ... ok
+2026-11-29T14:32:41.8555801Z test_derived_artifacts_match_the_verified_dist_listing (test_download_data.DownloadDataTest.test_derived_artifacts_match_the_verified_dist_listing) ... ok
+2026-11-29T14:32:41.8558751Z test_derived_urls_are_well_formed (test_download_data.DownloadDataTest.test_derived_urls_are_well_formed) ... ok
+2026-11-29T14:32:41.8561622Z test_i18n_catalogues_carry_every_label (test_download_data.DownloadDataTest.test_i18n_catalogues_carry_every_label) ... ok
+2026-11-29T14:32:41.8565348Z test_pages_render_from_data_not_hardcoded_tables (test_download_data.DownloadDataTest.test_pages_render_from_data_not_hardcoded_tables) ... ok
+2026-11-29T14:32:41.8567122Z test_partial_derives_urls_with_the_same_tokens (test_download_data.DownloadDataTest.test_partial_derives_urls_with_the_same_tokens) ... ok
+2026-11-29T14:32:41.8568680Z test_rendered_download_pages_have_verified_rows (test_download_data.DownloadDataTest.test_rendered_download_pages_have_verified_rows) ... skipped 'set DOWNLOAD_PUBLIC_DIR after an aggregate build'
+2026-11-29T14:32:41.8573930Z test_schema_and_release_ordering (test_download_data.DownloadDataTest.test_schema_and_release_ordering) ... ok
+2026-11-29T14:32:41.8575793Z test_classifier_does_not_treat_ordinary_output_as_a_warning_record (test_hugo_build.HugoBuildTest.test_classifier_does_not_treat_ordinary_output_as_a_warning_record) ... ok
+2026-11-29T14:32:41.8577290Z test_classifier_rejects_every_warning_including_obsolete_sass (test_hugo_build.HugoBuildTest.test_classifier_rejects_every_warning_including_obsolete_sass) ... ok
+2026-11-29T14:32:41.9009079Z test_cli_converts_child_signal_to_shell_exit_status (test_hugo_build.HugoBuildTest.test_cli_converts_child_signal_to_shell_exit_status) ... ok
+2026-11-29T14:32:41.9789163Z test_cli_fails_for_other_warnings_from_either_stream_after_draining_output (test_hugo_build.HugoBuildTest.test_cli_fails_for_other_warnings_from_either_stream_after_draining_output) ... ok
+2026-11-29T14:32:42.0187679Z test_cli_keeps_both_output_streams_when_rejecting_an_obsolete_warning (test_hugo_build.HugoBuildTest.test_cli_keeps_both_output_streams_when_rejecting_an_obsolete_warning) ... ok
+2026-11-29T14:32:42.0587264Z test_cli_preserves_the_child_failure_status_even_with_another_warning (test_hugo_build.HugoBuildTest.test_cli_preserves_the_child_failure_status_even_with_another_warning) ... ok
+2026-11-29T14:32:42.3146181Z test_real_hugo_missing_translation_and_duplicate_path_are_blocking (test_hugo_build.HugoBuildTest.test_real_hugo_missing_translation_and_duplicate_path_are_blocking) ... ok
+2026-11-29T14:32:42.3412708Z test_runner_preserves_argument_boundaries_cwd_and_environment (test_hugo_build.HugoBuildTest.test_runner_preserves_argument_boundaries_cwd_and_environment) ... ok
+2026-11-29T14:32:42.3542674Z test_runner_raises_for_a_failing_child (test_hugo_build.HugoBuildTest.test_runner_raises_for_a_failing_child) ... ok
+2026-11-29T14:32:42.3713574Z test_base_url_flag_wins_over_environment_and_pins_the_origin (test_hugo_wrapper.HugoWrapperTest.test_base_url_flag_wins_over_environment_and_pins_the_origin) ... ok
+2026-11-29T14:32:42.4145024Z test_build_enforces_strict_warnings (test_hugo_wrapper.HugoWrapperTest.test_build_enforces_strict_warnings) ... ok
+2026-11-29T14:32:42.4574283Z test_build_preserves_hugo_failure_status_and_diagnostics (test_hugo_wrapper.HugoWrapperTest.test_build_preserves_hugo_failure_status_and_diagnostics) ... ok
+2026-11-29T14:32:42.5002721Z test_build_rejects_obsolete_libsass_warning_and_keeps_output (test_hugo_wrapper.HugoWrapperTest.test_build_rejects_obsolete_libsass_warning_and_keeps_output) ... ok
+2026-11-29T14:32:42.6686337Z test_build_rejects_other_hugo_warnings_individually (test_hugo_wrapper.HugoWrapperTest.test_build_rejects_other_hugo_warnings_individually) ... ok
+2026-11-29T14:32:42.7859719Z test_documented_origin_and_port_spellings_drive_generated_config (test_hugo_wrapper.HugoWrapperTest.test_documented_origin_and_port_spellings_drive_generated_config) ... ok
+2026-11-29T14:32:42.7867703Z test_documented_preview_and_build_use_the_wrapper (test_hugo_wrapper.HugoWrapperTest.test_documented_preview_and_build_use_the_wrapper) ... ok
+2026-11-29T14:32:42.8293803Z test_explicit_version_is_forwarded_only_when_requested (test_hugo_wrapper.HugoWrapperTest.test_explicit_version_is_forwarded_only_when_requested) ... ok
+2026-11-29T14:32:42.8446334Z test_server_derives_manifest_config_and_safely_forwards_arguments (test_hugo_wrapper.HugoWrapperTest.test_server_derives_manifest_config_and_safely_forwards_arguments) ... ok
+2026-11-29T14:32:42.8602216Z test_task_local_tool_overrides_do_not_launch_real_tools (test_hugo_wrapper.HugoWrapperTest.test_task_local_tool_overrides_do_not_launch_real_tools) ... ok
+2026-11-29T14:32:42.8615365Z test_accepts_each_locked_release (test_oink_module.ModuleLockTest.test_accepts_each_locked_release) ... ok
+2026-11-29T14:32:42.8652849Z test_build_resolves_relative_go_before_changing_directory (test_oink_module.ModuleLockTest.test_build_resolves_relative_go_before_changing_directory) ... ok
+2026-11-29T14:32:42.8980026Z test_cli_missing_go_has_no_traceback (test_oink_module.ModuleLockTest.test_cli_missing_go_has_no_traceback) ... ok
+2026-11-29T14:32:42.8983837Z test_failed_go_command_preserves_download_error (test_oink_module.ModuleLockTest.test_failed_go_command_preserves_download_error) ... ok
+2026-11-29T14:32:42.8991028Z test_mismatch_diagnostic_has_expected_and_actual (test_oink_module.ModuleLockTest.test_mismatch_diagnostic_has_expected_and_actual) ... ok
+2026-11-29T14:32:42.8996178Z test_missing_checksums_stop_before_download (test_oink_module.ModuleLockTest.test_missing_checksums_stop_before_download) ... ok
+2026-11-29T14:32:42.9013319Z test_rejects_changed_dependency_boundary (test_oink_module.ModuleLockTest.test_rejects_changed_dependency_boundary) ... ok
+2026-11-29T14:32:42.9033730Z test_rejects_download_identity_or_checksum_mismatch (test_oink_module.ModuleLockTest.test_rejects_download_identity_or_checksum_mismatch) ... ok
+2026-11-29T14:32:42.9054630Z test_rejects_resolved_override_and_extra_dependency (test_oink_module.ModuleLockTest.test_rejects_resolved_override_and_extra_dependency) ... ok
+2026-11-29T14:32:42.9064139Z test_rejects_stale_and_duplicate_checksums (test_oink_module.ModuleLockTest.test_rejects_stale_and_duplicate_checksums) ... ok
+2026-11-29T14:32:43.3636457Z test_before_capture_matches_frozen_release_with_real_git (test_oink_upgrade.UpgradeTest.test_before_capture_matches_frozen_release_with_real_git) ... ok
+2026-11-29T14:32:43.4664584Z test_browser_output_directories_are_reserved_only_for_fresh_transactions (test_oink_upgrade.UpgradeTest.test_browser_output_directories_are_reserved_only_for_fresh_transactions) ... ok
+2026-11-29T14:32:43.4680425Z test_check_baseline_rejects_upgrade_options_without_toolchain_or_lock_changes (test_oink_upgrade.UpgradeTest.test_check_baseline_rejects_upgrade_options_without_toolchain_or_lock_changes) ... usage: update [-h] [--check-baseline] [--resume] [--accept-reviewed]
+2026-11-29T14:32:43.4682028Z               [--work-dir WORK_DIR] [--mode {quick,full}]
+2026-11-29T14:32:43.4682495Z               [version]
+2026-11-29T14:32:43.4682935Z update: error: --check-baseline cannot be combined with upgrade options
+2026-11-29T14:32:43.4684786Z ok
+2026-11-29T14:32:43.4729497Z test_css_selectors_and_native_fields_are_watched_without_local_overrides (test_oink_upgrade.UpgradeTest.test_css_selectors_and_native_fields_are_watched_without_local_overrides) ... ok
+2026-11-29T14:32:43.4878558Z test_custom_chromium_and_managed_cache_are_rechecked_on_resume (test_oink_upgrade.UpgradeTest.test_custom_chromium_and_managed_cache_are_rechecked_on_resume) ... ok
+2026-11-29T14:32:43.4912598Z test_custom_chromium_path_is_normalized_and_validated (test_oink_upgrade.UpgradeTest.test_custom_chromium_path_is_normalized_and_validated) ... ok
+2026-11-29T14:32:43.4926576Z test_dirty_tree_requires_explicit_resume (test_oink_upgrade.UpgradeTest.test_dirty_tree_requires_explicit_resume) ... ok
+2026-11-29T14:32:43.4969044Z test_failed_npm_install_is_not_reused (test_oink_upgrade.UpgradeTest.test_failed_npm_install_is_not_reused) ... ok
+2026-11-29T14:32:43.4970897Z + /opt/hostedtoolcache/Python/3.13.18/x64/bin/python3 -c print('failure evidence'); raise SystemExit(7)
+2026-11-29T14:32:43.5083993Z failure evidence
+2026-11-29T14:32:43.5116758Z test_failed_step_keeps_log_and_status (test_oink_upgrade.UpgradeTest.test_failed_step_keeps_log_and_status) ... ok
+2026-11-29T14:32:43.5281577Z Upgrade artifacts and review report: /tmp/tmpwcrz9bfb/artifacts
+2026-11-29T14:32:43.5369636Z test_failed_validation_keeps_baseline (test_oink_upgrade.UpgradeTest.test_failed_validation_keeps_baseline) ... ok
+2026-11-29T14:32:43.5510232Z test_fresh_resume_records_that_backup_can_already_pin_target (test_oink_upgrade.UpgradeTest.test_fresh_resume_records_that_backup_can_already_pin_target) ... ok
+2026-11-29T14:32:43.5512081Z test_invalid_version_stops_before_commands (test_oink_upgrade.UpgradeTest.test_invalid_version_stops_before_commands) ... ok
+2026-11-29T14:32:43.5532929Z test_locale_override_uses_upstream_canonical_case (test_oink_upgrade.UpgradeTest.test_locale_override_uses_upstream_canonical_case) ... ok
+2026-11-29T14:32:43.5648625Z test_malformed_upstream_hugo_minimum_is_not_treated_as_absent (test_oink_upgrade.UpgradeTest.test_malformed_upstream_hugo_minimum_is_not_treated_as_absent) ... ok
+2026-11-29T14:32:43.5660407Z test_measured_asset_bytes_include_split_search_without_other_json (test_oink_upgrade.UpgradeTest.test_measured_asset_bytes_include_split_search_without_other_json) ... ok
+2026-11-29T14:32:43.5719993Z test_missing_upstream_hugo_minimum_still_enforces_pins_and_css_probe (test_oink_upgrade.UpgradeTest.test_missing_upstream_hugo_minimum_still_enforces_pins_and_css_probe) ... ok
+2026-11-29T14:32:43.5804644Z test_npm_install_is_reused_only_within_one_invocation_and_lock (test_oink_upgrade.UpgradeTest.test_npm_install_is_reused_only_within_one_invocation_and_lock) ... ok
+2026-11-29T14:32:43.5974682Z Upgrade artifacts and review report: /tmp/tmpty1mv_zr/artifacts
+2026-11-29T14:32:43.6153415Z Quick checks passed: v1.1.0. Reviewed baseline unchanged; rerun --mode full for acceptance. Evidence: /tmp/tmpty1mv_zr/artifacts. ASF Staging and publication remain separate release gates.
+2026-11-29T14:32:43.6154613Z Upgrade artifacts and review report: /tmp/tmpty1mv_zr/artifacts
+2026-11-29T14:32:43.6195098Z test_quick_cannot_accept_baseline_and_full_retry_runs_every_gate (test_oink_upgrade.UpgradeTest.test_quick_cannot_accept_baseline_and_full_retry_runs_every_gate) ... ok
+2026-11-29T14:32:43.7510371Z test_real_hugo_native_css_smoke_never_invokes_sass (test_oink_upgrade.UpgradeTest.test_real_hugo_native_css_smoke_never_invokes_sass) ... ok
+2026-11-29T14:32:43.7523942Z test_report_atomic_replacement_does_not_follow_predictable_temporary_symlink (test_oink_upgrade.UpgradeTest.test_report_atomic_replacement_does_not_follow_predictable_temporary_symlink) ... ok
+2026-11-29T14:32:43.7534633Z test_report_only_attributes_version_outcomes_to_the_builder (test_oink_upgrade.UpgradeTest.test_report_only_attributes_version_outcomes_to_the_builder) ... ok
+2026-11-29T14:32:43.7690326Z test_resume_after_baseline_failure_requires_original_locks (test_oink_upgrade.UpgradeTest.test_resume_after_baseline_failure_requires_original_locks) ... ok
+2026-11-29T14:32:43.7692667Z test_review_catches_added_changed_deleted_files (test_oink_upgrade.UpgradeTest.test_review_catches_added_changed_deleted_files) ... ok
+2026-11-29T14:32:43.7720814Z test_target_hugo_and_go_requirements_fail_before_compilation (test_oink_upgrade.UpgradeTest.test_target_hugo_and_go_requirements_fail_before_compilation) ... ok
+2026-11-29T14:32:43.7742708Z test_toolchain_failure_precedes_backup_and_lock_mutation (test_oink_upgrade.UpgradeTest.test_toolchain_failure_precedes_backup_and_lock_mutation) ... ok
+2026-11-29T14:32:43.7910147Z Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmpty1mv_zr/artifacts. ASF Staging and publication remain separate release gates.
+2026-11-29T14:32:43.7911208Z Upgrade artifacts and review report: /tmp/tmppxko8ws5/artifacts
+2026-11-29T14:32:43.7959930Z test_unreviewed_change_collects_evidence_without_accepting_baseline (test_oink_upgrade.UpgradeTest.test_unreviewed_change_collects_evidence_without_accepting_baseline) ... ok
+2026-11-29T14:32:43.8748849Z test_work_directory_preserves_before_captures_and_first_lock_backup (test_oink_upgrade.UpgradeTest.test_work_directory_preserves_before_captures_and_first_lock_backup) ... ok
+2026-11-29T14:32:44.0145815Z test_work_directory_rejects_linked_writable_children_on_start_and_resume (test_oink_upgrade.UpgradeTest.test_work_directory_rejects_linked_writable_children_on_start_and_resume) ... ok
+2026-11-29T14:32:44.4463749Z test_work_directory_rejects_repository_and_preserves_existing_reserved_files (test_oink_upgrade.UpgradeTest.test_work_directory_rejects_repository_and_preserves_existing_reserved_files) ... ok
+2026-11-29T14:32:44.4508446Z test_work_directory_rejects_symlinks_and_enclosing_checkouts_before_writes (test_oink_upgrade.UpgradeTest.test_work_directory_rejects_symlinks_and_enclosing_checkouts_before_writes) ... ok
+2026-11-29T14:32:44.4694771Z test_candidate_is_read_as_immutable_data_without_running_its_helper (test_site_toolchain.SiteToolchainTest.test_candidate_is_read_as_immutable_data_without_running_its_helper) ... ok
+2026-11-29T14:32:44.4705007Z test_invalid_derived_file_does_not_partially_sync (test_site_toolchain.SiteToolchainTest.test_invalid_derived_file_does_not_partially_sync) ... ok
+2026-11-29T14:32:44.4741902Z test_rejects_ambiguous_or_executable_tool_requests (test_site_toolchain.SiteToolchainTest.test_rejects_ambiguous_or_executable_tool_requests) ... ok
+2026-11-29T14:32:44.4750445Z test_repository_pins_are_synchronized (test_site_toolchain.SiteToolchainTest.test_repository_pins_are_synchronized) ... ok
+2026-11-29T14:32:44.4780198Z test_sync_is_repeatable_and_preserves_nonversion_source (test_site_toolchain.SiteToolchainTest.test_sync_is_repeatable_and_preserves_nonversion_source) ... ok
+2026-11-29T14:32:44.4809959Z test_baseline_check_never_requires_toolchain_or_compiles (test_update_oink.UpgradeInventoryTest.test_baseline_check_never_requires_toolchain_or_compiles) ... ok
+2026-11-29T14:32:44.4811891Z test_change_diagnostics (test_update_oink.UpgradeInventoryTest.test_change_diagnostics) ... ok
+2026-11-29T14:32:44.4853119Z test_data_override_and_locale_inventory (test_update_oink.UpgradeInventoryTest.test_data_override_and_locale_inventory) ... ok
+2026-11-29T14:32:44.4860641Z test_default_hugo_is_resolved_from_subprocess_path (test_update_oink.UpgradeInventoryTest.test_default_hugo_is_resolved_from_subprocess_path) ... ok
+2026-11-29T14:32:44.4868035Z test_hugo_graph_accepts_published_theme_with_outgoing_dependencies (test_update_oink.UpgradeInventoryTest.test_hugo_graph_accepts_published_theme_with_outgoing_dependencies) ... ok
+2026-11-29T14:32:44.4918980Z test_hugo_graph_rejects_wrong_release_replacement_and_vendor (test_update_oink.UpgradeInventoryTest.test_hugo_graph_rejects_wrong_release_replacement_and_vendor) ... ok
+2026-11-29T14:32:44.4935252Z test_hugo_graph_suppresses_cold_cache_progress_without_relaxing_validation (test_update_oink.UpgradeInventoryTest.test_hugo_graph_suppresses_cold_cache_progress_without_relaxing_validation) ... ok
+2026-11-29T14:32:44.5216740Z test_missing_checksums_do_not_authorize_repair_from_fresh_resume_or_same_version_backup (test_update_oink.UpgradeInventoryTest.test_missing_checksums_do_not_authorize_repair_from_fresh_resume_or_same_version_backup) ... ok
+2026-11-29T14:32:44.5218696Z test_null_inventory_hashes_classify_added_and_removed_upstream_files (test_update_oink.UpgradeInventoryTest.test_null_inventory_hashes_classify_added_and_removed_upstream_files) ... ok
+2026-11-29T14:32:46.7279344Z test_readonly_baseline_rejection_preserves_locks_with_real_hugo_proxy (test_update_oink.UpgradeInventoryTest.test_readonly_baseline_rejection_preserves_locks_with_real_hugo_proxy) ... ok
+2026-11-29T14:32:48.0392688Z test_real_go_resume_restores_missing_target_checksums_only_in_original_transaction (test_update_oink.UpgradeInventoryTest.test_real_go_resume_restores_missing_target_checksums_only_in_original_transaction) ... ok
+2026-11-29T14:32:50.4021731Z test_real_hugo_graph_uses_production_in_both_environment_directions (test_update_oink.UpgradeInventoryTest.test_real_hugo_graph_uses_production_in_both_environment_directions) ... ok
+2026-11-29T14:32:54.8172501Z test_real_hugo_graph_with_empty_module_cache (test_update_oink.UpgradeInventoryTest.test_real_hugo_graph_with_empty_module_cache) ... ok
+2026-11-29T14:32:54.8174468Z test_real_hugo_rejects_unpublished_local_theme_capability (test_update_oink.UpgradeInventoryTest.test_real_hugo_rejects_unpublished_local_theme_capability)
+2026-11-29T14:32:57.9758781Z A valid Go lock does not exclude additional Hugo root theme imports. ... ok
+2026-11-29T14:32:58.0217528Z test_release_graph_ignores_local_preview_environment_and_restores_it (test_update_oink.UpgradeInventoryTest.test_release_graph_ignores_local_preview_environment_and_restores_it) ... ok
+2026-11-29T14:32:58.0383824Z Reviewed OINK upstream baseline matches
+2026-11-29T14:32:58.0384503Z Upgrade artifacts and review report: /tmp/tmp2sewuemr/artifacts
+2026-11-29T14:32:58.0569972Z Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmp2sewuemr/artifacts. ASF Staging and publication remain separate release gates.
+2026-11-29T14:32:58.0571183Z Upgrade artifacts and review report: /tmp/tmp2sewuemr/artifacts
+2026-11-29T14:32:58.0615952Z test_resume_cleans_interrupted_upgrade_before_validation (test_update_oink.UpgradeInventoryTest.test_resume_cleans_interrupted_upgrade_before_validation) ... ok
+2026-11-29T14:32:58.0696617Z test_target_release_resolution_preserves_both_original_locks (test_update_oink.UpgradeInventoryTest.test_target_release_resolution_preserves_both_original_locks) ... ok
+2026-11-29T14:32:58.0703281Z test_upgrade_removes_old_checksums (test_update_oink.UpgradeInventoryTest.test_upgrade_removes_old_checksums) ... ok
+2026-11-29T14:32:58.0742928Z test_validation_builds_both_ai_modes_before_browser_tests (test_update_oink.UpgradeInventoryTest.test_validation_builds_both_ai_modes_before_browser_tests) ... ok
+2026-11-29T14:32:58.1102598Z Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmp2sewuemr/artifacts. ASF Staging and publication remain separate release gates.
+2026-11-29T14:32:58.1105107Z Latest validation source: b523670a11ec628c708ca22149499a83ce1b31c7 (working tree content/static); details: /tmp/tmpdipm2x9t/report/validation-snapshot.json
+2026-11-29T14:32:58.1495196Z Latest validation source: cb7d5e457f5c7021103aa31275619d5a07f350eb (HEAD (content/static unchanged)); details: /tmp/tmpdipm2x9t/report/validation-snapshot.json
+2026-11-29T14:32:58.1545065Z test_validation_snapshot_captures_worktree_sources_without_mutating_git_state (test_update_oink.UpgradeInventoryTest.test_validation_snapshot_captures_worktree_sources_without_mutating_git_state) ... ok
+2026-11-29T14:32:58.1591167Z test_validation_subprocesses_inherit_isolation_and_absolute_hugo_path (test_update_oink.UpgradeInventoryTest.test_validation_subprocesses_inherit_isolation_and_absolute_hugo_path) ... ok
+2026-11-29T14:32:58.1900263Z test_assets_symlink_escape_is_not_hidden_by_static_fallback (test_validate_links.ValidateLinksImagesTest.test_assets_symlink_escape_is_not_hidden_by_static_fallback) ... ok
+2026-11-29T14:32:58.2222952Z test_broken_assets_symlink_is_not_hidden_by_static_fallback (test_validate_links.ValidateLinksImagesTest.test_broken_assets_symlink_is_not_hidden_by_static_fallback) ... ok
+2026-11-29T14:32:58.2517897Z test_images_path_cannot_escape_with_parent_segments (test_validate_links.ValidateLinksImagesTest.test_images_path_cannot_escape_with_parent_segments) ... ok
+2026-11-29T14:32:58.2814660Z test_images_path_falls_back_to_static_images (test_validate_links.ValidateLinksImagesTest.test_images_path_falls_back_to_static_images) ... ok
+2026-11-29T14:32:58.3112486Z test_images_path_maps_to_assets_images (test_validate_links.ValidateLinksImagesTest.test_images_path_maps_to_assets_images) ... ok
+2026-11-29T14:32:58.3405086Z test_missing_image_fails_closed (test_validate_links.ValidateLinksImagesTest.test_missing_image_fails_closed) ... ok
+2026-11-29T14:32:58.3985472Z test_recording_path_requires_a_real_local_file (test_validate_links.ValidateLinksImagesTest.test_recording_path_requires_a_real_local_file) ... ok
+2026-11-29T14:32:58.4278996Z test_recording_symlink_cannot_escape_static (test_validate_links.ValidateLinksImagesTest.test_recording_symlink_cannot_escape_static) ... ok
+2026-11-29T14:32:58.4572439Z test_static_fallback_cannot_escape_static_images (test_validate_links.ValidateLinksImagesTest.test_static_fallback_cannot_escape_static_images) ... ok
+2026-11-29T14:32:58.4577508Z test_active_markup_and_event_handlers_inside_content_are_rejected (test_validate_site_output.SiteOutputSecurityTest.test_active_markup_and_event_handlers_inside_content_are_rejected) ... ok
+2026-11-29T14:32:58.7173461Z test_all_modes_reject_old_version_error_page_seo (test_validate_site_output.SiteOutputSecurityTest.test_all_modes_reject_old_version_error_page_seo) ... ok
+2026-11-29T14:32:58.7192068Z test_asciinema_payload_rejects_player_apis_outside_shortcode_schema (test_validate_site_output.SiteOutputSecurityTest.test_asciinema_payload_rejects_player_apis_outside_shortcode_schema) ... ok
+2026-11-29T14:32:58.7201507Z test_asciinema_payload_source_uses_active_resource_boundary (test_validate_site_output.SiteOutputSecurityTest.test_asciinema_payload_source_uses_active_resource_boundary) ... ok
+2026-11-29T14:32:58.7203726Z test_asf_csp_image_sources_are_allowed (test_validate_site_output.SiteOutputSecurityTest.test_asf_csp_image_sources_are_allowed) ... ok
+2026-11-29T14:32:58.7209990Z test_authored_content_markers_survive_premature_container_closures (test_validate_site_output.SiteOutputSecurityTest.test_authored_content_markers_survive_premature_container_closures) ... ok
+2026-11-29T14:32:58.8503424Z test_authorityless_and_ambiguous_http_links_are_rejected (test_validate_site_output.SiteOutputSecurityTest.test_authorityless_and_ambiguous_http_links_are_rejected) ... ok
+2026-11-29T14:32:58.8546497Z test_component_json_carrier_disguises_and_breakouts_are_rejected (test_validate_site_output.SiteOutputSecurityTest.test_component_json_carrier_disguises_and_breakouts_are_rejected) ... ok
+2026-11-29T14:32:58.8548852Z test_css_external_resources_are_detected (test_validate_site_output.SiteOutputSecurityTest.test_css_external_resources_are_detected) ... ok
+2026-11-29T14:32:58.8550530Z test_css_http_resources_are_detected (test_validate_site_output.SiteOutputSecurityTest.test_css_http_resources_are_detected) ... ok
+2026-11-29T14:32:58.9847945Z test_css_internal_resources_resolve_from_stylesheet_directory (test_validate_site_output.SiteOutputSecurityTest.test_css_internal_resources_resolve_from_stylesheet_directory) ... ok
+2026-11-29T14:32:59.1155852Z test_css_request_surfaces_share_the_same_security_policy (test_validate_site_output.SiteOutputSecurityTest.test_css_request_surfaces_share_the_same_security_policy) ... ok
+2026-11-29T14:32:59.1160128Z test_css_tokenizer_covers_escaped_and_image_set_resources (test_validate_site_output.SiteOutputSecurityTest.test_css_tokenizer_covers_escaped_and_image_set_resources) ... ok
+2026-11-29T14:32:59.1164672Z test_docs_navigation_requires_five_localized_populated_groups (test_validate_site_output.SiteOutputSecurityTest.test_docs_navigation_requires_five_localized_populated_groups) ... ok
+2026-11-29T14:32:59.1167319Z test_duplicate_attributes_are_rejected_case_insensitively (test_validate_site_output.SiteOutputSecurityTest.test_duplicate_attributes_are_rejected_case_insensitively) ... ok
+2026-11-29T14:32:59.1193588Z test_echarts_array_symbols_and_pattern_images_are_active_resources (test_validate_site_output.SiteOutputSecurityTest.test_echarts_array_symbols_and_pattern_images_are_active_resources) ... ok
+2026-11-29T14:32:59.1243625Z test_echarts_effective_option_roots_reuse_all_sink_checks (test_validate_site_output.SiteOutputSecurityTest.test_echarts_effective_option_roots_reuse_all_sink_checks) ... ok
+2026-11-29T14:32:59.1313990Z test_echarts_html_css_color_sinks_accept_explicit_colors (test_validate_site_output.SiteOutputSecurityTest.test_echarts_html_css_color_sinks_accept_explicit_colors) ... ok
+2026-11-29T14:32:59.1390862Z test_echarts_marker_color_sources_accept_palettes_gradients_and_patterns (test_validate_site_output.SiteOutputSecurityTest.test_echarts_marker_color_sources_accept_palettes_gradients_and_patterns) ... ok
+2026-11-29T14:32:59.1415689Z test_echarts_payload_images_and_formatter_html_are_validated (test_validate_site_output.SiteOutputSecurityTest.test_echarts_payload_images_and_formatter_html_are_validated) ... ok
+2026-11-29T14:32:59.1445321Z test_echarts_runtime_sink_paths_and_inert_dataset_columns (test_validate_site_output.SiteOutputSecurityTest.test_echarts_runtime_sink_paths_and_inert_dataset_columns) ... ok
+2026-11-29T14:32:59.1472450Z test_echarts_tooltip_css_numbers_and_font_options_use_declared_types (test_validate_site_output.SiteOutputSecurityTest.test_echarts_tooltip_css_numbers_and_font_options_use_declared_types) ... ok
+2026-11-29T14:32:59.1488641Z test_echarts_tooltip_shorthand_inherited_fonts_and_fallback_colors (test_validate_site_output.SiteOutputSecurityTest.test_echarts_tooltip_shorthand_inherited_fonts_and_fallback_colors) ... ok
+2026-11-29T14:32:59.1519351Z test_enabled_markmap_uses_explicit_plain_text_contract (test_validate_site_output.SiteOutputSecurityTest.test_enabled_markmap_uses_explicit_plain_text_contract) ... ok
+2026-11-29T14:32:59.1527306Z test_error_document_paths_follow_all_manifest_versions (test_validate_site_output.SiteOutputSecurityTest.test_error_document_paths_follow_all_manifest_versions) ... ok
+2026-11-29T14:32:59.1531602Z test_error_document_seo_rejects_indexing_and_url_claims (test_validate_site_output.SiteOutputSecurityTest.test_error_document_seo_rejects_indexing_and_url_claims) ... ok
+2026-11-29T14:32:59.1541081Z test_error_documents_are_noindex_without_canonical_or_hreflang (test_validate_site_output.SiteOutputSecurityTest.test_error_documents_are_noindex_without_canonical_or_hreflang) ... ok
+2026-11-29T14:32:59.1547350Z test_exact_oink_chart_and_terminal_json_carriers_are_allowed (test_validate_site_output.SiteOutputSecurityTest.test_exact_oink_chart_and_terminal_json_carriers_are_allowed) ... ok
+2026-11-29T14:32:59.1549924Z test_exact_oink_diagram_source_is_allowed_inside_content (test_validate_site_output.SiteOutputSecurityTest.test_exact_oink_diagram_source_is_allowed_inside_content) ... ok
+2026-11-29T14:32:59.1552554Z test_external_active_resources_are_rejected (test_validate_site_output.SiteOutputSecurityTest.test_external_active_resources_are_rejected) ... ok
+2026-11-29T14:32:59.1555063Z test_http_resources_are_distinct_from_ordinary_links (test_validate_site_output.SiteOutputSecurityTest.test_http_resources_are_distinct_from_ordinary_links) ... ok
+2026-11-29T14:32:59.1557642Z test_link_rel_is_fail_closed_for_request_capable_and_unknown_values (test_validate_site_output.SiteOutputSecurityTest.test_link_rel_is_fail_closed_for_request_capable_and_unknown_values) ... ok
+2026-11-29T14:32:59.1564206Z test_markmap_esm_source_and_split_search_body_remain_local (test_validate_site_output.SiteOutputSecurityTest.test_markmap_esm_source_and_split_search_body_remain_local) ... ok
+2026-11-29T14:32:59.1568259Z test_media_sources_are_not_treated_as_csp_images (test_validate_site_output.SiteOutputSecurityTest.test_media_sources_are_not_treated_as_csp_images) ... ok
+2026-11-29T14:33:03.0015885Z test_native_markmap_runtime_on_off_obeys_plain_text_contract (test_validate_site_output.SiteOutputSecurityTest.test_native_markmap_runtime_on_off_obeys_plain_text_contract) ... ok
+2026-11-29T14:33:03.0019534Z test_nested_content_404_is_not_an_error_document_exception (test_validate_site_output.SiteOutputSecurityTest.test_nested_content_404_is_not_an_error_document_exception) ... ok
+2026-11-29T14:33:03.0021369Z test_non_csp_external_image_sources_are_rejected (test_validate_site_output.SiteOutputSecurityTest.test_non_csp_external_image_sources_are_rejected) ... ok
+2026-11-29T14:33:03.0026313Z test_oink_reader_labels_are_inert_text_in_native_dialogs (test_validate_site_output.SiteOutputSecurityTest.test_oink_reader_labels_are_inert_text_in_native_dialogs) ... ok
+2026-11-29T14:33:03.0040469Z test_oink_reader_labels_reject_invalid_payloads (test_validate_site_output.SiteOutputSecurityTest.test_oink_reader_labels_reject_invalid_payloads) ... ok
+2026-11-29T14:33:03.0045157Z test_other_json_and_diagram_marked_scripts_are_rejected (test_validate_site_output.SiteOutputSecurityTest.test_other_json_and_diagram_marked_scripts_are_rejected) ... ok
+2026-11-29T14:33:03.0050255Z test_parser_covers_legacy_and_svg_request_surfaces (test_validate_site_output.SiteOutputSecurityTest.test_parser_covers_legacy_and_svg_request_surfaces) ... ok
+2026-11-29T14:33:03.0057249Z test_reader_label_carrier_shapes_are_checked_outside_content (test_validate_site_output.SiteOutputSecurityTest.test_reader_label_carrier_shapes_are_checked_outside_content) ... ok
+2026-11-29T14:33:03.0093051Z test_reserved_component_markers_require_exact_carrier_on_every_element (test_validate_site_output.SiteOutputSecurityTest.test_reserved_component_markers_require_exact_carrier_on_every_element) ... ok
+2026-11-29T14:33:03.1387091Z test_runtime_url_attributes_enter_security_and_target_validation (test_validate_site_output.SiteOutputSecurityTest.test_runtime_url_attributes_enter_security_and_target_validation) ... ok
+2026-11-29T14:33:03.1389214Z test_security_decision_accepts_shell_and_asf_images (test_validate_site_output.SiteOutputSecurityTest.test_security_decision_accepts_shell_and_asf_images) ... ok
+2026-11-29T14:33:03.1392571Z test_security_decision_reports_each_failure_class (test_validate_site_output.SiteOutputSecurityTest.test_security_decision_reports_each_failure_class) ... ok
+2026-11-29T14:33:03.6550162Z test_security_only_mode_skips_aggregate_url_contracts (test_validate_site_output.SiteOutputSecurityTest.test_security_only_mode_skips_aggregate_url_contracts) ... ok
+2026-11-29T14:33:03.9106674Z test_security_only_rejects_data_resource_schemes (test_validate_site_output.SiteOutputSecurityTest.test_security_only_rejects_data_resource_schemes) ... ok
+2026-11-29T14:33:04.0408025Z test_security_only_rejects_unreviewed_request_attributes (test_validate_site_output.SiteOutputSecurityTest.test_security_only_rejects_unreviewed_request_attributes) ... ok
+2026-11-29T14:33:05.3041047Z test_security_workers_preserve_cli_results (test_validate_site_output.SiteOutputSecurityTest.test_security_workers_preserve_cli_results) ... ok
+2026-11-29T14:33:05.3043047Z test_shell_scripts_outside_content_are_allowed (test_validate_site_output.SiteOutputSecurityTest.test_shell_scripts_outside_content_are_allowed) ... ok
+2026-11-29T14:33:05.4336920Z test_srcset_and_imagesrcset_candidates_are_internal_targets (test_validate_site_output.SiteOutputSecurityTest.test_srcset_and_imagesrcset_candidates_are_internal_targets) ... ok
+2026-11-29T14:33:05.4338689Z test_srcset_candidates_are_all_checked (test_validate_site_output.SiteOutputSecurityTest.test_srcset_candidates_are_all_checked) ... ok
+2026-11-29T14:33:05.4341024Z test_srcset_candidates_without_spaces_are_all_checked (test_validate_site_output.SiteOutputSecurityTest.test_srcset_candidates_without_spaces_are_all_checked) ... ok
+2026-11-29T14:33:09.6107075Z test_tagged_hugo_component_output_and_security_cli (test_validate_site_output.SiteOutputSecurityTest.test_tagged_hugo_component_output_and_security_cli) ... ok
+2026-11-29T14:33:09.6110699Z test_toc_accessibility_accepts_empty_and_populated_localized_navs (test_validate_site_output.SiteOutputSecurityTest.test_toc_accessibility_accepts_empty_and_populated_localized_navs) ... ok
+2026-11-29T14:33:09.6113732Z test_toc_accessibility_rejects_missing_wrong_and_duplicate_labels (test_validate_site_output.SiteOutputSecurityTest.test_toc_accessibility_rejects_missing_wrong_and_duplicate_labels) ... ok
+2026-11-29T14:33:09.6161430Z test_body_and_latest_sha_do_not_invalidate_history (test_version_cache.VersionCacheTests.test_body_and_latest_sha_do_not_invalidate_history) ... ok
+2026-11-29T14:33:09.6277621Z test_cache_round_trip_and_missing (test_version_cache.VersionCacheTests.test_cache_round_trip_and_missing) ... ok
+2026-11-29T14:33:09.6289771Z test_cold_groups_cover_every_selected_version_once_with_bounded_jobs (test_version_cache.VersionCacheTests.test_cold_groups_cover_every_selected_version_once_with_bounded_jobs) ... ok
+2026-11-29T14:33:09.6363807Z test_compatible_bundle_only_reuses_unchanged_history (test_version_cache.VersionCacheTests.test_compatible_bundle_only_reuses_unchanged_history) ... ok
+2026-11-29T14:33:09.6414890Z test_corruption_and_receipt_mismatch_are_misses (test_version_cache.VersionCacheTests.test_corruption_and_receipt_mismatch_are_misses) ... ok
+2026-11-29T14:33:09.6465060Z test_expected_plan_accepts_subset_and_rejects_input_mismatch (test_version_cache.VersionCacheTests.test_expected_plan_accepts_subset_and_rejects_input_mismatch) ... ok
+2026-11-29T14:33:09.6473038Z test_groups_reject_empty_duplicate_or_unsafe_selection (test_version_cache.VersionCacheTests.test_groups_reject_empty_duplicate_or_unsafe_selection) ... ok
+2026-11-29T14:33:09.6510574Z test_history_sha_only_invalidates_corresponding_version (test_version_cache.VersionCacheTests.test_history_sha_only_invalidates_corresponding_version) ... ok
+2026-11-29T14:33:09.6596513Z test_hugo_upgrade_rejects_a_previously_valid_artifact (test_version_cache.VersionCacheTests.test_hugo_upgrade_rejects_a_previously_valid_artifact) ... ok
+2026-11-29T14:33:09.6772041Z test_origins_toolchain_year_invalidate (test_version_cache.VersionCacheTests.test_origins_toolchain_year_invalidate) ... ok
+2026-11-29T14:33:09.6835692Z test_plan_treats_symlink_cache_slot_as_miss_without_touching_target (test_version_cache.VersionCacheTests.test_plan_treats_symlink_cache_slot_as_miss_without_touching_target) ... ok
+2026-11-29T14:33:09.6856019Z test_selection_is_honored (test_version_cache.VersionCacheTests.test_selection_is_honored) ... ok
+2026-11-29T14:33:09.7277209Z test_shared_navigation_scripts_and_assets_invalidate (test_version_cache.VersionCacheTests.test_shared_navigation_scripts_and_assets_invalidate) ... ok
+2026-11-29T14:33:09.7319322Z test_shell_changes_invalidate_history (test_version_cache.VersionCacheTests.test_shell_changes_invalidate_history) ... ok
+2026-11-29T14:33:09.7333794Z test_source_symlink_rejected (test_version_cache.VersionCacheTests.test_source_symlink_rejected) ... ok
+2026-11-29T14:33:09.7374450Z test_source_tests_do_not_invalidate_history (test_version_cache.VersionCacheTests.test_source_tests_do_not_invalidate_history) ... ok
+2026-11-29T14:33:09.7418835Z test_symlink_and_traversal_rejected (test_version_cache.VersionCacheTests.test_symlink_and_traversal_rejected) ... ok
+2026-11-29T14:33:09.7458150Z test_toolchain_pin_changes_invalidate_history (test_version_cache.VersionCacheTests.test_toolchain_pin_changes_invalidate_history) ... ok
+2026-11-29T14:33:09.7495838Z test_unarchived_version_need_not_be_named_latest (test_version_cache.VersionCacheTests.test_unarchived_version_need_not_be_named_latest) ... ok
+2026-11-29T14:33:09.7504546Z test_warm_groups_and_single_selection_use_one_job (test_version_cache.VersionCacheTests.test_warm_groups_and_single_selection_use_one_job) ... ok
+2026-11-29T14:33:09.7553807Z test_wrong_artifact_metadata_is_not_recorded (test_version_cache.VersionCacheTests.test_wrong_artifact_metadata_is_not_recorded) ... ok
+2026-11-29T14:33:09.7555823Z test_17_exact_fixes_exclude_updated_server_page (test_versioning.VersionUrlTest.test_17_exact_fixes_exclude_updated_server_page) ... ok
+2026-11-29T14:33:09.7566944Z timing aggregate-validation: 0.000s
+2026-11-29T14:33:09.7600070Z test_aggregate_flattened_artifact_checks_identity_and_selection (test_versioning.VersionUrlTest.test_aggregate_flattened_artifact_checks_identity_and_selection) ... ok
+2026-11-29T14:33:09.7620531Z timing aggregate-validation: 0.000s
+2026-11-29T14:33:09.7669900Z timing aggregate-copy: 0.002s
+2026-11-29T14:33:09.7685056Z timing aggregate-routes: 0.000s
+2026-11-29T14:33:09.7686512Z timing aggregate-security: 0.000s
+2026-11-29T14:33:09.7777145Z aggregated 2 versions and 12 files with 2 error documents -> /tmp/tmpgounm23f/aggregate
+2026-11-29T14:33:09.7921737Z timing aggregate-validation: 0.019s
+2026-11-29T14:33:09.7972352Z timing aggregate-copy: 0.002s
+2026-11-29T14:33:09.7988589Z timing aggregate-routes: 0.000s
+2026-11-29T14:33:09.7990611Z timing aggregate-security: 0.000s
+2026-11-29T14:33:09.8017890Z test_aggregate_parallel_copy_matches_serial_output (test_versioning.VersionUrlTest.test_aggregate_parallel_copy_matches_serial_output) ... ok
+2026-11-29T14:33:09.8088007Z aggregated 2 versions and 12 files with 2 error documents -> /tmp/tmp8712n77h/aggregate
+2026-11-29T14:33:09.8088961Z timing version-validation[latest]: 0.006s
+2026-11-29T14:33:09.8089575Z timing aggregate-validation: 0.006s
+2026-11-29T14:33:09.8224568Z timing version-validation[latest]: 0.007s
+2026-11-29T14:33:09.8279310Z timing aggregate-validation: 0.018s
+2026-11-29T14:33:09.8286210Z test_aggregate_parallel_validation_propagates_failure_before_output (test_versioning.VersionUrlTest.test_aggregate_parallel_validation_propagates_failure_before_output) ... ok
+2026-11-29T14:33:09.8298515Z test_aggregate_rejects_metadata_sha_before_copy (test_versioning.VersionUrlTest.test_aggregate_rejects_metadata_sha_before_copy) ... ok
+2026-11-29T14:33:09.8314220Z timing aggregate-validation: 0.000s
+2026-11-29T14:33:09.8342377Z timing aggregate-copy: 0.000s
+2026-11-29T14:33:09.8350901Z timing aggregate-routes: 0.000s
+2026-11-29T14:33:09.8353731Z timing aggregate-security: 0.000s
+2026-11-29T14:33:09.8359247Z test_aggregate_security_scan_runs_after_metadata_is_written (test_versioning.VersionUrlTest.test_aggregate_security_scan_runs_after_metadata_is_written) ... ok
+2026-11-29T14:33:09.8387770Z test_aggregate_version_routes_reject_missing_targets_and_false_nulls (test_versioning.VersionUrlTest.test_aggregate_version_routes_reject_missing_targets_and_false_nulls) ... ok
+2026-11-29T14:33:09.8402934Z test_artifact_alias_targets_are_local_scoped_and_present (test_versioning.VersionUrlTest.test_artifact_alias_targets_are_local_scoped_and_present) ... ok
+2026-11-29T14:33:09.8408465Z test_canonical_target_reuses_parsed_page (test_versioning.VersionUrlTest.test_canonical_target_reuses_parsed_page) ... ok
+2026-11-29T14:33:09.8414710Z test_direct_hugo_config_is_derived_from_five_version_manifest (test_versioning.VersionUrlTest.test_direct_hugo_config_is_derived_from_five_version_manifest) ... ok
+2026-11-29T14:33:09.8417307Z test_docs_navigation_json_requires_exact_localized_groups (test_versioning.VersionUrlTest.test_docs_navigation_json_requires_exact_localized_groups) ... ok
+2026-11-29T14:33:09.8419864Z test_document_parser_captures_active_navigation_urls (test_versioning.VersionUrlTest.test_document_parser_captures_active_navigation_urls) ... ok
+2026-11-29T14:33:09.9429198Z test_duo_view_page_marker_uses_the_mounted_path (test_versioning.VersionUrlTest.test_duo_view_page_marker_uses_the_mounted_path) ... ok
+2026-11-29T14:33:09.9436450Z test_ensure_frontmatter_preserves_body_and_is_idempotent (test_versioning.VersionUrlTest.test_ensure_frontmatter_preserves_body_and_is_idempotent) ... ok
+2026-11-29T14:33:09.9447376Z test_ensure_search_excluded_is_fail_closed_and_idempotent (test_versioning.VersionUrlTest.test_ensure_search_excluded_is_fail_closed_and_idempotent) ... ok
+2026-11-29T14:33:09.9454821Z test_ensure_search_metadata_preserves_frontmatter_and_body (test_versioning.VersionUrlTest.test_ensure_search_metadata_preserves_frontmatter_and_body) ... ok
+2026-11-29T14:33:09.9457029Z test_error_documents_must_not_claim_canonical_urls (test_versioning.VersionUrlTest.test_error_documents_must_not_claim_canonical_urls) ... ok
+2026-11-29T14:33:09.9464865Z test_exact_legacy_content_fixes_accept_already_normalized_content (test_versioning.VersionUrlTest.test_exact_legacy_content_fixes_accept_already_normalized_content) ... ok
+2026-11-29T14:33:09.9526892Z test_exact_legacy_content_fixes_cover_every_bound_mapping (test_versioning.VersionUrlTest.test_exact_legacy_content_fixes_cover_every_bound_mapping) ... ok
+2026-11-29T14:33:09.9541602Z test_exact_legacy_content_fixes_fail_closed_on_count_drift (test_versioning.VersionUrlTest.test_exact_legacy_content_fixes_fail_closed_on_count_drift) ... ok
+2026-11-29T14:33:10.0052707Z test_frozen_reference_catalog_headers_and_path_guards (test_versioning.VersionUrlTest.test_frozen_reference_catalog_headers_and_path_guards) ... ok
+2026-11-29T14:33:10.0301345Z test_full_staging_missing_latest_shared_route_uses_staging_origin (test_versioning.VersionUrlTest.test_full_staging_missing_latest_shared_route_uses_staging_origin) ... ok
+2026-11-29T14:33:10.0342081Z test_historical_adapter_adds_rocksdb_key_class_only_to_archive (test_versioning.VersionUrlTest.test_historical_adapter_adds_rocksdb_key_class_only_to_archive) ... ok
+2026-11-29T14:33:10.0346278Z test_historical_catalog_preserves_already_wide_attributes (test_versioning.VersionUrlTest.test_historical_catalog_preserves_already_wide_attributes) ... ok
+2026-11-29T14:33:10.0373064Z test_historical_catalog_preserves_indented_code_examples (test_versioning.VersionUrlTest.test_historical_catalog_preserves_indented_code_examples) ... ok
+2026-11-29T14:33:10.0382299Z test_historical_catalog_wide_tables_preserve_quotes_fences_and_attributes (test_versioning.VersionUrlTest.test_historical_catalog_wide_tables_preserve_quotes_fences_and_attributes) ... ok
+2026-11-29T14:33:10.0390354Z test_historical_config_option_marks_only_the_rocksdb_key_table (test_versioning.VersionUrlTest.test_historical_config_option_marks_only_the_rocksdb_key_table) ... ok
+2026-11-29T14:33:10.0392881Z test_historical_home_aliases_allow_only_exact_shared_roots (test_versioning.VersionUrlTest.test_historical_home_aliases_allow_only_exact_shared_roots) ... ok
+2026-11-29T14:33:10.0420495Z test_historical_pages_are_noindex_and_aliases_are_locale_aware (test_versioning.VersionUrlTest.test_historical_pages_are_noindex_and_aliases_are_locale_aware) ... ok
+2026-11-29T14:33:10.0430056Z test_historical_performance_routes_accept_source_and_migrated_states (test_versioning.VersionUrlTest.test_historical_performance_routes_accept_source_and_migrated_states) ... ok
+2026-11-29T14:33:10.0432783Z test_historical_performance_routes_reject_unknown_shape (test_versioning.VersionUrlTest.test_historical_performance_routes_reject_unknown_shape) ... ok
+2026-11-29T14:33:10.0453858Z test_historical_pruning_allows_footer_without_shared_routes (test_versioning.VersionUrlTest.test_historical_pruning_allows_footer_without_shared_routes) ... ok
+2026-11-29T14:33:10.0467631Z test_historical_pruning_rejects_duplicate_shared_footer_route (test_versioning.VersionUrlTest.test_historical_pruning_rejects_duplicate_shared_footer_route) ... ok
+2026-11-29T14:33:10.0471025Z test_historical_server_heading_normalization_rejects_skips (test_versioning.VersionUrlTest.test_historical_server_heading_normalization_rejects_skips) ... ok
+2026-11-29T14:33:10.0479258Z test_historical_server_heading_normalization_skips_fenced_code (test_versioning.VersionUrlTest.test_historical_server_heading_normalization_skips_fenced_code) ... ok
+2026-11-29T14:33:10.0752538Z test_known_legacy_catalog_adapter_is_bound_to_versions_languages_and_paths (test_versioning.VersionUrlTest.test_known_legacy_catalog_adapter_is_bound_to_versions_languages_and_paths) ... ok
+2026-11-29T14:33:10.1506301Z test_language_fallback_scopes_to_each_artifact_base (test_versioning.VersionUrlTest.test_language_fallback_scopes_to_each_artifact_base) ... ok
+2026-11-29T14:33:10.1511736Z test_language_switch_validator_fails_closed (test_versioning.VersionUrlTest.test_language_switch_validator_fails_closed) ... ok
+2026-11-29T14:33:10.1514182Z test_latest_language_fallback_preserves_root_relative_url (test_versioning.VersionUrlTest.test_latest_language_fallback_preserves_root_relative_url) ... ok
+2026-11-29T14:33:10.1767463Z test_latest_staging_scope_preserves_production_history_selector (test_versioning.VersionUrlTest.test_latest_staging_scope_preserves_production_history_selector) ... ok
+2026-11-29T14:33:10.1880928Z test_legacy_adapter_normalizes_server_headings_for_all_archives (test_versioning.VersionUrlTest.test_legacy_adapter_normalizes_server_headings_for_all_archives) ... ok
+2026-11-29T14:33:10.1883459Z test_legacy_wechat_images_ignore_historical_alt_text (test_versioning.VersionUrlTest.test_legacy_wechat_images_ignore_historical_alt_text) ... ok
+2026-11-29T14:33:10.1892459Z test_llms_full_contract_requires_canonical_source_first (test_versioning.VersionUrlTest.test_llms_full_contract_requires_canonical_source_first) ... ok
+2026-11-29T14:33:10.1911160Z test_llms_full_contract_requires_latest_locales_and_forbids_history (test_versioning.VersionUrlTest.test_llms_full_contract_requires_latest_locales_and_forbids_history) ... ok
+2026-11-29T14:33:10.1953892Z test_llms_full_contract_validates_every_source_line (test_versioning.VersionUrlTest.test_llms_full_contract_validates_every_source_line) ... ok
+2026-11-29T14:33:10.1955730Z test_maps_known_historical_routes (test_versioning.VersionUrlTest.test_maps_known_historical_routes) ... ok
+2026-11-29T14:33:10.1957391Z test_markdown_rewrite_skips_fenced_code (test_versioning.VersionUrlTest.test_markdown_rewrite_skips_fenced_code) ... ok
+2026-11-29T14:33:10.1959352Z test_markdown_rewrites_multiline_srcset_outside_fences (test_versioning.VersionUrlTest.test_markdown_rewrites_multiline_srcset_outside_fences) ... ok
+2026-11-29T14:33:10.2120722Z test_materialize_docs_navigation_adapts_historical_routes_and_groups (test_versioning.VersionUrlTest.test_materialize_docs_navigation_adapts_historical_routes_and_groups) ... ok
+2026-11-29T14:33:10.2157444Z test_output_cleanup_accepts_real_runner_temp_below_tmp_alias (test_versioning.VersionUrlTest.test_output_cleanup_accepts_real_runner_temp_below_tmp_alias) ... ok
+2026-11-29T14:33:10.2168314Z test_output_cleanup_fails_closed_when_worktrees_cannot_be_enumerated (test_versioning.VersionUrlTest.test_output_cleanup_fails_closed_when_worktrees_cannot_be_enumerated) ... ok
+2026-11-29T14:33:10.2211074Z test_output_cleanup_is_limited_to_temporary_descendants (test_versioning.VersionUrlTest.test_output_cleanup_is_limited_to_temporary_descendants) ... ok
+2026-11-29T14:33:10.2220233Z test_output_cleanup_rejects_existing_parent_symlink_before_resolve (test_versioning.VersionUrlTest.test_output_cleanup_rejects_existing_parent_symlink_before_resolve) ... ok
+2026-11-29T14:33:10.2231523Z test_output_cleanup_rejects_registered_sibling_worktree (test_versioning.VersionUrlTest.test_output_cleanup_rejects_registered_sibling_worktree) ... ok
+2026-11-29T14:33:10.2257595Z test_output_cleanup_rejects_sibling_checkout_marker (test_versioning.VersionUrlTest.test_output_cleanup_rejects_sibling_checkout_marker) ... ok
+2026-11-29T14:33:10.2271864Z test_output_cleanup_rejects_symlink_above_runner_temp_before_resolve (test_versioning.VersionUrlTest.test_output_cleanup_rejects_symlink_above_runner_temp_before_resolve) ... ok
+2026-11-29T14:33:10.2284840Z test_output_cleanup_rejects_symlinked_runner_temp_before_resolve (test_versioning.VersionUrlTest.test_output_cleanup_rejects_symlinked_runner_temp_before_resolve) ... ok
+2026-11-29T14:33:10.2287143Z test_preserves_exact_absolute_version_destinations (test_versioning.VersionUrlTest.test_preserves_exact_absolute_version_destinations) ... ok
+2026-11-29T14:33:10.2341907Z test_public_version_switch_still_rejects_invalid_routes (test_versioning.VersionUrlTest.test_public_version_switch_still_rejects_invalid_routes) ... ok
+2026-11-29T14:33:10.2344974Z test_rejects_active_and_ambiguous_url_schemes (test_versioning.VersionUrlTest.test_rejects_active_and_ambiguous_url_schemes) ... ok
+2026-11-29T14:33:10.2346841Z test_rejects_artifact_from_unexpected_sha (test_versioning.VersionUrlTest.test_rejects_artifact_from_unexpected_sha) ... ok
+2026-11-29T14:33:10.2348833Z test_rejects_non_selector_cross_version_url (test_versioning.VersionUrlTest.test_rejects_non_selector_cross_version_url) ... ok
+2026-11-29T14:33:10.2360488Z test_rejects_resolved_manifest_drift (test_versioning.VersionUrlTest.test_rejects_resolved_manifest_drift) ... ok
+2026-11-29T14:33:10.2364066Z test_rewrites_each_srcset_and_imagesrcset_candidate (test_versioning.VersionUrlTest.test_rewrites_each_srcset_and_imagesrcset_candidate) ... ok
+2026-11-29T14:33:10.2415754Z test_rewrites_production_origin_for_staging (test_versioning.VersionUrlTest.test_rewrites_production_origin_for_staging) ... ok
+2026-11-29T14:33:10.2622923Z test_scope_preserves_hugo_version_options_instead_of_rebuilding_them (test_versioning.VersionUrlTest.test_scope_preserves_hugo_version_options_instead_of_rebuilding_them) ... ok
+2026-11-29T14:33:10.2877718Z test_scopes_duo_view_config_urls_for_archived_artifact (test_versioning.VersionUrlTest.test_scopes_duo_view_config_urls_for_archived_artifact) ... ok
+2026-11-29T14:33:10.2879509Z test_scopes_root_relative_urls (test_versioning.VersionUrlTest.test_scopes_root_relative_urls) ... ok
+2026-11-29T14:33:10.3109385Z test_shell_static_assets_include_all_shared_resources (test_versioning.VersionUrlTest.test_shell_static_assets_include_all_shared_resources) ... ok
+2026-11-29T14:33:10.3114354Z test_social_image_metadata_allows_only_redirects_to_omit_both_tags (test_versioning.VersionUrlTest.test_social_image_metadata_allows_only_redirects_to_omit_both_tags) ... ok
+2026-11-29T14:33:10.3128940Z test_social_image_metadata_requires_safe_matching_local_images (test_versioning.VersionUrlTest.test_social_image_metadata_requires_safe_matching_local_images) ... ok
+2026-11-29T14:33:10.3664076Z test_split_search_and_markmap_resources_stay_in_archive (test_versioning.VersionUrlTest.test_split_search_and_markmap_resources_stay_in_archive) ... ok
+2026-11-29T14:33:10.3906371Z test_split_search_body_rejects_stale_fingerprint (test_versioning.VersionUrlTest.test_split_search_body_rejects_stale_fingerprint) ... ok
+2026-11-29T14:33:10.3963042Z test_temporary_manifest_drives_prepare_config_and_route_order (test_versioning.VersionUrlTest.test_temporary_manifest_drives_prepare_config_and_route_order) ... ok
+2026-11-29T14:33:10.3965301Z test_toc_accessible_name_accepts_en_cn_and_no_toc (test_versioning.VersionUrlTest.test_toc_accessible_name_accepts_en_cn_and_no_toc) ... ok
+2026-11-29T14:33:10.3968922Z test_toc_accessible_name_rejects_missing_wrong_and_duplicates (test_versioning.VersionUrlTest.test_toc_accessible_name_rejects_missing_wrong_and_duplicates) ... ok
+2026-11-29T14:33:10.5229261Z Generated site security validation passed: 1 HTML files, base https://hugegraph.apache.org/
+2026-11-29T14:33:10.5321494Z aggregated 1 versions and 1 files with 1 error documents -> /tmp/tmpvr1xcm87/aggregate
+2026-11-29T14:33:10.5326696Z {"include":[{"archived":false,"githubBranch":"main-docs","id":"latest","name":"Next","publishPath":"","ref":"main-docs","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"archived":true,"githubBranch":"release-2-docs","id":"2.0","name":"2.0","publishPath":"versions/stable-two","ref":"release-2-docs","sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},{"archived":true,"githubBranch":"release-19-docs","id":"1.9","name":"1.9","publishPath":"versions/stable-nineteen","ref":"release-19-docs","sha":"cccccccccccccccccccccccccccccccccccccccc"}],"repository":"https://github.com/apache/hugegraph-doc.git","schemaVersion":1,"versions":[{"archived":false,"githubBranch":"main-docs","id":"latest","name":"Next","publishPath":"","ref":"main-docs","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"archived":true,"githubBranch":"release-2-docs","id":"2.0","name":"2.0","publishPath":"versions/stable-two","ref":"release-2-docs","sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},{"archived":true,"githubBranch":"release-19-docs","id":"1.9","name":"1.9","publishPath":"versions/stable-nineteen","ref":"release-19-docs","sha":"cccccccccccccccccccccccccccccccccccccccc"}]}
+2026-11-29T14:33:10.5331135Z rendered Hugo config for latest -> /tmp/tmpfthn6e2r/version-config.json
+2026-11-29T14:33:10.5331556Z timing security[artifact]: 0.129s
+2026-11-29T14:33:10.5537566Z timing version-validation[latest]: 0.156s
+2026-11-29T14:33:10.6788029Z Generated site security validation passed: 1 HTML files, base https://hugegraph.apache.org/
+2026-11-29T14:33:10.6876898Z timing security[artifact]: 0.128s
+2026-11-29T14:33:10.7084917Z timing version-validation[latest]: 0.154s
+2026-11-29T14:33:10.8338049Z Generated site security validation passed: 1 HTML files, base https://hugegraph.apache.org/
+2026-11-29T14:33:10.8429338Z timing security[artifact]: 0.128s
+2026-11-29T14:33:10.8636992Z timing version-validation[latest]: 0.155s
+2026-11-29T14:33:10.8646292Z test_validate_artifact_rejects_missing_toc_or_native_resource_targets (test_versioning.VersionUrlTest.test_validate_artifact_rejects_missing_toc_or_native_resource_targets) ... ok
+2026-11-29T14:33:10.8703616Z timing version-validation[latest]: 0.005s
+2026-11-29T14:33:10.8706123Z test_validate_command_rejects_artifact_sha_drift (test_versioning.VersionUrlTest.test_validate_command_rejects_artifact_sha_drift) ... ok
+2026-11-29T14:33:10.8765344Z timing version-validation[latest]: 0.005s
+2026-11-29T14:33:10.8768975Z test_validate_command_runs_complete_rendered_security_scan (test_versioning.VersionUrlTest.test_validate_command_runs_complete_rendered_security_scan) ... ok
+2026-11-29T14:33:10.8772443Z test_version_route_equivalents_reject_mixed_types_cleanly (test_versioning.VersionUrlTest.test_version_route_equivalents_reject_mixed_types_cleanly) ... ok
+2026-11-29T14:33:10.8777345Z test_version_route_equivalents_reject_unsafe_or_ambiguous_groups (test_versioning.VersionUrlTest.test_version_route_equivalents_reject_unsafe_or_ambiguous_groups) ... ok
+2026-11-29T14:33:10.8856605Z test_version_routes_accept_alias_chain_to_same_version_canonical (test_versioning.VersionUrlTest.test_version_routes_accept_alias_chain_to_same_version_canonical) ... ok
+2026-11-29T14:33:10.9004824Z test_version_routes_generate_canonical_pages_and_known_equivalents (test_versioning.VersionUrlTest.test_version_routes_generate_canonical_pages_and_known_equivalents) ... ok
+2026-11-29T14:33:10.9062549Z test_version_routes_reject_alias_target_missing_from_its_artifact (test_versioning.VersionUrlTest.test_version_routes_reject_alias_target_missing_from_its_artifact) ... ok
+2026-11-29T14:33:10.9214978Z test_version_routes_reject_external_and_protocol_aliases (test_versioning.VersionUrlTest.test_version_routes_reject_external_and_protocol_aliases) ... ok
+2026-11-29T14:33:10.9219747Z test_version_switch_options_use_equivalent_page_or_explicit_fallback (test_versioning.VersionUrlTest.test_version_switch_options_use_equivalent_page_or_explicit_fallback) ... ok
+2026-11-29T14:33:10.9522826Z test_version_switch_resolves_unique_equivalent_logical_page (test_versioning.VersionUrlTest.test_version_switch_resolves_unique_equivalent_logical_page) ... ok
+2026-11-29T14:33:10.9526483Z test_version_urls_preserve_language_and_order (test_versioning.VersionUrlTest.test_version_urls_preserve_language_and_order) ... ok
+2026-11-29T14:33:10.9529267Z test_version_validator_compares_palette_with_every_native_anchor (test_versioning.VersionUrlTest.test_version_validator_compares_palette_with_every_native_anchor) ... ok
+2026-11-29T14:33:10.9547903Z test_write_error_documents_keeps_localized_404_status_targets (test_versioning.VersionUrlTest.test_write_error_documents_keeps_localized_404_status_targets) ... ok
+2026-11-29T14:33:10.9554118Z test_write_error_documents_requires_root_404_for_git_deny (test_versioning.VersionUrlTest.test_write_error_documents_requires_root_404_for_git_deny) ... ok
+2026-11-29T14:33:10.9555104Z 
+2026-11-29T14:33:10.9555335Z ----------------------------------------------------------------------
+2026-11-29T14:33:10.9555772Z Ran 326 tests in 50.886s
+2026-11-29T14:33:10.9555953Z 
+2026-11-29T14:33:10.9556059Z OK (skipped=1)
+2026-11-29T14:33:10.9873954Z ##[group]Run python3 scripts/versioning.py prepare \
+2026-11-29T14:33:10.9874707Z [36;1mpython3 scripts/versioning.py prepare \[0m
+2026-11-29T14:33:10.9875393Z [36;1m  --latest-sha "$LATEST_SHA" --select "$SELECTION" \[0m
+2026-11-29T14:33:10.9876114Z [36;1m  --output resolved-versions.json[0m
+2026-11-29T14:33:10.9925944Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:33:10.9926379Z env:
+2026-11-29T14:33:10.9926738Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:33:10.9927201Z   GOTOOLCHAIN: local
+2026-11-29T14:33:10.9927679Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:10.9928404Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:33:10.9929133Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:33:10.9929850Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:10.9930623Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:33:10.9931453Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:10.9932165Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:10.9932913Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:10.9933930Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:33:10.9934628Z   LATEST_SHA: 685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a
+2026-11-29T14:33:10.9935206Z   SELECTION: latest,1.7,1.5,1.3,1.0
+2026-11-29T14:33:10.9935666Z ##[endgroup]
+2026-11-29T14:33:11.8231931Z {"include":[{"archived":false,"githubBranch":"master","id":"latest","name":"latest","publishPath":"","ref":"master","sha":"685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a"},{"archived":true,"githubBranch":"release-1.7.0","id":"1.7","name":"1.7","publishPath":"versions/1.7","ref":"release-1.7.0","sha":"4211f768b64a709168b7f92ea2eab15b9d89e3b3"},{"archived":true,"githubBranch":"release-1.5.0","id":"1.5","name":"1.5","publishPath":"versions/1.5","ref":"release-1.5.0","sha":"34bbc87147f60db49888b2ce718cc051973c943e"},{"archived":true,"githubBranch":"release-1.3.0","id":"1.3","name":"1.3","publishPath":"versions/1.3","ref":"release-1.3.0","sha":"3bf6270b31a848bab0d7db8ae1ac033483ef9f55"},{"archived":true,"githubBranch":"release-1.0.0","id":"1.0","name":"1.0","publishPath":"versions/1.0","ref":"release-1.0.0","sha":"b787a1f379511282b55933a05cb2daf693b9c388"}],"repository":"https://github.com/apache/hugegraph-doc.git","schemaVersion":1,"versions":[{"archived":false,"githubBranch":"master","id":"latest","name":"latest","publishPath":"","ref":"master","sha":"685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a"},{"archived":true,"githubBranch":"release-1.7.0","id":"1.7","name":"1.7","publishPath":"versions/1.7","ref":"release-1.7.0","sha":"4211f768b64a709168b7f92ea2eab15b9d89e3b3"},{"archived":true,"githubBranch":"release-1.5.0","id":"1.5","name":"1.5","publishPath":"versions/1.5","ref":"release-1.5.0","sha":"34bbc87147f60db49888b2ce718cc051973c943e"},{"archived":true,"githubBranch":"release-1.3.0","id":"1.3","name":"1.3","publishPath":"versions/1.3","ref":"release-1.3.0","sha":"3bf6270b31a848bab0d7db8ae1ac033483ef9f55"},{"archived":true,"githubBranch":"release-1.0.0","id":"1.0","name":"1.0","publishPath":"versions/1.0","ref":"release-1.0.0","sha":"b787a1f379511282b55933a05cb2daf693b9c388"}]}
+2026-11-29T14:33:11.8403921Z ##[group]Run python3 scripts/version_cache.py plan \
+2026-11-29T14:33:11.8404367Z [36;1mpython3 scripts/version_cache.py plan \[0m
+2026-11-29T14:33:11.8404745Z [36;1m  --resolved-manifest resolved-versions.json \[0m
+2026-11-29T14:33:11.8405205Z [36;1m  --site-origin "$SITE_ORIGIN" --historical-origin "$HISTORICAL_ORIGIN" \[0m
+2026-11-29T14:33:11.8405735Z [36;1m  --hugo-version "$(hugo version)" --go-version "$(go version)" \[0m
+2026-11-29T14:33:11.8406234Z [36;1m  --cache-dir "$RUNNER_TEMP/history-cache" --output cache-plan.json[0m
+2026-11-29T14:33:11.8406737Z [36;1mecho "key=$(jq -r .cacheKey cache-plan.json)" >> "$GITHUB_OUTPUT"[0m
+2026-11-29T14:33:11.8407230Z [36;1mecho "prefix=$(jq -r .cachePrefix cache-plan.json)" >> "$GITHUB_OUTPUT"[0m
+2026-11-29T14:33:11.8440181Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:33:11.8440429Z env:
+2026-11-29T14:33:11.8440633Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:33:11.8440889Z   GOTOOLCHAIN: local
+2026-11-29T14:33:11.8441195Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:11.8441608Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:33:11.8442014Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:33:11.8442384Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:11.8442807Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:33:11.8443446Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:11.8443836Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:11.8444227Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:11.8444611Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:33:11.8444971Z   SITE_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:11.8445307Z   HISTORICAL_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:11.8445614Z ##[endgroup]
+2026-11-29T14:33:12.0474498Z ##[group]Run actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+2026-11-29T14:33:12.0474919Z with:
+2026-11-29T14:33:12.0475162Z   path: /home/runner/work/_temp/history-cache
+2026-11-29T14:33:12.0475930Z   key: Linux-history-v2-c2e6021f20e3e6e32741e810a6aa152361b0c03488d5bdc94cae922cf7f682cc-1b2cac13acf646e57ea428f2f9c60b96391f2960b79eb9d91b8a3b5cf2897275
+2026-11-29T14:33:12.0476898Z   restore-keys: Linux-history-v2-c2e6021f20e3e6e32741e810a6aa152361b0c03488d5bdc94cae922cf7f682cc-
+2026-11-29T14:33:12.0477393Z   lookup-only: true
+2026-11-29T14:33:12.0477630Z   enableCrossOsArchive: false
+2026-11-29T14:33:12.0477881Z   fail-on-cache-miss: false
+2026-11-29T14:33:12.0478112Z env:
+2026-11-29T14:33:12.0478308Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:33:12.0478550Z   GOTOOLCHAIN: local
+2026-11-29T14:33:12.0478829Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:12.0479258Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:33:12.0479690Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:33:12.0480069Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.0480498Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:33:12.0480921Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.0481327Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.0481723Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.0482123Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:33:12.0482622Z ##[endgroup]
+2026-11-29T14:33:12.4169953Z Cache hit for: Linux-history-v2-c2e6021f20e3e6e32741e810a6aa152361b0c03488d5bdc94cae922cf7f682cc-1b2cac13acf646e57ea428f2f9c60b96391f2960b79eb9d91b8a3b5cf2897275
+2026-11-29T14:33:12.4171801Z Lookup only - skipping download
+2026-11-29T14:33:12.4326420Z Cache found and can be restored from key: Linux-history-v2-c2e6021f20e3e6e32741e810a6aa152361b0c03488d5bdc94cae922cf7f682cc-1b2cac13acf646e57ea428f2f9c60b96391f2960b79eb9d91b8a3b5cf2897275
+2026-11-29T14:33:12.4459481Z ##[group]Run # Prefix lookup avoids extra runners for a partial historical hit.
+2026-11-29T14:33:12.4460697Z [36;1m# Prefix lookup avoids extra runners for a partial historical hit.[0m
+2026-11-29T14:33:12.4478859Z [36;1m# Builders still verify every version receipt and validate its output.[0m
+2026-11-29T14:33:12.4479721Z [36;1mpython3 scripts/version_cache.py groups \[0m
+2026-11-29T14:33:12.4480701Z [36;1m  --resolved-manifest resolved-versions.json --cache-hit "$CACHE_HIT" > build-groups.json[0m
+2026-11-29T14:33:12.4481598Z [36;1mecho "groups=$(jq -c . build-groups.json)" >> "$GITHUB_OUTPUT"[0m
+2026-11-29T14:33:12.4482096Z [36;1m# A full rerun can switch from three cold groups to one warm group.[0m
+2026-11-29T14:33:12.4482610Z [36;1m# Match only that current group, never the older attempt's artifacts.[0m
+2026-11-29T14:33:12.4483081Z [36;1mif [[ "$(jq length build-groups.json)" == 1 ]]; then[0m
+2026-11-29T14:33:12.4483825Z [36;1m  echo 'pattern=0' >> "$GITHUB_OUTPUT"[0m
+2026-11-29T14:33:12.4484139Z [36;1melse[0m
+2026-11-29T14:33:12.4484378Z [36;1m  echo 'pattern=*' >> "$GITHUB_OUTPUT"[0m
+2026-11-29T14:33:12.4484663Z [36;1mfi[0m
+2026-11-29T14:33:12.4517659Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:33:12.4517918Z env:
+2026-11-29T14:33:12.4518134Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:33:12.4518398Z   GOTOOLCHAIN: local
+2026-11-29T14:33:12.4518691Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:12.4519130Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:33:12.4519542Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:33:12.4519930Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.4520376Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:33:12.4520818Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.4521217Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.4521618Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.4522022Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:33:12.4522359Z   CACHE_HIT: true
+2026-11-29T14:33:12.4522571Z ##[endgroup]
+2026-11-29T14:33:12.5470908Z ##[group]Run mkdir -p setup-site-tools
+2026-11-29T14:33:12.5471276Z [36;1mmkdir -p setup-site-tools[0m
+2026-11-29T14:33:12.5471719Z [36;1mcp .github/actions/setup-site-tools/action.yml setup-site-tools/action.yml[0m
+2026-11-29T14:33:12.5472265Z [36;1mcp scripts/hugo_build.py setup-site-tools/hugo_build.py[0m
+2026-11-29T14:33:12.5504934Z shell: /usr/bin/bash -e {0}
+2026-11-29T14:33:12.5505192Z env:
+2026-11-29T14:33:12.5505401Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:33:12.5505654Z   GOTOOLCHAIN: local
+2026-11-29T14:33:12.5505939Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:12.5506351Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:33:12.5506763Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:33:12.5507145Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5507576Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:33:12.5508069Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5508469Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5508866Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5509425Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:33:12.5509757Z ##[endgroup]
+2026-11-29T14:33:12.5665675Z ##[group]Run actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+2026-11-29T14:33:12.5666109Z with:
+2026-11-29T14:33:12.5666330Z   name: resolved-versions-46273288852
+2026-11-29T14:33:12.5666711Z   path: resolved-versions.json
+cache-plan.json
+setup-site-tools/
+
+2026-11-29T14:33:12.5667097Z   retention-days: 7
+2026-11-29T14:33:12.5667320Z   if-no-files-found: error
+2026-11-29T14:33:12.5667553Z   overwrite: true
+2026-11-29T14:33:12.5667768Z   compression-level: 6
+2026-11-29T14:33:12.5668005Z   include-hidden-files: false
+2026-11-29T14:33:12.5668245Z   archive: true
+2026-11-29T14:33:12.5668451Z env:
+2026-11-29T14:33:12.5668652Z   HUGO_ENVIRONMENT: production
+2026-11-29T14:33:12.5668894Z   GOTOOLCHAIN: local
+2026-11-29T14:33:12.5669180Z   PRODUCTION_ORIGIN: https://hugegraph.apache.org/
+2026-11-29T14:33:12.5669600Z   STAGING_ORIGIN: https://hugegraph-oink.staged.apache.org/
+2026-11-29T14:33:12.5670031Z   HUGO_CACHEDIR: /tmp/hugo-cache-46273288852-1-prepare
+2026-11-29T14:33:12.5670446Z   pythonLocation: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5670886Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib/pkgconfig
+2026-11-29T14:33:12.5671320Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5671707Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5672096Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.13.18/x64
+2026-11-29T14:33:12.5672499Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.13.18/x64/lib
+2026-11-29T14:33:12.5672828Z ##[endgroup]
+2026-11-29T14:33:12.7224482Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-11-29T14:33:12.7226569Z The least common ancestor is /home/runner/work/hugegraph-doc/hugegraph-doc. This will be the root directory of the artifact
+2026-11-29T14:33:12.7227727Z With the provided path, there will be 4 files uploaded
+2026-11-29T14:33:12.9909757Z Artifact name is valid!
+2026-11-29T14:33:12.9910509Z Root directory input is valid!
+2026-11-29T14:33:13.3476559Z Uploading artifact: resolved-versions-46273288852.zip
+2026-11-29T14:33:13.3518067Z Beginning upload of artifact content to blob storage
+2026-11-29T14:33:13.6781830Z Uploaded bytes 2923
+2026-11-29T14:33:13.7536206Z Finished uploading artifact content to blob storage!
+2026-11-29T14:33:13.7537670Z SHA256 digest of uploaded artifact is 5f570db071c1a27e61cad02035b7862ebcb3760a662c36dc9c4cd0726571a7c9
+2026-11-29T14:33:13.7538971Z Finalizing artifact upload
+2026-11-29T14:33:14.3744197Z Artifact resolved-versions-46273288852 successfully finalized. Artifact ID 15315680021
+2026-11-29T14:33:14.3745119Z Artifact resolved-versions-46273288852 has been successfully uploaded! Final size is 2923 bytes. Artifact ID is 15315680021
+2026-11-29T14:33:14.3746088Z Artifact download URL: https://github.com/hugegraph/hugegraph-doc/actions/runs/46273288852/artifacts/15315680021
+2026-11-29T14:33:14.3918542Z Post job cleanup.
+2026-11-29T14:33:14.5114216Z [command]/opt/hostedtoolcache/go/1.27.4/x64/bin/go env GOMODCACHE
+2026-11-29T14:33:14.5164031Z [command]/opt/hostedtoolcache/go/1.27.4/x64/bin/go env GOCACHE
+2026-11-29T14:33:14.5213079Z /home/runner/go/pkg/mod
+2026-11-29T14:33:14.5229246Z /home/runner/.cache/go-build
+2026-11-29T14:33:14.5245683Z Cache hit occurred on the primary key setup-go-Linux-x64-ubuntu26-go-1.27.4-3e9b541d3703c1b20899744174949d1792faa6ea583f039190f9e973ff87f5ca, not saving cache.
+2026-11-29T14:33:14.5385142Z Post job cleanup.
+2026-11-29T14:33:14.6854810Z Post job cleanup.
+2026-11-29T14:33:14.7823942Z [command]/usr/bin/git version
+2026-11-29T14:33:14.7855813Z git version 2.56.1
+2026-11-29T14:33:14.7897868Z Temporarily overriding HOME='/home/runner/work/_temp/0912ae2b-8047-4b2d-96e9-dce781479f80' before making global git config changes
+2026-11-29T14:33:14.7899523Z Adding repository directory to the temporary git global config as a safe directory
+2026-11-29T14:33:14.7903123Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/hugegraph-doc/hugegraph-doc
+2026-11-29T14:33:14.7939534Z Removing SSH command configuration
+2026-11-29T14:33:14.7946639Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-11-29T14:33:14.7986087Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-11-29T14:33:14.8302953Z Removing HTTP extra header
+2026-11-29T14:33:14.8320683Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-11-29T14:33:14.8376475Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-11-29T14:33:14.8727211Z Removing includeIf entries pointing to credentials config files
+2026-11-29T14:33:14.8729013Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-11-29T14:33:14.8766330Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-11-29T14:33:14.9229218Z Evaluate and set job outputs
+2026-11-29T14:33:14.9236963Z Set output 'selection'
+2026-11-29T14:33:14.9238653Z Set output 'site_origin'
+2026-11-29T14:33:14.9239468Z Set output 'historical_origin'
+2026-11-29T14:33:14.9239847Z Set output 'artifact_prefix'
+2026-11-29T14:33:14.9240219Z Set output 'latest_sha'
+2026-11-29T14:33:14.9240558Z Set output 'source_sha'
+2026-11-29T14:33:14.9240876Z Set output 'python_version'
+2026-11-29T14:33:14.9241214Z Set output 'hugo_version'
+2026-11-29T14:33:14.9241540Z Set output 'go_version'
+2026-11-29T14:33:14.9242290Z Set output 'cache_key'
+2026-11-29T14:33:14.9242766Z Set output 'cache_prefix'
+2026-11-29T14:33:14.9243091Z Set output 'history_hit'
+2026-11-29T14:33:14.9243747Z Set output 'groups'
+2026-11-29T14:33:14.9244058Z Set output 'group_pattern'
+2026-11-29T14:33:14.9244800Z Cleaning up orphan processes

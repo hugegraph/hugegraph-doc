@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "sourceHead": "685795ccbe2ba3e54506c9ce4d9d1381b8bd2e9a",
+  "sourceBranch": "chore/oink-1.6.0-upgrade",
+  "orgPR": "https://github.com/hugegraph/hugegraph-doc/pull/76",
+  "baselineHead": "309011eab90ae2ab259e525a5030e8c8ecaaa8b8",
+  "from": "v1.6.0",
+  "to": "v1.8.0",
+  "toolchain": {
+    "hugo": "0.170.1",
+    "go": "1.27.4",
+    "hugoExtended": false
+  },
+  "acceptance": {
+    "status": "ci-verified-staging-pending",
+    "workflowRun": 46273288852,
+    "workflowUrl": "https://github.com/hugegraph/hugegraph-doc/actions/runs/46273288852",
+    "merged": false,
+    "productionPublished": false,
+    "asfPRCreated": false,
+    "asfStagingVerified": false,
+    "workflowConclusion": "success",
+    "publicationJob": "skipped",
+    "followUp": "Real ASF Staging, including a check of the observed warm-search response increase, before a separate merge/publication decision."
+  },
+  "review": {
+    "newFeedback": 14,
+    "newInlineFindings": 13,
+    "validFixed": 12,
+    "falsePositives": 1,
+    "optionalStateCacheDeclined": 1,
+    "threadsResolvedDuringTask": 15,
+    "olderThreadsClosed": 2,
+    "currentTotalThreads": 20,
+    "currentResolvedThreads": 20,
+    "unresolved": 0,
+    "findings": [
+      {
+        "threadId": "PRRT_kwDOHMuHr869Ncq6",
+        "commentId": 4731109522,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "false-positive",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731116713",
+        "fixCommit": null
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869Nged",
+        "commentId": 4731135410,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731198169",
+        "fixCommit": "05efd75553c5c521db34c638e5c66a3b4d3c76a7"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869Ngef",
+        "commentId": 4731135412,
+        "path": "tests/e2e/upgrade-metrics.spec.js",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731198340",
+        "fixCommit": "05efd75553c5c521db34c638e5c66a3b4d3c76a7"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869Nv04",
+        "commentId": 4731239933,
+        "path": ".github/workflows/hugo.yml",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731286137",
+        "fixCommit": "c375f13cccc8864bdd1b6ad7b4ba82663af51ba4"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869Nv06",
+        "commentId": 4731239937,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731286593",
+        "fixCommit": "c375f13cccc8864bdd1b6ad7b4ba82663af51ba4"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869OBC9",
+        "commentId": 4731355898,
+        "path": "scripts/test_oink_upgrade.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731394956",
+        "fixCommit": "dc465d0cb92c0073e6fae8f74487153af683e08f"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869OBC_",
+        "commentId": 4731355900,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731395057",
+        "fixCommit": "dc465d0cb92c0073e6fae8f74487153af683e08f"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869OBDA",
+        "commentId": 4731355902,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731395197",
+        "fixCommit": "dc465d0cb92c0073e6fae8f74487153af683e08f"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869OBDB",
+        "commentId": 4731355903,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731395352",
+        "fixCommit": "dc465d0cb92c0073e6fae8f74487153af683e08f"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869OBDC",
+        "commentId": 4731355905,
+        "path": "scripts/update_oink.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731395483",
+        "fixCommit": "dc465d0cb92c0073e6fae8f74487153af683e08f"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869OdB2",
+        "commentId": 4731542606,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731569192",
+        "fixCommit": "8068e91693bdc6cc68e9cb37f3d49ed2f3f2d274"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869Ox24",
+        "commentId": 4731682006,
+        "path": "scripts/update_oink.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731729277",
+        "fixCommit": "0c21c97cf1673551fa2d4c1df074ba2a3a15867f"
+      },
+      {
+        "threadId": "PRRT_kwDOHMuHr869Ox27",
+        "commentId": 4731682010,
+        "path": "scripts/capture_oink_evidence.py",
+        "classification": "valid-fixed",
+        "resolved": true,
+        "evidenceReply": "https://github.com/hugegraph/hugegraph-doc/pull/76#discussion_r4731729472",
+        "fixCommit": "0c21c97cf1673551fa2d4c1df074ba2a3a15867f"
+      }
+    ],
+    "declinedSuggestion": {
+      "review": "https://github.com/hugegraph/hugegraph-doc/pull/76#pullrequestreview-6102608454",
+      "response": "https://github.com/hugegraph/hugegraph-doc/pull/76#issuecomment-7255190925",
+      "reason": "Retain Playwright's native idempotent installer instead of an additional process-level installed-browser state cache."
+    }
+  },
+  "retainedMeasurementRuns": [
+    440,
+    442
+  ],
+  "blockers": [
+    {
+      "area": "ASF PR",
+      "status": "blocked",
+      "reason": "GitHub integration returned HTTP 403 Resource not accessible by integration."
+    },
+    {
+      "area": "ASF Staging",
+      "status": "not-verified",
+      "reason": "Trusted master toolchain prerequisite and a candidate branch in the ASF repository are required."
+    }
+  ],
+  "limitations": [
+    "CI WebKit does not establish real Safari/iOS device acceptance.",
+    "Local browser launch was denied by the environment; no local browser pass is claimed.",
+    "Advisory paired evidence is not full acceptance; publication requires blocking E2E gates."
+  ],
+  "validation": {
+    "versions": [
+      "latest",
+      "1.7",
+      "1.5",
+      "1.3",
+      "1.0"
+    ],
+    "aggregate": {
+      "html": 1189,
+      "files": 3926,
+      "errorDocuments": 10
+    },
+    "python": {
+      "passed": 326,
+      "sourcePhasePassed": 325,
+      "renderedDownloadPassed": 1
+    },
+    "node": {
+      "uiAiPassed": 83,
+      "workflowMetricsPassed": 26
+    },
+    "browser": {
+      "chromiumPassed": 495,
+      "firefoxWebkitPassed": 52,
+      "flaky": 0,
+      "failed": 0,
+      "shortcutGeometryLocales": 2,
+      "shortcutGeometryEngines": 3
+    },
+    "historyCache": {
+      "hits": 4,
+      "restoredVersions": [
+        "1.7",
+        "1.5",
+        "1.3",
+        "1.0"
+      ],
+      "allRestoredArtifactsRevalidated": true,
+      "latestRebuilt": true
+    },
+    "visual": {
+      "status": "passed",
+      "cases": 111,
+      "pairedScreenshotsPerRevision": 11,
+      "searchSamplesPerRevision": 20,
+      "independentlyInspectedPairs": 3
+    },
+    "jobLogs": "runs/442/logs"
+  },
+  "performance": {
+    "latestRun": 442,
+    "perQuerySamples": 5,
+    "warmMedianIncreaseMsRange": [
+      9.2,
+      14.9
+    ],
+    "coldMedianIncreaseMsRange": [
+      16.3,
+      28.2
+    ],
+    "emittedCssChangePercent": 11.41,
+    "emittedJsChangePercent": 2.73,
+    "searchBytesChange": -176,
+    "singleBuildSeconds": {
+      "before": 15.952,
+      "after": 15.037
+    },
+    "interpretation": "Both separately paired runs show higher warm-search medians; no search speedup is established. Different CPUs across runs prevent pooling them as one same-runner sample. Asset totals are not initial-page transfers; builds have one observation per revision."
+  }
+}
