@@ -1,0 +1,59 @@
+FFFFFF
+======================================================================
+FAIL: test_capture_rejects_source_changes_during_before_or_after (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_source_changes_during_before_or_after) (phase='before', change='tracked')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/154c0c5b7629/hugegraph-doc/scripts/test_capture_oink_evidence.py", line 145, in test_capture_rejects_source_changes_during_before_or_after
+    with self.assertRaisesRegex(ValueError, "requires committed sources"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_capture_rejects_source_changes_during_before_or_after (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_source_changes_during_before_or_after) (phase='before', change='untracked')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/154c0c5b7629/hugegraph-doc/scripts/test_capture_oink_evidence.py", line 145, in test_capture_rejects_source_changes_during_before_or_after
+    with self.assertRaisesRegex(ValueError, "requires committed sources"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_capture_rejects_source_changes_during_before_or_after (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_source_changes_during_before_or_after) (phase='before', change='commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/154c0c5b7629/hugegraph-doc/scripts/test_capture_oink_evidence.py", line 145, in test_capture_rejects_source_changes_during_before_or_after
+    with self.assertRaisesRegex(ValueError, "requires committed sources"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_capture_rejects_source_changes_during_before_or_after (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_source_changes_during_before_or_after) (phase='after', change='tracked')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/154c0c5b7629/hugegraph-doc/scripts/test_capture_oink_evidence.py", line 145, in test_capture_rejects_source_changes_during_before_or_after
+    with self.assertRaisesRegex(ValueError, "requires committed sources"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_capture_rejects_source_changes_during_before_or_after (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_source_changes_during_before_or_after) (phase='after', change='untracked')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/154c0c5b7629/hugegraph-doc/scripts/test_capture_oink_evidence.py", line 145, in test_capture_rejects_source_changes_during_before_or_after
+    with self.assertRaisesRegex(ValueError, "requires committed sources"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+======================================================================
+FAIL: test_capture_rejects_source_changes_during_before_or_after (test_capture_oink_evidence.CaptureEvidenceTest.test_capture_rejects_source_changes_during_before_or_after) (phase='after', change='commit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/154c0c5b7629/hugegraph-doc/scripts/test_capture_oink_evidence.py", line 145, in test_capture_rejects_source_changes_during_before_or_after
+    with self.assertRaisesRegex(ValueError, "requires committed sources"):
+         ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: ValueError not raised
+
+----------------------------------------------------------------------
+Ran 1 test in 0.526s
+
+FAILED (failures=6)

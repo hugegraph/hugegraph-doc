@@ -1,0 +1,89 @@
+version build workers: 2; available CPUs: 9
+[version 0] FAILED: build failed
+.[version 1.7] cache restored; validating (0.00s)
+[version 1.7] cache validated (0.00s)
+.version build workers: 2; available CPUs: 9
+[version 1.7] building (0.00s)
+[version 1.7] build validated (0.00s)
+[version 1.7] complete (0.00s)
+[version 1.5] building (0.00s)
+[version 1.5] build validated (0.00s)
+[version 1.5] complete (0.00s)
+.[version 1.7] building (0.00s)
+[version 1.7] build validated (0.00s)
+[version 1.7] cache save unavailable: symlink is not a cache input: /tmp/tmps5sam8lf/cache/1.7 (0.00s)
+[version 1.7] complete (0.00s)
+.[version 1.7] building (0.00s)
+.[version 1.7] building (0.00s)
+[version 1.7] build validated (0.00s)
+[version 1.7] complete (0.00s)
+..[version 1.7] cache restored; validating (0.00s)
+[version 1.7] cached artifact failed validation; rebuilding (0.00s)
+[version 1.7] building (0.00s)
+[version 1.7] build validated (0.00s)
+[version 1.7] complete (0.00s)
+.[version 1.7] building (0.00s)
+[version 1.7] build validated (0.00s)
+[version 1.7] complete (0.00s)
+...[version 1.7] cache restore unavailable; rebuilding: disk (0.00s)
+[version 1.7] building (0.00s)
+[version 1.7] build validated (0.00s)
+[version 1.7] complete (0.00s)
+.....................................::warning file=static/img/community/avatars/old.webp::could not remove unreferenced avatar: unlink failed
+..............................................usage: update [-h] [--check-baseline] [--resume] [--accept-reviewed]
+              [--work-dir WORK_DIR] [--mode {quick,full}]
+              [version]
+update: error: --check-baseline cannot be combined with upgrade options
+......+ /workspace/scratch/154c0c5b7629/tooling/bin/python3 -c print('failure evidence'); raise SystemExit(7)
+failure evidence
+.Upgrade artifacts and review report: /tmp/tmphvg5dk4j/artifacts
+........Upgrade artifacts and review report: /tmp/tmp786sr8ae/artifacts
+Quick checks passed: v1.1.0. Reviewed baseline unchanged; rerun --mode full for acceptance. Evidence: /tmp/tmp786sr8ae/artifacts. ASF Staging and publication remain separate release gates.
+Upgrade artifacts and review report: /tmp/tmp786sr8ae/artifacts
+........Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmp786sr8ae/artifacts. ASF Staging and publication remain separate release gates.
+Upgrade artifacts and review report: /tmp/tmpxwy2gro8/artifacts
+.........................Reviewed OINK upstream baseline matches
+Upgrade artifacts and review report: /tmp/tmp4qnnymar/artifacts
+Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmp4qnnymar/artifacts. ASF Staging and publication remain separate release gates.
+Upgrade artifacts and review report: /tmp/tmp4qnnymar/artifacts
+....Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmp4qnnymar/artifacts. ASF Staging and publication remain separate release gates.
+Latest validation source: 4a010831c3f0c0f53241dc3b21917ca63ec8a1e4 (working tree content/static); details: /tmp/tmpzpjd0s5r/report/validation-snapshot.json
+Latest validation source: a7f09bff6abd4d5ecc7174c9aaa2f79905cb1757 (HEAD (content/static unchanged)); details: /tmp/tmpzpjd0s5r/report/validation-snapshot.json
+..........................................................................................timing aggregate-validation: 0.000s
+.timing aggregate-validation: 0.001s
+timing aggregate-copy: 0.001s
+timing aggregate-routes: 0.000s
+timing aggregate-security: 0.000s
+aggregated 2 versions and 12 files with 2 error documents -> /tmp/tmpqqw3sk0r/aggregate
+timing aggregate-validation: 0.019s
+timing aggregate-copy: 0.001s
+timing aggregate-routes: 0.000s
+timing aggregate-security: 0.000s
+.aggregated 2 versions and 12 files with 2 error documents -> /tmp/tmphfm0p78a/aggregate
+timing version-validation[latest]: 0.005s
+timing aggregate-validation: 0.005s
+timing version-validation[latest]: 0.010s
+timing aggregate-validation: 0.023s
+..timing aggregate-validation: 0.000s
+timing aggregate-copy: 0.000s
+timing aggregate-routes: 0.000s
+timing aggregate-security: 0.000s
+.......................................................................Generated site security validation passed: 1 HTML files, base https://hugegraph.apache.org/
+aggregated 1 versions and 1 files with 1 error documents -> /tmp/tmp9om9ewf1/aggregate
+{"include":[{"archived":false,"githubBranch":"main-docs","id":"latest","name":"Next","publishPath":"","ref":"main-docs","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"archived":true,"githubBranch":"release-2-docs","id":"2.0","name":"2.0","publishPath":"versions/stable-two","ref":"release-2-docs","sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},{"archived":true,"githubBranch":"release-19-docs","id":"1.9","name":"1.9","publishPath":"versions/stable-nineteen","ref":"release-19-docs","sha":"cccccccccccccccccccccccccccccccccccccccc"}],"repository":"https://github.com/apache/hugegraph-doc.git","schemaVersion":1,"versions":[{"archived":false,"githubBranch":"main-docs","id":"latest","name":"Next","publishPath":"","ref":"main-docs","sha":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"archived":true,"githubBranch":"release-2-docs","id":"2.0","name":"2.0","publishPath":"versions/stable-two","ref":"release-2-docs","sha":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"},{"archived":true,"githubBranch":"release-19-docs","id":"1.9","name":"1.9","publishPath":"versions/stable-nineteen","ref":"release-19-docs","sha":"cccccccccccccccccccccccccccccccccccccccc"}]}
+rendered Hugo config for latest -> /tmp/tmpiyd2kkba/version-config.json
+timing security[artifact]: 0.093s
+timing version-validation[latest]: 0.113s
+Generated site security validation passed: 1 HTML files, base https://hugegraph.apache.org/
+timing security[artifact]: 0.101s
+timing version-validation[latest]: 0.120s
+Generated site security validation passed: 1 HTML files, base https://hugegraph.apache.org/
+timing security[artifact]: 0.091s
+timing version-validation[latest]: 0.118s
+.timing version-validation[latest]: 0.005s
+.timing version-validation[latest]: 0.004s
+.............
+----------------------------------------------------------------------
+Ran 326 tests in 79.410s
+
+OK

@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 1,
+  "complete": true,
+  "environment": {
+    "platform": "linux",
+    "architecture": "x64",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "node": "v24.22.3",
+    "workers": 1
+  },
+  "method": "Five fresh browser contexts per query; cold includes opening the palette and index fetch; warm reuses the same in-memory engine. Local artifact server, no throttling. Resource transfer sizes may be unavailable for routed responses.",
+  "summaries": [
+    {
+      "locale": "en",
+      "query": "server quickstart",
+      "kind": "metadata",
+      "count": 5,
+      "coldMedianMs": 230.59999999997672,
+      "warmMedianMs": 91
+    },
+    {
+      "locale": "cn",
+      "query": "Server 快速上手",
+      "kind": "metadata",
+      "count": 5,
+      "coldMedianMs": 220.69999999995343,
+      "warmMedianMs": 98.19999999995343
+    },
+    {
+      "locale": "en",
+      "query": "auth.token_secret",
+      "kind": "body",
+      "count": 5,
+      "coldMedianMs": 278.79999999998836,
+      "warmMedianMs": 86.79999999998836
+    },
+    {
+      "locale": "cn",
+      "query": "重启后继续有效",
+      "kind": "body",
+      "count": 5,
+      "coldMedianMs": 283.5,
+      "warmMedianMs": 91.79999999998836
+    }
+  ],
+  "samples": [
+    {
+      "locale": "en",
+      "query": "server quickstart",
+      "kind": "metadata",
+      "sample": 1,
+      "coldMs": 229.79999999998836,
+      "warmMs": 90.80000000004657,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 46.20000000001164,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "server quickstart",
+      "kind": "metadata",
+      "sample": 2,
+      "coldMs": 303.30000000004657,
+      "warmMs": 90.70000000001164,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 31.29999999998836,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "server quickstart",
+      "kind": "metadata",
+      "sample": 3,
+      "coldMs": 295.29999999998836,
+      "warmMs": 93.70000000001164,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 36.79999999998836,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "server quickstart",
+      "kind": "metadata",
+      "sample": 4,
+      "coldMs": 230.59999999997672,
+      "warmMs": 91,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 39.29999999998836,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "server quickstart",
+      "kind": "metadata",
+      "sample": 5,
+      "coldMs": 209.5,
+      "warmMs": 91.30000000004657,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 30.29999999998836,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "Server 快速上手",
+      "kind": "metadata",
+      "sample": 1,
+      "coldMs": 295.8999999999651,
+      "warmMs": 94,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 28.899999999965075,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "Server 快速上手",
+      "kind": "metadata",
+      "sample": 2,
+      "coldMs": 250.20000000001164,
+      "warmMs": 98.19999999995343,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 63.600000000034925,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "Server 快速上手",
+      "kind": "metadata",
+      "sample": 3,
+      "coldMs": 220.69999999995343,
+      "warmMs": 98.70000000001164,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 33.70000000001164,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "Server 快速上手",
+      "kind": "metadata",
+      "sample": 4,
+      "coldMs": 217,
+      "warmMs": 93.90000000002328,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 32.09999999997672,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "Server 快速上手",
+      "kind": "metadata",
+      "sample": 5,
+      "coldMs": 212.70000000001164,
+      "warmMs": 101.70000000001164,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 32.5,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "auth.token_secret",
+      "kind": "body",
+      "sample": 1,
+      "coldMs": 313.70000000001164,
+      "warmMs": 86.79999999998836,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 53.29999999998836,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "auth.token_secret",
+      "kind": "body",
+      "sample": 2,
+      "coldMs": 278.79999999998836,
+      "warmMs": 86.59999999997672,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 30.199999999953434,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "auth.token_secret",
+      "kind": "body",
+      "sample": 3,
+      "coldMs": 201.70000000001164,
+      "warmMs": 86.5,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 36.5,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "auth.token_secret",
+      "kind": "body",
+      "sample": 4,
+      "coldMs": 307.79999999998836,
+      "warmMs": 87,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 56.600000000034925,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "en",
+      "query": "auth.token_secret",
+      "kind": "body",
+      "sample": 5,
+      "coldMs": 214.80000000004657,
+      "warmMs": 87,
+      "requests": [
+        {
+          "url": "/offline-search-index.en.2320b314f8415843b93d694e1f14386a.json",
+          "durationMs": 39.09999999997672,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "重启后继续有效",
+      "kind": "body",
+      "sample": 1,
+      "coldMs": 286.20000000001164,
+      "warmMs": 91,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 31,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "重启后继续有效",
+      "kind": "body",
+      "sample": 2,
+      "coldMs": 283.5,
+      "warmMs": 90.20000000001164,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 28.20000000001164,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "重启后继续有效",
+      "kind": "body",
+      "sample": 3,
+      "coldMs": 287.79999999998836,
+      "warmMs": 92.09999999997672,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 33.399999999965075,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "重启后继续有效",
+      "kind": "body",
+      "sample": 4,
+      "coldMs": 197.29999999998836,
+      "warmMs": 91.79999999998836,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 26.5,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    },
+    {
+      "locale": "cn",
+      "query": "重启后继续有效",
+      "kind": "body",
+      "sample": 5,
+      "coldMs": 202.20000000001164,
+      "warmMs": 97.10000000003492,
+      "requests": [
+        {
+          "url": "/offline-search-index.cn.983ede0f4127e3a60ef280c132e899bb.json",
+          "durationMs": 31.29999999998836,
+          "transferBytes": 0,
+          "decodedBytes": 0
+        }
+      ],
+      "browser": "151.0.7922.34",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/151.0.7922.34 Safari/537.36"
+    }
+  ]
+}

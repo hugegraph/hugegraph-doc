@@ -1,0 +1,24 @@
+....................Reviewed OINK upstream baseline matches
+Upgrade artifacts and review report: /tmp/tmpxkvg6793/artifacts
+Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmpxkvg6793/artifacts. ASF Staging and publication remain separate release gates.
+Upgrade artifacts and review report: /tmp/tmpxkvg6793/artifacts
+....Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmpxkvg6793/artifacts. ASF Staging and publication remain separate release gates.
+Latest validation source: 1c144deda255dd8cb3caa958c0eb082db2ba5777 (working tree content/static); details: /tmp/tmp88otzso2/report/validation-snapshot.json
+Latest validation source: b779b5e29869b1028d3873b96be75703260a0268 (HEAD (content/static unchanged)); details: /tmp/tmp88otzso2/report/validation-snapshot.json
+...usage: update [-h] [--check-baseline] [--resume] [--accept-reviewed]
+              [--work-dir WORK_DIR] [--mode {quick,full}]
+              [version]
+update: error: --check-baseline cannot be combined with upgrade options
+......+ /workspace/scratch/154c0c5b7629/tooling/bin/python3 -c print('failure evidence'); raise SystemExit(7)
+failure evidence
+.Upgrade artifacts and review report: /tmp/tmpi3y0y4z8/artifacts
+........Upgrade artifacts and review report: /tmp/tmpe4t_kgs3/artifacts
+Quick checks passed: v1.1.0. Reviewed baseline unchanged; rerun --mode full for acceptance. Evidence: /tmp/tmpe4t_kgs3/artifacts. ASF Staging and publication remain separate release gates.
+Upgrade artifacts and review report: /tmp/tmpe4t_kgs3/artifacts
+........Full checks passed: v1.1.0. Reviewed baseline updated. Evidence: /tmp/tmpe4t_kgs3/artifacts. ASF Staging and publication remain separate release gates.
+Upgrade artifacts and review report: /tmp/tmp6widm9pm/artifacts
+.....
+----------------------------------------------------------------------
+Ran 55 tests in 29.504s
+
+OK

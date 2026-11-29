@@ -1,0 +1,41 @@
+{
+  "workflowRun": 46267543687,
+  "url": "https://github.com/hugegraph/hugegraph-doc/actions/runs/46267543687",
+  "sourceHead": "8068e91693bdc6cc68e9cb37f3d49ed2f3f2d274",
+  "baseHead": "309011eab90ae2ab259e525a5030e8c8ecaaa8b8",
+  "artifactId": 15313728960,
+  "artifactSha256": "200bcdf66c739e5beaa9a7919bf6d6e1197934b34de26f96e2a0a6decef536d7",
+  "files": {
+    "review.json": "da2edb0a46ecfb7c593f2a1116859bf4a30c7cba3b87aee0a0931cbeff8fb843",
+    "report.md": "e904c6ff354b065941cd4b2bbdfb6ffd3cf27ee19bde4b40f1be1ebc97aa6ebe",
+    "toolchain.json": "094a18d3e26be287869bea8101851d48a8eee1d9a56694c4075ad240a9cb5ccd",
+    "before-metrics.json": "245b800b8eb41ca1dae575728682282ba308dabd3462c22869adde554ea7a824",
+    "after-metrics.json": "f9081a534ab25c1078b413168bb14a1c76f27d0f6e7975f97d4849ff4c4aef3b",
+    "before-browser/metrics.json": "ec48bdc89c8edb3dcdb1f0aae15e334b71b5b0d25218492a1f8e1111918cfb73",
+    "after-browser/metrics.json": "c41547332a32d768fbbd634557a0d405475ae3454c2182c5a11dbc172ebf542c",
+    "before/cn-upgrade-release-mobile-light.png": "c6be54a26e41e98673b471638676d6741f285fa6ee2637d8e0d92acf6b3ccd87",
+    "after/cn-upgrade-release-mobile-light.png": "a7fd8f1887ee2139511adabc2f26b65689b2efeeb67fcd4029ca7e6a3815a077"
+  },
+  "ci": {
+    "versions": [
+      "latest",
+      "1.7",
+      "1.5",
+      "1.3",
+      "1.0"
+    ],
+    "html": 1189,
+    "files": 3926,
+    "errorDocuments": 10,
+    "pythonDistinct": 325,
+    "uiAi": 83,
+    "nodeContracts": 26,
+    "chromium": 495,
+    "firefoxWebkit": 52,
+    "visual": 111,
+    "pairedScreenshotsPerRevision": 11,
+    "searchSamplesPerRevision": 20,
+    "publish": "skipped"
+  },
+  "visualReview": "Release notes and field reading inspected. English top help had a label/keycap overlap, fixed subsequently in 0c21c97; its new browser/visual verification is pending CI441. Raw performance data here remains explicitly tied to 8068e91."
+}

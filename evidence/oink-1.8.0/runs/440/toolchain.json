@@ -1,0 +1,5 @@
+{
+  "hugo": "hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio",
+  "go": "go version go1.27.4 linux/amd64",
+  "webp": "1.5.0\nlibsharpyuv: 0.4.1"
+}
