@@ -1,0 +1,217 @@
++ npm ci
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+added 5 packages in 797ms
++ npx playwright install firefox webkit
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+Downloading Firefox 153.0 (playwright firefox v1538) from https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1538/firefox-debian-13.zip
+Error: Download failed: server returned code 403 body '<html>
+    <head><title>Site Unavailable</title></head>
+    <body>
+      <center>
+        <h1>Site Unavailable</h1>
+        <p>Unable to access this site.</p>
+      </center>
+    </body>
+</html>
+'. URL: https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1538/firefox-debian-13.zip
+    at IncomingMessage.handleError (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:32138:23)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading Firefox 153.0 (playwright firefox v1538) from https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds/firefox/1538/firefox-debian-13.zip
+|                                                                                |   0% of 108.2 MiB
+|■■■■■■■■                                                                        |  10% of 108.2 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 108.2 MiB
+Firefox 153.0 (playwright firefox v1538) downloaded to /tmp/hg-browser-recovery-hycodqgd/browsers/firefox-1538
+Downloading FFmpeg (playwright ffmpeg v1011) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+Error: Download failed: server returned code 403 body '<html>
+    <head><title>Site Unavailable</title></head>
+    <body>
+      <center>
+        <h1>Site Unavailable</h1>
+        <p>Unable to access this site.</p>
+      </center>
+    </body>
+</html>
+'. URL: https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+    at IncomingMessage.handleError (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:32138:23)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading FFmpeg (playwright ffmpeg v1011) from https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+|                                                                                |   0% of 2.3 MiB
+|■■■■■■■■                                                                        |  10% of 2.3 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.3 MiB
+FFmpeg (playwright ffmpeg v1011) downloaded to /tmp/hg-browser-recovery-hycodqgd/browsers/ffmpeg-1011
+Downloading WebKit 26.5 (playwright webkit v2336) from https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2336/webkit-debian-13.zip
+Error: Download failed: server returned code 403 body '<html>
+    <head><title>Site Unavailable</title></head>
+    <body>
+      <center>
+        <h1>Site Unavailable</h1>
+        <p>Unable to access this site.</p>
+      </center>
+    </body>
+</html>
+'. URL: https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2336/webkit-debian-13.zip
+    at IncomingMessage.handleError (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:32138:23)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading WebKit 26.5 (playwright webkit v2336) from https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds/webkit/2336/webkit-debian-13.zip
+|                                                                                |   0% of 95.6 MiB
+|■■■■■■■■                                                                        |  10% of 95.6 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 95.6 MiB
+WebKit 26.5 (playwright webkit v2336) downloaded to /tmp/hg-browser-recovery-hycodqgd/browsers/webkit-2336
+Playwright Host validation warning: 
+╔══════════════════════════════════════════════════════╗
+║ Host system is missing dependencies to run browsers. ║
+║ Missing libraries:                                   ║
+║     libgtk-4.so.1                                    ║
+║     libgraphene-1.0.so.0                             ║
+║     libharfbuzz-icu.so.0                             ║
+║     libmanette-0.2.so.0                              ║
+║     libhyphen.so.0                                   ║
+║     libGLESv2.so.2                                   ║
+╚══════════════════════════════════════════════════════╝
+    at validateDependenciesLinux (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:31846:9)
+    at async Registry._validateHostRequirements (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:33280:18)
+    at async Registry._validateHostRequirementsForExecutableIfNeeded (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:33402:11)
+    at async Registry.validateHostRequirementsForExecutablesIfNeeded (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:33391:11)
+    at async installBrowsers (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:69417:5)
+    at async _Command.<anonymous> (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:72930:7)
+PASS recovery attempt 1 npm exact pin and Firefox/WebKit cache restored
++ npm ci
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+added 5 packages in 836ms
++ npx playwright install firefox webkit
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+Downloading Firefox 153.0 (playwright firefox v1538) from https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1538/firefox-debian-13.zip
+Error: Download failed: server returned code 403 body '<html>
+    <head><title>Site Unavailable</title></head>
+    <body>
+      <center>
+        <h1>Site Unavailable</h1>
+        <p>Unable to access this site.</p>
+      </center>
+    </body>
+</html>
+'. URL: https://cdn.playwright.dev/dbazure/download/playwright/builds/firefox/1538/firefox-debian-13.zip
+    at IncomingMessage.handleError (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:32138:23)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading Firefox 153.0 (playwright firefox v1538) from https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds/firefox/1538/firefox-debian-13.zip
+|                                                                                |   0% of 108.2 MiB
+|■■■■■■■■                                                                        |  10% of 108.2 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 108.2 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 108.2 MiB
+Firefox 153.0 (playwright firefox v1538) downloaded to /tmp/hg-browser-recovery-hycodqgd/browsers/firefox-1538
+Downloading FFmpeg (playwright ffmpeg v1011) from https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+Error: Download failed: server returned code 403 body '<html>
+    <head><title>Site Unavailable</title></head>
+    <body>
+      <center>
+        <h1>Site Unavailable</h1>
+        <p>Unable to access this site.</p>
+      </center>
+    </body>
+</html>
+'. URL: https://cdn.playwright.dev/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+    at IncomingMessage.handleError (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:32138:23)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading FFmpeg (playwright ffmpeg v1011) from https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds/ffmpeg/1011/ffmpeg-linux.zip
+|                                                                                |   0% of 2.3 MiB
+|■■■■■■■■                                                                        |  10% of 2.3 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 2.3 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 2.3 MiB
+FFmpeg (playwright ffmpeg v1011) downloaded to /tmp/hg-browser-recovery-hycodqgd/browsers/ffmpeg-1011
+Downloading WebKit 26.5 (playwright webkit v2336) from https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2336/webkit-debian-13.zip
+Error: Download failed: server returned code 403 body '<html>
+    <head><title>Site Unavailable</title></head>
+    <body>
+      <center>
+        <h1>Site Unavailable</h1>
+        <p>Unable to access this site.</p>
+      </center>
+    </body>
+</html>
+'. URL: https://cdn.playwright.dev/dbazure/download/playwright/builds/webkit/2336/webkit-debian-13.zip
+    at IncomingMessage.handleError (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:32138:23)
+    at IncomingMessage.emit (node:events:526:24)
+    at endReadableNT (node:internal/streams/readable:1783:12)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21)
+Downloading WebKit 26.5 (playwright webkit v2336) from https://playwright.download.prss.microsoft.com/dbazure/download/playwright/builds/webkit/2336/webkit-debian-13.zip
+|                                                                                |   0% of 95.6 MiB
+|■■■■■■■■                                                                        |  10% of 95.6 MiB
+|■■■■■■■■■■■■■■■■                                                                |  20% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■                                                        |  30% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                                |  40% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                        |  50% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                                |  60% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                        |  70% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■                |  80% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■        |  90% of 95.6 MiB
+|■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■■| 100% of 95.6 MiB
+WebKit 26.5 (playwright webkit v2336) downloaded to /tmp/hg-browser-recovery-hycodqgd/browsers/webkit-2336
+Playwright Host validation warning: 
+╔══════════════════════════════════════════════════════╗
+║ Host system is missing dependencies to run browsers. ║
+║ Missing libraries:                                   ║
+║     libgtk-4.so.1                                    ║
+║     libgraphene-1.0.so.0                             ║
+║     libharfbuzz-icu.so.0                             ║
+║     libmanette-0.2.so.0                              ║
+║     libhyphen.so.0                                   ║
+║     libGLESv2.so.2                                   ║
+╚══════════════════════════════════════════════════════╝
+    at validateDependenciesLinux (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:31846:9)
+    at async Registry._validateHostRequirements (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:33280:18)
+    at async Registry._validateHostRequirementsForExecutableIfNeeded (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:33402:11)
+    at async Registry.validateHostRequirementsForExecutablesIfNeeded (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:33391:11)
+    at async installBrowsers (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:69417:5)
+    at async _Command.<anonymous> (/tmp/hg-browser-recovery-hycodqgd/source/tests/e2e/node_modules/playwright-core/lib/coreBundle.js:72930:7)
+PASS recovery attempt 2 npm exact pin and Firefox/WebKit cache restored
+/tmp/hg-browser-recovery-hycodqgd

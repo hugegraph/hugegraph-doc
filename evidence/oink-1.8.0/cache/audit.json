@@ -1,0 +1,315 @@
+{
+  "startedAt": "2026-11-29T11:05:37.534951+00:00",
+  "head": "30f93c73008a9b4896f0738585fe76f1cd181993",
+  "sharedDigest": "555937bac5ead786a22c740fb5c5c9588e2924b65771298c9b3f4aa558d1b5c7",
+  "originalHashes": {
+    "/tmp/hugegraph-v18-validation/build-plan.json": "6369b7023372f4eb1cce973c78f49d7220b9d7271e632a0d72d0220808ea1847",
+    "/tmp/hugegraph-v18-validation/validation-snapshot.json": "75738971d78e6953f6230ff0387826ec8296e11c9b2a2e3448e6e554e3adf4e6",
+    "/tmp/hugegraph-v18-validation/resolved.json": "8aea92e54f024ab3e9a323ec1272270e4fd05e9868fedaf080a8ae8e029456a4",
+    "/tmp/hugegraph-v18-validation/toolchain.json": "9942fe087bc225acbea61a488242da980b8ec383ebfb53d447b59005d9f20d54",
+    "/tmp/hugegraph-v18-validation/version-cache/1.0/receipt.json": "82366c3b5ca84f6db3d0dce9c176d3f5e644d483bb2b96a7897da538a28f9cfe",
+    "/tmp/hugegraph-v18-validation/version-cache/1.3/receipt.json": "6186c573b00538b2c11ee94ecdf4492e38b742e67f91129c68ad665ec28fe1bb",
+    "/tmp/hugegraph-v18-validation/version-cache/1.5/receipt.json": "82b1991e1c208b490c7382e5446bb03f543acca9fd11bbef2f82b6083e71aa7e",
+    "/tmp/hugegraph-v18-validation/version-cache/1.7/receipt.json": "b5b888ae347847f33c2884104d4ddf5bce866b11b6903e228bc2f20bb039da84"
+  },
+  "originalHistoricalCacheIntact": {
+    "1.7": true,
+    "1.5": true,
+    "1.3": true,
+    "1.0": true
+  },
+  "originalReceipts": {
+    "1.0": {
+      "schemaVersion": 2,
+      "buildKey": "f30115d8be82ea0faacebeda12aa31dd6c47279896e5ab033494a2ae5624ab73",
+      "treeDigest": "8bd8ac0439fc8dd8b57f3e83f629670b001f30b49f868b2454f6bcbfa275d231"
+    },
+    "1.3": {
+      "schemaVersion": 2,
+      "buildKey": "37974b5f0fefcff672b6c91f3096804c63b22d6a78bc3c223b23a49a6ab7c39b",
+      "treeDigest": "5685495b620a9ff1250b75d1fb3a73e7171c19c9b947637519cc677c5f7202ee"
+    },
+    "1.5": {
+      "schemaVersion": 2,
+      "buildKey": "e90c06b5f8611b76d067bb01a5852389e75ad6e80dbbae2fe6588e653f4f3576",
+      "treeDigest": "39855b7fae1089160492afe5c90b163c3938edc6b61a40fab10ae99c895d9cb2"
+    },
+    "1.7": {
+      "schemaVersion": 2,
+      "buildKey": "9f4dd7a31a516120a50165b9ff64f9b1e46eb26512b6374142c4d5be730e41c5",
+      "treeDigest": "4452855e178a0fc25aac8c0445f59d933d04377100aba1a856fa13eb4d0ab2c6"
+    }
+  },
+  "manifest": {
+    "include": [
+      {
+        "archived": true,
+        "githubBranch": "release-1.7.0",
+        "id": "1.7",
+        "name": "1.7",
+        "publishPath": "versions/1.7",
+        "ref": "release-1.7.0",
+        "sha": "4211f768b64a709168b7f92ea2eab15b9d89e3b3"
+      },
+      {
+        "archived": true,
+        "githubBranch": "release-1.5.0",
+        "id": "1.5",
+        "name": "1.5",
+        "publishPath": "versions/1.5",
+        "ref": "release-1.5.0",
+        "sha": "34bbc87147f60db49888b2ce718cc051973c943e"
+      },
+      {
+        "archived": true,
+        "githubBranch": "release-1.3.0",
+        "id": "1.3",
+        "name": "1.3",
+        "publishPath": "versions/1.3",
+        "ref": "release-1.3.0",
+        "sha": "3bf6270b31a848bab0d7db8ae1ac033483ef9f55"
+      },
+      {
+        "archived": true,
+        "githubBranch": "release-1.0.0",
+        "id": "1.0",
+        "name": "1.0",
+        "publishPath": "versions/1.0",
+        "ref": "release-1.0.0",
+        "sha": "b787a1f379511282b55933a05cb2daf693b9c388"
+      }
+    ],
+    "repository": "https://github.com/apache/hugegraph-doc.git",
+    "schemaVersion": 1,
+    "versions": [
+      {
+        "archived": false,
+        "githubBranch": "master",
+        "id": "latest",
+        "name": "latest",
+        "publishPath": "",
+        "ref": "master",
+        "sha": "da1001ec5f7d9fc35d61cb1c6f484cd9f105e698"
+      },
+      {
+        "archived": true,
+        "githubBranch": "release-1.7.0",
+        "id": "1.7",
+        "name": "1.7",
+        "publishPath": "versions/1.7",
+        "ref": "release-1.7.0",
+        "sha": "4211f768b64a709168b7f92ea2eab15b9d89e3b3"
+      },
+      {
+        "archived": true,
+        "githubBranch": "release-1.5.0",
+        "id": "1.5",
+        "name": "1.5",
+        "publishPath": "versions/1.5",
+        "ref": "release-1.5.0",
+        "sha": "34bbc87147f60db49888b2ce718cc051973c943e"
+      },
+      {
+        "archived": true,
+        "githubBranch": "release-1.3.0",
+        "id": "1.3",
+        "name": "1.3",
+        "publishPath": "versions/1.3",
+        "ref": "release-1.3.0",
+        "sha": "3bf6270b31a848bab0d7db8ae1ac033483ef9f55"
+      },
+      {
+        "archived": true,
+        "githubBranch": "release-1.0.0",
+        "id": "1.0",
+        "name": "1.0",
+        "publishPath": "versions/1.0",
+        "ref": "release-1.0.0",
+        "sha": "b787a1f379511282b55933a05cb2daf693b9c388"
+      }
+    ]
+  },
+  "tools": {
+    "hugo": "hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio",
+    "go": "go version go1.27.4 linux/amd64",
+    "webp": "1.6.0\nlibsharpyuv: 0.4.2"
+  },
+  "python": "3.13.18 (main, Nov 11 2026, 00:17:48) [Clang 23.1.3 ]",
+  "commands": [
+    {
+      "label": "cold-plan",
+      "command": [
+        "/workspace/scratch/154c0c5b7629/tooling/bin/python3",
+        "scripts/version_cache.py",
+        "plan",
+        "--resolved-manifest",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/resolved.json",
+        "--site-origin",
+        "https://hugegraph.apache.org/",
+        "--historical-origin",
+        "https://hugegraph.apache.org/",
+        "--hugo-version",
+        "hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio",
+        "--go-version",
+        "go version go1.27.4 linux/amd64",
+        "--webp-version",
+        "1.6.0\nlibsharpyuv: 0.4.2",
+        "--cache-dir",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/version-cache",
+        "--output",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-plan.json"
+      ],
+      "seconds": 0.151,
+      "exitCode": 0,
+      "log": "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-plan.log"
+    },
+    {
+      "label": "cold-build",
+      "command": [
+        "/workspace/scratch/154c0c5b7629/tooling/bin/python3",
+        "scripts/build_versions.py",
+        "--resolved-manifest",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/resolved.json",
+        "--plan",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-plan.json",
+        "--cache-dir",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/version-cache",
+        "--output",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-artifacts",
+        "--site-origin",
+        "https://hugegraph.apache.org/",
+        "--historical-origin",
+        "https://hugegraph.apache.org/",
+        "--workers",
+        "2"
+      ],
+      "seconds": 140.947,
+      "exitCode": 0,
+      "log": "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-build.log"
+    },
+    {
+      "label": "warm-plan",
+      "command": [
+        "/workspace/scratch/154c0c5b7629/tooling/bin/python3",
+        "scripts/version_cache.py",
+        "plan",
+        "--resolved-manifest",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/resolved.json",
+        "--site-origin",
+        "https://hugegraph.apache.org/",
+        "--historical-origin",
+        "https://hugegraph.apache.org/",
+        "--hugo-version",
+        "hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio",
+        "--go-version",
+        "go version go1.27.4 linux/amd64",
+        "--webp-version",
+        "1.6.0\nlibsharpyuv: 0.4.2",
+        "--cache-dir",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/version-cache",
+        "--output",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/warm-plan.json",
+        "--expected-plan",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-plan.json"
+      ],
+      "seconds": 0.592,
+      "exitCode": 0,
+      "log": "/tmp/hugegraph-v18-cache-6m7n7d0h/warm-plan.log"
+    },
+    {
+      "label": "full-plan",
+      "command": [
+        "/workspace/scratch/154c0c5b7629/tooling/bin/python3",
+        "scripts/version_cache.py",
+        "plan",
+        "--resolved-manifest",
+        "/tmp/hugegraph-v18-validation/resolved.json",
+        "--site-origin",
+        "https://hugegraph.apache.org/",
+        "--historical-origin",
+        "https://hugegraph.apache.org/",
+        "--hugo-version",
+        "hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio",
+        "--go-version",
+        "go version go1.27.4 linux/amd64",
+        "--webp-version",
+        "1.6.0\nlibsharpyuv: 0.4.2",
+        "--cache-dir",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/version-cache",
+        "--output",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/full-plan.json"
+      ],
+      "seconds": 0.723,
+      "exitCode": 0,
+      "log": "/tmp/hugegraph-v18-cache-6m7n7d0h/full-plan.log"
+    },
+    {
+      "label": "warm-build",
+      "command": [
+        "/workspace/scratch/154c0c5b7629/tooling/bin/python3",
+        "scripts/build_versions.py",
+        "--resolved-manifest",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/resolved.json",
+        "--plan",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/warm-plan.json",
+        "--cache-dir",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/version-cache",
+        "--output",
+        "/tmp/hugegraph-v18-cache-6m7n7d0h/warm-artifacts",
+        "--site-origin",
+        "https://hugegraph.apache.org/",
+        "--historical-origin",
+        "https://hugegraph.apache.org/",
+        "--workers",
+        "2"
+      ],
+      "seconds": 50.238,
+      "exitCode": 0,
+      "log": "/tmp/hugegraph-v18-cache-6m7n7d0h/warm-build.log"
+    }
+  ],
+  "status": "passed",
+  "cacheHits": 4,
+  "cacheMisses": 0,
+  "historicalResults": [
+    {
+      "version": "1.7",
+      "buildKey": "c69e0665ff723f66d175fe2dc3cd7fd9ca02c978c54ac95c6f77f22fa874d98e",
+      "restored": true,
+      "revalidated": true,
+      "identicalTreeDigest": "4452855e178a0fc25aac8c0445f59d933d04377100aba1a856fa13eb4d0ab2c6",
+      "files": 753
+    },
+    {
+      "version": "1.5",
+      "buildKey": "ffaa8afbfa2e514b9ce5b5113ec2de4204ebf24ac6dc071b27512751ec1a0685",
+      "restored": true,
+      "revalidated": true,
+      "identicalTreeDigest": "39855b7fae1089160492afe5c90b163c3938edc6b61a40fab10ae99c895d9cb2",
+      "files": 711
+    },
+    {
+      "version": "1.3",
+      "buildKey": "c2c1b2418f6ab9397ff7da7c6de358bead05106cfc7346b294b4ba8f95b971fa",
+      "restored": true,
+      "revalidated": true,
+      "identicalTreeDigest": "5685495b620a9ff1250b75d1fb3a73e7171c19c9b947637519cc677c5f7202ee",
+      "files": 672
+    },
+    {
+      "version": "1.0",
+      "buildKey": "5e802589344a66f3d01ce57fcd2f23772db4496fe672b9f27cdbe23caff864a2",
+      "restored": true,
+      "revalidated": true,
+      "identicalTreeDigest": "8bd8ac0439fc8dd8b57f3e83f629670b001f30b49f868b2454f6bcbfa275d231",
+      "files": 643
+    }
+  ],
+  "latestRebuilt": false,
+  "latestReusable": false,
+  "latestNote": "Skipped repeated Latest build per task scope; full-plan retains Latest in include as non-reusable. Current branch CI builds Latest separately.",
+  "receiptsUnchanged": true,
+  "originalEvidenceUnchanged": true,
+  "sharedFingerprintUnchanged": true,
+  "finishedAt": "2026-11-29T11:08:51.938294+00:00"
+}

@@ -1,0 +1,97 @@
+{
+  "schemaVersion": 2,
+  "cachePrefix": "history-v2-a8152e152d72c60eba9378338959c80a1bb33bf2da09e92941348c3216829c2e-",
+  "cacheKey": "history-v2-a8152e152d72c60eba9378338959c80a1bb33bf2da09e92941348c3216829c2e-0aa6fb1ba428e324150dcac4c0b7e84b4596934ebc0d7b554b2fba76bac3fc82",
+  "versions": [
+    {
+      "archived": true,
+      "githubBranch": "release-1.7.0",
+      "id": "1.7",
+      "name": "1.7",
+      "publishPath": "versions/1.7",
+      "ref": "release-1.7.0",
+      "sha": "4211f768b64a709168b7f92ea2eab15b9d89e3b3",
+      "buildKey": "c69e0665ff723f66d175fe2dc3cd7fd9ca02c978c54ac95c6f77f22fa874d98e",
+      "reusable": false
+    },
+    {
+      "archived": true,
+      "githubBranch": "release-1.5.0",
+      "id": "1.5",
+      "name": "1.5",
+      "publishPath": "versions/1.5",
+      "ref": "release-1.5.0",
+      "sha": "34bbc87147f60db49888b2ce718cc051973c943e",
+      "buildKey": "ffaa8afbfa2e514b9ce5b5113ec2de4204ebf24ac6dc071b27512751ec1a0685",
+      "reusable": false
+    },
+    {
+      "archived": true,
+      "githubBranch": "release-1.3.0",
+      "id": "1.3",
+      "name": "1.3",
+      "publishPath": "versions/1.3",
+      "ref": "release-1.3.0",
+      "sha": "3bf6270b31a848bab0d7db8ae1ac033483ef9f55",
+      "buildKey": "c2c1b2418f6ab9397ff7da7c6de358bead05106cfc7346b294b4ba8f95b971fa",
+      "reusable": false
+    },
+    {
+      "archived": true,
+      "githubBranch": "release-1.0.0",
+      "id": "1.0",
+      "name": "1.0",
+      "publishPath": "versions/1.0",
+      "ref": "release-1.0.0",
+      "sha": "b787a1f379511282b55933a05cb2daf693b9c388",
+      "buildKey": "5e802589344a66f3d01ce57fcd2f23772db4496fe672b9f27cdbe23caff864a2",
+      "reusable": false
+    }
+  ],
+  "include": [
+    {
+      "archived": true,
+      "githubBranch": "release-1.7.0",
+      "id": "1.7",
+      "name": "1.7",
+      "publishPath": "versions/1.7",
+      "ref": "release-1.7.0",
+      "sha": "4211f768b64a709168b7f92ea2eab15b9d89e3b3",
+      "buildKey": "c69e0665ff723f66d175fe2dc3cd7fd9ca02c978c54ac95c6f77f22fa874d98e",
+      "reusable": false
+    },
+    {
+      "archived": true,
+      "githubBranch": "release-1.5.0",
+      "id": "1.5",
+      "name": "1.5",
+      "publishPath": "versions/1.5",
+      "ref": "release-1.5.0",
+      "sha": "34bbc87147f60db49888b2ce718cc051973c943e",
+      "buildKey": "ffaa8afbfa2e514b9ce5b5113ec2de4204ebf24ac6dc071b27512751ec1a0685",
+      "reusable": false
+    },
+    {
+      "archived": true,
+      "githubBranch": "release-1.3.0",
+      "id": "1.3",
+      "name": "1.3",
+      "publishPath": "versions/1.3",
+      "ref": "release-1.3.0",
+      "sha": "3bf6270b31a848bab0d7db8ae1ac033483ef9f55",
+      "buildKey": "c2c1b2418f6ab9397ff7da7c6de358bead05106cfc7346b294b4ba8f95b971fa",
+      "reusable": false
+    },
+    {
+      "archived": true,
+      "githubBranch": "release-1.0.0",
+      "id": "1.0",
+      "name": "1.0",
+      "publishPath": "versions/1.0",
+      "ref": "release-1.0.0",
+      "sha": "b787a1f379511282b55933a05cb2daf693b9c388",
+      "buildKey": "5e802589344a66f3d01ce57fcd2f23772db4496fe672b9f27cdbe23caff864a2",
+      "reusable": false
+    }
+  ]
+}

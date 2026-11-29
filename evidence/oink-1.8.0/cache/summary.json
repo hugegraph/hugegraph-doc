@@ -1,0 +1,66 @@
+{
+  "head": "30f93c73008a9b4896f0738585fe76f1cd181993",
+  "status": "passed",
+  "cacheHits": 4,
+  "cacheMisses": 0,
+  "latestReusable": false,
+  "latestRebuilt": false,
+  "receiptsUnchanged": true,
+  "originalEvidenceUnchanged": true,
+  "sharedFingerprintUnchanged": true,
+  "totalSeconds": {
+    "cold-build": 140.947,
+    "warm-build": 50.238
+  },
+  "historicalVersions": [
+    {
+      "version": "1.7",
+      "coldSeconds": 79.58,
+      "warmSeconds": 33.15,
+      "files": 753,
+      "canonicalPages": 223,
+      "actionManifests": 219,
+      "internalURLs": 64374,
+      "contractRoutes": 17
+    },
+    {
+      "version": "1.5",
+      "coldSeconds": 74.45,
+      "warmSeconds": 28.92,
+      "files": 711,
+      "canonicalPages": 200,
+      "actionManifests": 199,
+      "internalURLs": 54992,
+      "contractRoutes": 17
+    },
+    {
+      "version": "1.3",
+      "coldSeconds": 66.33,
+      "warmSeconds": 21.12,
+      "files": 672,
+      "canonicalPages": 194,
+      "actionManifests": 179,
+      "internalURLs": 46445,
+      "contractRoutes": 0
+    },
+    {
+      "version": "1.0",
+      "coldSeconds": 56.81,
+      "warmSeconds": 16.96,
+      "files": 643,
+      "canonicalPages": 191,
+      "actionManifests": 176,
+      "internalURLs": 42664,
+      "contractRoutes": 0
+    }
+  ],
+  "fullPlanInclude": [
+    "latest"
+  ],
+  "fingerprintChangeReason": [
+    "shared scripts/update_oink.py changed after original plan",
+    "shared dist/validate-site-output.py changed after original plan",
+    "shared scripts/capture_oink_evidence.py added after original plan",
+    "existing dist snapshot also covers local __pycache__; it remained unchanged throughout this audit"
+  ]
+}

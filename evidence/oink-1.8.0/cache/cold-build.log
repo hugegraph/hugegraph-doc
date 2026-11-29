@@ -1,0 +1,213 @@
+["/workspace/scratch/154c0c5b7629/tooling/bin/python3", "scripts/build_versions.py", "--resolved-manifest", "/tmp/hugegraph-v18-cache-6m7n7d0h/resolved.json", "--plan", "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-plan.json", "--cache-dir", "/tmp/hugegraph-v18-cache-6m7n7d0h/version-cache", "--output", "/tmp/hugegraph-v18-cache-6m7n7d0h/cold-artifacts", "--site-origin", "https://hugegraph.apache.org/", "--historical-origin", "https://hugegraph.apache.org/", "--workers", "2"]
+version build workers: 2; available CPUs: 9
+[version 1.7] building (0.00s)
+[version 1.5] building (0.00s)
+# oink06 migrate --write /tmp/hugegraph-1.7-kr5livmq/site
+files scanned: 209  changed: 1  findings: 0
+  rawdetails: 3
+
+wrote 1 file(s)
+# oink06 migrate --write /tmp/hugegraph-1.5-0orvcv61/site
+files scanned: 191  changed: 5  findings: 0
+  rawdetails: 30
+
+wrote 5 file(s)
+0 residual legacy construct(s) in /tmp/hugegraph-1.5-0orvcv61/site
+0 residual legacy construct(s) in /tmp/hugegraph-1.7-kr5livmq/site
+hugo: downloading modules …
+hugo: downloading modules …
+hugo: collected modules in 13914 ms
+Start building sites … 
+hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio
+
+hugo: collected modules in 14147 ms
+Start building sites … 
+hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio
+
+INFO  static: removing stale files from destination
+INFO  static: syncing static files to / duration 22.384058ms
+INFO  build:  step process substep collect files 391 files_total 391 pagesources_total 191 resourcesources_total 200 duration 5.636978ms
+INFO  build:  step process duration 5.690574ms
+INFO  build:  step assemble duration 104.024922ms
+INFO  static: removing stale files from destination
+INFO  static: syncing static files to / duration 20.50389ms
+INFO  build:  step process substep collect files 413 files_total 413 pagesources_total 209 resourcesources_total 204 duration 6.984494ms
+INFO  build:  step process duration 7.019473ms
+INFO  build:  step assemble duration 163.079056ms
+INFO  build:  step render substep pages site en outputFormat html duration 2.720028378s
+INFO  build:  step render substep pages site en outputFormat llms duration 4.075911ms
+INFO  build:  step render substep pages site en outputFormat markdown duration 28.114074ms
+INFO  build:  step render substep pages site en outputFormat navjson duration 9.25005ms
+INFO  build:  step render substep pages site en outputFormat html duration 3.718645678s
+INFO  build:  step render substep pages site en outputFormat llms duration 3.781496ms
+INFO  build:  step render substep pages site en outputFormat markdown duration 26.743564ms
+INFO  build:  step render substep pages site en outputFormat navjson duration 30.680931ms
+INFO  build:  step render substep pages site en outputFormat print duration 2.683791353s
+INFO  build:  step render substep pages site en outputFormat rss duration 674.153539ms
+INFO  build:  step render substep pages site en outputFormat print duration 2.263068012s
+INFO  build:  step render substep pages site en outputFormat rss duration 625.130897ms
+INFO  build:  step render substep pages site cn outputFormat html duration 2.096606642s
+INFO  build:  step render substep pages site cn outputFormat llms duration 3.600784ms
+INFO  build:  step render substep pages site cn outputFormat markdown duration 10.084514ms
+INFO  build:  step render substep pages site cn outputFormat navjson duration 6.91349ms
+INFO  build:  step render substep pages site cn outputFormat html duration 2.852040318s
+INFO  build:  step render substep pages site cn outputFormat llms duration 3.666512ms
+INFO  build:  step render substep pages site cn outputFormat markdown duration 15.995163ms
+INFO  build:  step render substep pages site cn outputFormat navjson duration 8.282409ms
+INFO  build:  step render substep pages site cn outputFormat print duration 2.311399797s
+INFO  build:  step render substep pages site cn outputFormat rss duration 558.667873ms
+INFO  build:  step render pages 410 content 296 duration 11.110063069s
+INFO  build:  step render deferred count 0 duration 6.553µs
+INFO  build:  step postProcess duration 13.933µs
+INFO  build:  duration 11.220062195s
+
+                  │ EN  │ CN  
+──────────────────┼─────┼─────
+ Pages            │ 205 │ 205 
+ Paginator pages  │   0 │   0 
+ Non-page files   │ 100 │ 100 
+ Static files     │  57 │  57 
+ Processed images │   0 │   0 
+ Aliases          │   1 │   0 
+ Cleaned          │   0 │   0 
+
+Total in 26465 ms
+INFO  build:  step render substep pages site cn outputFormat print duration 1.734819141s
+INFO  build:  step render substep pages site cn outputFormat rss duration 471.73139ms
+INFO  build:  step render pages 450 content 334 duration 11.758970467s
+INFO  build:  step render deferred count 0 duration 6.405µs
+INFO  build:  step postProcess duration 14.012µs
+INFO  build:  duration 11.92932224s
+
+                  │ EN  │ CN  
+──────────────────┼─────┼─────
+ Pages            │ 225 │ 225 
+ Paginator pages  │   0 │   0 
+ Non-page files   │ 102 │ 102 
+ Static files     │  57 │  57 
+ Processed images │   0 │   0 
+ Aliases          │   4 │   3 
+ Cleaned          │   0 │   0 
+
+Total in 27413 ms
+Generated site security validation passed: 202 HTML files, base https://hugegraph.apache.org/versions/1.5/
+built 1.5@34bbc87147f60db49888b2ce718cc051973c943e -> /tmp/hugegraph-v18-cache-6m7n7d0h/cold-artifacts/1.5 (https://hugegraph.apache.org/versions/1.5/)
+Generated site security validation passed: 225 HTML files, base https://hugegraph.apache.org/versions/1.7/
+built 1.7@4211f768b64a709168b7f92ea2eab15b9d89e3b3 -> /tmp/hugegraph-v18-cache-6m7n7d0h/cold-artifacts/1.7 (https://hugegraph.apache.org/versions/1.7/)
+Generated site security validation passed: 202 HTML files, base https://hugegraph.apache.org/versions/1.5/
+timing security[1.5]: 14.272s
+Generated site security validation passed: 225 HTML files, base https://hugegraph.apache.org/versions/1.7/
+timing security[1.7]: 14.125s
+validated 1.5: 200 canonical pages, 199 action manifests, 54992 internal URLs, 17 contract routes
+timing version-validation[1.5]: 23.399s
+[version 1.5] build validated (73.98s)
+[version 1.5] complete (74.45s)
+[version 1.3] building (0.00s)
+# oink06 migrate --write /tmp/hugegraph-1.3-whirx24_/site
+files scanned: 176  changed: 4  findings: 0
+  rawdetails: 26
+
+wrote 4 file(s)
+0 residual legacy construct(s) in /tmp/hugegraph-1.3-whirx24_/site
+validated 1.7: 223 canonical pages, 219 action manifests, 64374 internal URLs, 17 contract routes
+timing version-validation[1.7]: 24.571s
+[version 1.7] build validated (79.24s)
+hugo: downloading modules …
+[version 1.7] complete (79.58s)
+[version 1.0] building (0.00s)
+# oink06 migrate --write /tmp/hugegraph-1.0-qlvs9nrw/site
+files scanned: 158  changed: 0  findings: 0
+
+wrote 0 file(s)
+0 residual legacy construct(s) in /tmp/hugegraph-1.0-qlvs9nrw/site
+hugo: downloading modules …
+hugo: collected modules in 11890 ms
+Start building sites … 
+hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio
+
+INFO  static: removing stale files from destination
+INFO  static: syncing static files to / duration 22.888767ms
+INFO  build:  step process substep collect files 384 files_total 384 pagesources_total 184 resourcesources_total 200 duration 6.627391ms
+INFO  build:  step process duration 6.679986ms
+INFO  build:  step assemble duration 76.301259ms
+hugo: collected modules in 9939 ms
+Start building sites … 
+hugo v0.170.1-c8b03de9564cf846a3986e879727d638bb96ab33 linux/amd64 BuildDate=2026-11-17T16:38:13Z VendorInfo=gohugoio
+
+INFO  build:  step render substep pages site en outputFormat html duration 2.194967073s
+INFO  build:  step render substep pages site en outputFormat llms duration 5.323077ms
+INFO  build:  step render substep pages site en outputFormat markdown duration 45.595501ms
+INFO  build:  step render substep pages site en outputFormat navjson duration 8.224744ms
+INFO  static: removing stale files from destination
+INFO  static: syncing static files to / duration 24.447629ms
+INFO  build:  step process substep collect files 344 files_total 344 pagesources_total 166 resourcesources_total 178 duration 6.250697ms
+INFO  build:  step process duration 6.300721ms
+INFO  build:  step assemble duration 89.590993ms
+INFO  build:  step render substep pages site en outputFormat print duration 1.708907011s
+INFO  build:  step render substep pages site en outputFormat html duration 2.142251937s
+INFO  build:  step render substep pages site en outputFormat llms duration 4.782705ms
+INFO  build:  step render substep pages site en outputFormat markdown duration 8.126587ms
+INFO  build:  step render substep pages site en outputFormat navjson duration 5.523053ms
+INFO  build:  step render substep pages site en outputFormat rss duration 911.308008ms
+INFO  build:  step render substep pages site en outputFormat print duration 1.497671337s
+INFO  build:  step render substep pages site en outputFormat rss duration 501.394888ms
+INFO  build:  step render substep pages site cn outputFormat html duration 2.087961745s
+INFO  build:  step render substep pages site cn outputFormat llms duration 2.939985ms
+INFO  build:  step render substep pages site cn outputFormat markdown duration 14.635882ms
+INFO  build:  step render substep pages site cn outputFormat navjson duration 5.776234ms
+INFO  build:  step render substep pages site cn outputFormat html duration 2.181578274s
+INFO  build:  step render substep pages site cn outputFormat llms duration 9.585397ms
+INFO  build:  step render substep pages site cn outputFormat markdown duration 15.138731ms
+INFO  build:  step render substep pages site cn outputFormat navjson duration 23.028215ms
+INFO  build:  step render substep pages site cn outputFormat print duration 2.194771559s
+INFO  build:  step render substep pages site cn outputFormat rss duration 579.283241ms
+INFO  build:  step render pages 370 content 262 duration 9.76955651s
+INFO  build:  step render deferred count 0 duration 6.79µs
+INFO  build:  step postProcess duration 38.567µs
+INFO  build:  duration 9.852931229s
+
+                  │ EN  │ CN  
+──────────────────┼─────┼─────
+ Pages            │ 185 │ 185 
+ Paginator pages  │   0 │   0 
+ Non-page files   │ 100 │ 100 
+ Static files     │  57 │  57 
+ Processed images │   0 │   0 
+ Aliases          │   1 │   0 
+ Cleaned          │   0 │   0 
+
+Total in 23437 ms
+INFO  build:  step render substep pages site cn outputFormat print duration 1.585346262s
+INFO  build:  step render substep pages site cn outputFormat rss duration 448.955164ms
+INFO  build:  step render pages 364 content 259 duration 8.431346836s
+INFO  build:  step render deferred count 0 duration 6.555µs
+INFO  build:  step postProcess duration 14.397µs
+INFO  build:  duration 8.527414165s
+
+                  │ EN  │ CN  
+──────────────────┼─────┼─────
+ Pages            │ 177 │ 187 
+ Paginator pages  │   0 │   0 
+ Non-page files   │  89 │  89 
+ Static files     │  57 │  57 
+ Processed images │   0 │   0 
+ Aliases          │   1 │   0 
+ Cleaned          │   0 │   0 
+
+Total in 20032 ms
+Generated site security validation passed: 193 HTML files, base https://hugegraph.apache.org/versions/1.0/
+built 1.0@b787a1f379511282b55933a05cb2daf693b9c388 -> /tmp/hugegraph-v18-cache-6m7n7d0h/cold-artifacts/1.0 (https://hugegraph.apache.org/versions/1.0/)
+Generated site security validation passed: 196 HTML files, base https://hugegraph.apache.org/versions/1.3/
+built 1.3@3bf6270b31a848bab0d7db8ae1ac033483ef9f55 -> /tmp/hugegraph-v18-cache-6m7n7d0h/cold-artifacts/1.3 (https://hugegraph.apache.org/versions/1.3/)
+Generated site security validation passed: 193 HTML files, base https://hugegraph.apache.org/versions/1.0/
+timing security[1.0]: 10.313s
+Generated site security validation passed: 196 HTML files, base https://hugegraph.apache.org/versions/1.3/
+timing security[1.3]: 11.811s
+validated 1.0: 191 canonical pages, 176 action manifests, 42664 internal URLs, 0 contract routes
+timing version-validation[1.0]: 18.324s
+[version 1.0] build validated (56.52s)
+[version 1.0] complete (56.81s)
+validated 1.3: 194 canonical pages, 179 action manifests, 46445 internal URLs, 0 contract routes
+timing version-validation[1.3]: 20.156s
+[version 1.3] build validated (66.02s)
+[version 1.3] complete (66.33s)

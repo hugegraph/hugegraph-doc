@@ -1,0 +1,26 @@
+["/workspace/scratch/154c0c5b7629/tooling/bin/python3", "scripts/build_versions.py", "--resolved-manifest", "/tmp/hugegraph-v18-cache-6m7n7d0h/resolved.json", "--plan", "/tmp/hugegraph-v18-cache-6m7n7d0h/warm-plan.json", "--cache-dir", "/tmp/hugegraph-v18-cache-6m7n7d0h/version-cache", "--output", "/tmp/hugegraph-v18-cache-6m7n7d0h/warm-artifacts", "--site-origin", "https://hugegraph.apache.org/", "--historical-origin", "https://hugegraph.apache.org/", "--workers", "2"]
+version build workers: 2; available CPUs: 9
+[version 1.5] cache restored; validating (0.65s)
+[version 1.7] cache restored; validating (0.66s)
+Generated site security validation passed: 202 HTML files, base https://hugegraph.apache.org/versions/1.5/
+timing security[1.5]: 19.245s
+Generated site security validation passed: 225 HTML files, base https://hugegraph.apache.org/versions/1.7/
+timing security[1.7]: 21.075s
+validated 1.5: 200 canonical pages, 199 action manifests, 54992 internal URLs, 17 contract routes
+timing version-validation[1.5]: 28.112s
+[version 1.5] cache validated (28.92s)
+[version 1.3] cache restored; validating (0.30s)
+validated 1.7: 223 canonical pages, 219 action manifests, 64374 internal URLs, 17 contract routes
+timing version-validation[1.7]: 32.290s
+[version 1.7] cache validated (33.15s)
+[version 1.0] cache restored; validating (0.19s)
+Generated site security validation passed: 196 HTML files, base https://hugegraph.apache.org/versions/1.3/
+timing security[1.3]: 11.383s
+Generated site security validation passed: 193 HTML files, base https://hugegraph.apache.org/versions/1.0/
+timing security[1.0]: 9.587s
+validated 1.3: 194 canonical pages, 179 action manifests, 46445 internal URLs, 0 contract routes
+timing version-validation[1.3]: 20.646s
+[version 1.3] cache validated (21.12s)
+validated 1.0: 191 canonical pages, 176 action manifests, 42664 internal URLs, 0 contract routes
+timing version-validation[1.0]: 16.587s
+[version 1.0] cache validated (16.96s)
