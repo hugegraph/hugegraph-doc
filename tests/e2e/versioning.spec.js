@@ -14,14 +14,16 @@ async function versionOption(page, id) {
     .options.find((item) => item.id === id);
 }
 
-test("aggregate records the immutable five-version manifest", async ({ request }) => {
+test("one native build records the immutable version manifest", async ({ request }) => {
   const response = await request.get("/build-metadata/versions.json");
   expect(response.ok()).toBeTruthy();
   const manifest = await response.json();
-  expect(manifest.schemaVersion).toBe(1);
+  expect(manifest.schemaVersion).toBe(2);
+  expect(manifest.hugoProcesses).toBe(1);
   expect(manifest.versions.map((entry) => entry.id)).toEqual(EXPECTED_IDS);
   for (const entry of manifest.versions) {
     expect(entry.sha).toMatch(/^[0-9a-f]{40}$/);
+    expect(new URL(entry.baseURL).pathname).toBe(entry.archived ? `/${entry.id}/` : "/");
   }
 });
 
@@ -38,7 +40,7 @@ for (const version of VERSION_IDS.slice(1)) {
   for (const locale of ["en", "cn"]) {
     test(`${version} ${locale} Markdown home links only to available archived content`, async ({ request }) => {
       test.skip(!EXPECTED_IDS.includes(version), "latest-only staging artifact");
-      const prefix = `/versions/${version}${locale === "cn" ? "/cn" : ""}`;
+      const prefix = `/${version}${locale === "cn" ? "/cn" : ""}`;
       const response = await request.get(`${prefix}/index.md`);
       expect(response.ok()).toBeTruthy();
       const markdown = await response.text();
@@ -61,7 +63,7 @@ for (const version of VERSION_IDS.slice(1)) {
 
     test(`${version} ${locale} is archived and directly reachable`, async ({ page }) => {
       test.skip(!EXPECTED_IDS.includes(version), "latest-only staging artifact");
-      const prefix = `/versions/${version}${locale === "cn" ? "/cn" : ""}`;
+      const prefix = `/${version}${locale === "cn" ? "/cn" : ""}`;
       await page.goto(`${prefix}/docs/`);
       await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
         "content",
@@ -82,7 +84,7 @@ for (const version of VERSION_IDS.slice(1)) {
     test(`${version} ${locale} archived configuration catalogues keep mobile identifiers readable`, async ({ page }) => {
       test.skip(!EXPECTED_IDS.includes(version), "latest-only staging artifact");
       await page.setViewportSize({ width: 390, height: 844 });
-      const prefix = `/versions/${version}${locale === "cn" ? "/cn" : ""}`;
+      const prefix = `/${version}${locale === "cn" ? "/cn" : ""}`;
       await page.goto(`${prefix}/docs/config/config-option/`);
       for (const details of await page.locator(".td-content details").all()) {
         if (!await details.evaluate(node => node.open)) await details.locator(":scope > summary").click();
@@ -143,7 +145,7 @@ for (const [versions, route, wideCount, identifiers] of archivedReferenceCatalog
       test(`${version} ${locale} archived technical reference ${route} keeps mobile identifiers readable`, async ({ page }) => {
         test.skip(!EXPECTED_IDS.includes(version), 'latest-only staging artifact');
         await page.setViewportSize({ width: 390, height: 844 });
-        await page.goto(`/versions/${version}${locale === 'cn' ? '/cn' : ''}/docs/${route}/`);
+        await page.goto(`/${version}${locale === 'cn' ? '/cn' : ''}/docs/${route}/`);
         await page.evaluate(() => document.fonts.ready);
         const tables = page.locator('.td-content table.td-table--wide');
         await expect(tables).toHaveCount(wideCount);
@@ -188,18 +190,38 @@ for (const [versions, route, wideCount, identifiers] of archivedReferenceCatalog
   }
 }
 
+// Archives moved from /versions/<id>/ to native /<id>/ roots. The artifact
+// server applies the published .htaccess RedirectMatch rules.
+for (const version of VERSION_IDS.slice(1)) {
+  test(`${version} legacy /versions/ URLs redirect temporarily to the native root`, async ({ request }) => {
+    test.skip(!EXPECTED_IDS.includes(version), "latest-only staging artifact");
+    for (const [legacy, target] of [
+      [`/versions/${version}/docs/?q=1`, `/${version}/docs/?q=1`],
+      [`/versions/${version}/cn/docs/`, `/${version}/cn/docs/`],
+      [`/versions/${version}`, `/${version}`],
+    ]) {
+      const response = await request.get(legacy, { maxRedirects: 0 });
+      expect(response.status(), legacy).toBe(302);
+      expect(response.headers().location, legacy).toBe(target);
+    }
+    const followed = await request.get(`/versions/${version}/docs/`);
+    expect(followed.ok()).toBeTruthy();
+    expect(new URL(followed.url()).pathname).toBe(`/${version}/docs/`);
+  });
+}
+
 test("1.0 flat Server URL remains a static alias", async ({ request }) => {
   test.skip(!EXPECTED_IDS.includes("1.0"), "latest-only staging artifact");
   const response = await request.get(
-    "/versions/1.0/docs/quickstart/hugegraph-server/"
+    "/1.0/docs/quickstart/hugegraph-server/"
   );
   expect(response.ok()).toBeTruthy();
   const body = await response.text();
   expect(body).toMatch(
-    /http-equiv="refresh"[^>]+quickstart\/hugegraph\/hugegraph-server/
+    /http-equiv=["']?refresh["']?[^>]+quickstart\/hugegraph\/hugegraph-server/
   );
   expect(body).toMatch(
-    /rel="canonical"[^>]+versions\/1\.0\/docs\/quickstart\/hugegraph\/hugegraph-server\//
+    /rel=["']?canonical["']?[^>]+\/1\.0\/docs\/quickstart\/hugegraph\/hugegraph-server\//
   );
 });
 
@@ -213,17 +235,17 @@ test("desktop and mobile selectors preserve query and hash for an equivalent pag
   expect(option.fallback).toBe(false);
 
   const desktop = page.locator(
-    ".td-nav-version-menu a[data-hg-version-id='1.7']"
+    ".td-nav-hover-menu.td-nav-version-menu a[data-hg-version-id='1.7']"
   );
   const href = await desktop.getAttribute("href");
-  expect(new URL(href).search).toBe("?query=server");
-  expect(new URL(href).hash).toBe("#server");
-  expect(new URL(href).pathname).toBe(new URL(option.url).pathname);
-  await page.locator(".td-nav-version-menu [data-td-nav-hover-trigger]").hover();
+  expect(new URL(href, page.url()).search).toBe("?query=server");
+  expect(new URL(href, page.url()).hash).toBe("#server");
+  expect(new URL(href, page.url()).pathname).toBe(new URL(option.url, page.url()).pathname);
+  await page.locator(".td-nav-hover-menu.td-nav-version-menu [data-td-nav-hover-trigger]").hover();
   await expect(desktop).toBeVisible();
   await desktop.click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === new URL(option.url).pathname &&
+    url.pathname === new URL(option.url, page.url()).pathname &&
     url.search === "?query=server" &&
     url.hash === "#server"
   );
@@ -237,7 +259,7 @@ test("desktop and mobile selectors preserve query and hash for an equivalent pag
   await expect(drawer).toHaveAttribute("href", href);
   await drawer.click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === new URL(option.url).pathname &&
+    url.pathname === new URL(option.url, page.url()).pathname &&
     url.search === "?query=server" &&
     url.hash === "#server"
   );
@@ -260,7 +282,7 @@ test("Palette version choice uses the same equivalent target", async ({ page }) 
     .filter({ hasText: /^1\.7$/ })
     .click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === new URL(option.url).pathname &&
+    url.pathname === new URL(option.url, page.url()).pathname &&
     url.search === "?query=server" &&
     url.hash === "#server"
   );
@@ -275,27 +297,27 @@ test("historical selectors preserve the readme route across desktop, mobile, and
   );
 
   await page.goto(
-    "/versions/1.7/docs/introduction/readme/?query=history#overview"
+    "/1.7/docs/introduction/readme/?query=history#overview"
   );
   let option = await versionOption(page, "1.5");
   expect(option.equivalent).toBe(true);
   expect(option.fallback).toBe(false);
-  expect(new URL(option.url).pathname).toBe(
-    "/versions/1.5/docs/introduction/readme/"
+  expect(new URL(option.url, page.url()).pathname).toBe(
+    "/1.5/docs/introduction/readme/"
   );
   const desktop = page.locator(
-    ".td-nav-version-menu a[data-hg-version-id='1.5']"
+    ".td-nav-hover-menu.td-nav-version-menu a[data-hg-version-id='1.5']"
   );
-  await page.locator(".td-nav-version-menu [data-td-nav-hover-trigger]").hover();
+  await page.locator(".td-nav-hover-menu.td-nav-version-menu [data-td-nav-hover-trigger]").hover();
   await desktop.click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === "/versions/1.5/docs/introduction/readme/" &&
+    url.pathname === "/1.5/docs/introduction/readme/" &&
     url.search === "?query=history" &&
     url.hash === "#overview"
   );
 
   await page.goto(
-    "/versions/1.7/cn/docs/introduction/readme/?query=history#overview"
+    "/1.7/cn/docs/introduction/readme/?query=history#overview"
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator("[data-td-shell-drawer-open]").click();
@@ -305,18 +327,18 @@ test("historical selectors preserve the readme route across desktop, mobile, and
   await page.locator("#td-shell-sidebar .hg-version-overflow summary").click();
   await mobile.click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === "/versions/1.3/cn/docs/introduction/readme/" &&
+    url.pathname === "/1.3/cn/docs/introduction/readme/" &&
     url.search === "?query=history" &&
     url.hash === "#overview"
   );
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(
-    "/versions/1.3/docs/introduction/readme/?query=history#overview"
+    "/1.3/docs/introduction/readme/?query=history#overview"
   );
   option = await versionOption(page, "1.5");
-  expect(new URL(option.url).pathname).toBe(
-    "/versions/1.5/docs/introduction/readme/"
+  expect(new URL(option.url, page.url()).pathname).toBe(
+    "/1.5/docs/introduction/readme/"
   );
   await page.locator("[data-td-shell-search-open]").first().click();
   const input = page.locator("#td-shell-search .td-shell-search__input");
@@ -331,7 +353,7 @@ test("historical selectors preserve the readme route across desktop, mobile, and
     .filter({ hasText: /^1\.5$/ })
     .click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === "/versions/1.5/docs/introduction/readme/" &&
+    url.pathname === "/1.5/docs/introduction/readme/" &&
     url.search === "?query=history" &&
     url.hash === "#overview"
   );
@@ -351,15 +373,15 @@ test("introduction aliases resolve bidirectionally without merging canonical pag
   let option = await versionOption(page, "1.5");
   expect(option.equivalent).toBe(true);
   expect(option.fallback).toBe(false);
-  expect(new URL(option.url).pathname).toBe(
-    "/versions/1.5/docs/introduction/readme/"
+  expect(new URL(option.url, page.url()).pathname).toBe(
+    "/1.5/docs/introduction/readme/"
   );
-  await page.locator(".td-nav-version-menu [data-td-nav-hover-trigger]").hover();
+  await page.locator(".td-nav-hover-menu.td-nav-version-menu [data-td-nav-hover-trigger]").hover();
   await page
-    .locator(".td-nav-version-menu a[data-hg-version-id='1.5']")
+    .locator(".td-nav-hover-menu.td-nav-version-menu a[data-hg-version-id='1.5']")
     .click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === "/versions/1.5/docs/introduction/readme/" &&
+    url.pathname === "/1.5/docs/introduction/readme/" &&
     url.search === "?query=history" &&
     url.hash === "#overview"
   );
@@ -372,17 +394,17 @@ test("introduction aliases resolve bidirectionally without merging canonical pag
     .locator("#td-shell-sidebar a[data-hg-version-id='1.3']")
     .click();
   await expect(page).toHaveURL((url) =>
-    url.pathname === "/versions/1.3/cn/docs/introduction/readme/" &&
+    url.pathname === "/1.3/cn/docs/introduction/readme/" &&
     url.search === "?query=history" &&
     url.hash === "#overview"
   );
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(
-    "/versions/1.7/docs/introduction/readme/?query=history#overview"
+    "/1.7/docs/introduction/readme/?query=history#overview"
   );
   option = await versionOption(page, "latest");
-  expect(new URL(option.url).pathname).toBe("/docs/introduction/");
+  expect(new URL(option.url, page.url()).pathname).toBe("/docs/introduction/");
   await page.locator("[data-td-shell-search-open]").first().click();
   await page.locator("#td-shell-search .td-shell-search__input").fill("Releases");
   await page
@@ -402,9 +424,9 @@ test("introduction aliases resolve bidirectionally without merging canonical pag
 
   for (const locale of ["en", "cn"]) {
     const prefix = locale === "cn" ? "/cn" : "";
-    await page.goto(`/versions/1.7${prefix}/docs/introduction/`);
+    await page.goto(`/1.7${prefix}/docs/introduction/`);
     option = await versionOption(page, "latest");
-    expect(new URL(option.url).pathname).toBe(
+    expect(new URL(option.url, page.url()).pathname).toBe(
       `${prefix}/docs/introduction/`
     );
     expect(option.equivalent).toBe(true);
@@ -420,14 +442,14 @@ for (const locale of ["en", "cn"]) {
     const option = await versionOption(page, "1.0");
     expect(option.fallback).toBe(true);
     expect(option.equivalent).toBe(false);
-    expect(new URL(option.url).pathname).toBe(`/versions/1.0${prefix}/docs/`);
-    expect(new URL(option.url).search).toBe("");
-    expect(new URL(option.url).hash).toBe("#hg-version-fallback");
+    expect(new URL(option.url, page.url()).pathname).toBe(`/1.0${prefix}/docs/`);
+    expect(new URL(option.url, page.url()).search).toBe("");
+    expect(new URL(option.url, page.url()).hash).toBe("#hg-version-fallback");
 
     await page.evaluate((target) => {
       window.OinkActions.run("switch_version", { value: target });
     }, option);
-    await page.waitForURL((url) => url.pathname === `/versions/1.0${prefix}/docs/`);
+    await page.waitForURL((url) => url.pathname === `/1.0${prefix}/docs/`);
     await expect(
       page.locator("[data-hg-version-fallback-notice]")
     ).toHaveCount(1);

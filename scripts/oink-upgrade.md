@@ -68,6 +68,50 @@ Different baseline/current Go pins stop both captures; the helper currently requ
 Use an empty output directory outside Git checkouts, without symlinked components below the temporary root.
 Untracked Hugo inputs, including ignored static files, are rejected before capture. The updater fixes `GOTOOLCHAIN=local` to match CI's pinned toolchain.
 
+## Native multi-version build
+
+Hugo's version and language matrix renders latest at `/` and each archived release in `versions.json` at `/<id>/` (`publishPath`) in one process.
+`scripts/build_versions.py` stages archived releases on two workers (fetching their commits from the `versions.json` repository; a latest-only selection
+never contacts it), runs one `versioning.py build` and validates the combined site once. Any Hugo warning fails the build.
+
+```sh
+scripts/hugo.sh build                      # latest only (default)
+scripts/hugo.sh build --versions 1.7       # latest plus 1.7 at /1.7/
+scripts/hugo.sh server --all-versions      # every release in versions.json
+```
+
+Archived pages are `noindex, follow`, self-canonical and carry no hreflang; latest pages list `en-US`, `zh-CN` and `x-default`. Per-version cascades
+(archive notice, noindex, release-branch edit links) are generated for the versions a build renders: a cascade naming an absent version would match every
+page. `client-go` remains a latest-only section.
+
+Old `/versions/<id>/…` URLs redirect with `RedirectMatch 302` in `.htaccess`; each archive's `legacyPublishPath` records its old prefix. Keep 302 until
+staging and production confirm every archived route, then change it to 301 in one reviewed commit (browsers cache 301 indefinitely). The validator checks
+that the published `.htaccess` equals the repository file and that the rule maps every legacy path.
+
+### Recorded 1.9.0 reconciliations
+
+- `layouts/_partials/search/index-array.txt` (same-name override): with Hugo 0.170.1, a custom `text/plain` output format (OINK's LLMS outputs) makes
+  `.txt` partials parse as HTML templates, so the native index escaped `.prefix`, `.tail`, `.body` and `.ref` as `&#34;` and produced invalid JSON. The
+  override pipes those fields through `safeHTML`. Remove it when upstream or Hugo fixes the template type; the native search checks will fail if it is
+  still needed.
+- `layouts/_partials/code/register-id.html` and `layouts/_partials/content/field-anchor.html` (same-name overrides): upstream reads the
+  page-level `tdCodeIDOwners` / `tdFieldAnchors` maps from `.Store` without a lock while another render writes them with `SetInMap`. In the
+  multi-version build this stopped Hugo 0.170.1 with `fatal error: concurrent map read and map write`. The overrides keep the same duplicate-id and
+  anchor rules but store one locked `Store` entry per key. Remove them when upstream stops reading shared inner maps.
+- `layouts/_shortcodes/tabs.html` (same-name override): upstream numbers peer tab groups with a page counter that every render of the shortcode
+  increments. The single build can render one page's HTML content more than once, so a page with a single `java-client-example` group sometimes
+  received `java-client-example-2-*` ids and different bytes between identical builds. The override stores the suffix per shortcode instance, so
+  repeated renders reuse it. Remove it when upstream assigns the suffix per instance; compare two cold full builds before removing it.
+- OINK 1.9.0 added `assets/js/language-preference.js`, which the local file of the same name silently replaced. The local controller is now
+  `hg-language-preference.js`. `update_oink.py` reports such new same-name collisions (`newCollisions` in `review.json`), and `--check-baseline` names
+  any unreviewed same-name override.
+- The local `seo-alternates.html` and `version-target.html` overrides were removed in favor of native alternates and version targets.
+- `version-options.html` builds one ordered version list from native `content/version-targets.html` for the navbar, drawer and action manifest;
+  `data/version_routes.json` supplies reviewed equivalents, otherwise the version's Docs root with `#hg-version-fallback`. Native `version_link` stays
+  off while latest is served at `/` without `/latest/` routes.
+- Docs navigation overrides (`section-index.html`, `shell/docs-nav-sections.html`, `shell/docs-sidebar-tree.html`) read per-version navigation through
+  the local `shell/docs-nav-data.html`.
+
 ## Evidence and failure recovery
 
 | Evidence | Meaning |
@@ -79,7 +123,7 @@ Untracked Hugo inputs, including ignored static files, are rejected before captu
 | `before-metrics.json`, `after-metrics.json` | Latest-only artifact bytes, estimated gzip bytes, build duration and actual tool versions |
 | `before-browser/`, `after-browser/` | Raw cold/warm bilingual search samples and summaries from the same browser harness |
 | `before-source/`, `baseline-site/` | Original detached checkout and its built site; the original commit never follows later edits |
-| `build-plan.json`, `artifacts/`, `site/` | Cache eligibility, individually validated versions and their validated aggregate |
+| `build-plan.json`, `stages/`, `site/` | Stage cache keys, prepared archived sources and the validated single-build site |
 
 Generated asset totals include all emitted JS/CSS files, not initial-page transfer. Estimated gzip sizes do not claim CDN compression behavior. Build
 numbers are single observations from isolated empty Hugo caches; repeat them if making a performance claim. Browser timing samples carry their query,
@@ -105,18 +149,19 @@ unavailable browsers are a failed prerequisite, not a skip that counts as a pass
 | Navigation and keyboard behavior | `navbar.html`, `footer.html`, shell hooks | Native overflow/version menus, top help panel, history, mobile utilities, keyboard focus and IME |
 | Full-text and field search | Site search config, `.fields`, field anchors | All existing ranking cases, split/body indexes, lazy loading and exact parameter destinations |
 | Page actions and Duo View | `actions/manifest.html`, compare public interfaces | Page-scoped real translation availability, lazy panes, mobile tabs and history |
-| Historical shell and languages | `language-preference.js`, `hugegraph-shell.js`, version partials | Existing URLs, language/version navigation, no duplicate controllers |
+| Historical shell and languages | `hg-language-preference.js`, `hugegraph-shell.js`, version partials | Existing URLs, language/version navigation, no duplicate controllers |
 | Kapa and consent | `kapa-adapter.js`, body/footer hooks | No AI request before consent or when disabled; no duplicate widget inside comparison panes |
 | SEO and content outputs | Alternates, content/Print/Markdown hooks | Canonical/hreflang, real translations, RSS/Print/Markdown isolation and readable component fallbacks |
-| Archive assembly and caches | `versioning.py`, `version_cache.py`, `versions.json` | Every configured release, valid digests and toolchain/theme invalidation; restored artifacts revalidated |
+| Native versions and stage cache | `versioning.py`, `version_cache.py`, `build_versions.py`, `versions.json` | All releases in one warning-free build; stage keys follow staging inputs; restored stages revalidated |
 
 The inventory stores upstream hashes, not copied sources. It watches matching local overrides, CSS selectors and the search/fields/navigation/appearance/
 comparison interfaces, plus consumed keyboard, history, rich-copy, media, Timeline and Update entry points. Additions, removals and changes require review.
 Unchanged hashes alone do not prove interaction compatibility. Prefer deleting
 redundant overrides when the target's native implementation meets the site's requirements.
 
-Native reading history stays in the browser's local storage, scoped to the site's base path. Turning off single-key shortcuts does not disable history;
-check its clear/remove controls and version-path isolation as well as the keyboard preference. Keep native reading-width and rich-copy behavior.
+Native reading history stays in the browser's local storage, scoped to the site's base path. Native versions are one site, so latest and archived
+pages share one history (each entry keeps its version path). Turning off single-key shortcuts does not disable history; check its clear/remove
+controls as well as the keyboard preference. Keep native reading-width and rich-copy behavior.
 
 Use `.fields` only for real parameter definitions where stable anchors and layout improve navigation. Preserve explicit public IDs. Keep ordinary tables
 compact and avoid bulk conversion of archived parameter tables. Check current and archived content against shared CSS changes.
@@ -130,7 +175,7 @@ comparison controller or route map. HugeGraph has bilingual Docs and Blog conten
 | Content | English | Chinese |
 | --- | --- | --- |
 | Latest Docs | `/docs/…` | `/cn/docs/…` |
-| Each archived release in `versions.json` | `/versions/<id>/docs/…` | `/versions/<id>/cn/docs/…` |
+| Each archived release in `versions.json` | `/<id>/docs/…` | `/<id>/cn/docs/…` |
 | Blog shared by every release shell | `/blog/…` | `/cn/blog/…` |
 
 Check entry from both languages. Native desktop panes and mobile tabs must remain readable. Missing/draft/non-HTML translations must not expose an entry;
@@ -142,16 +187,18 @@ language preference and Kapa initialization inside `window.OinkComparePane`. Bef
 
 ## Full acceptance and cache behavior
 
-Full mode runs source/link tests, a fresh strict latest build, every configured version, aggregate/output validation, both AI modes, Firefox/WebKit
+Full mode runs source/link tests, a fresh strict latest build, the single all-version build and its output validation, both AI modes, Firefox/WebKit
 compatibility checks, the complete Chromium regression suite, visual checks and measured search samples. A temporary oversized Markdown fixture also exercises
 native index splitting, Save-Data and failed-body retry;
 these fixture checks do not claim a production performance benefit. This includes the original search-ranking requirements,
 field destinations, six themes, mobile layouts, native components, keyboard behavior, Kapa/consent and ASF CSP. Review representative Before/After images
 and a short interaction GIF; keep the full captures as diagnostic evidence rather than putting every screenshot into a PR.
 
-Latest always rebuilds. Historical caches require matching source, shared shell, theme lock, Hugo/Go/WebP versions, origins, year fingerprints and file
-digests. Every restored artifact is validated again; invalid receipts/artifacts rebuild. Resume reuses only this existing validated cache path. Quick mode
-cannot certify missing historical or browser checks. Have an independent agent review the final combined diff for correctness, security, performance,
+Every build renders every selected version again; only archived stages (checked-out release content after link and navigation migration) are cached.
+A stage key covers the resolved release SHA, `versioning.py`, `oink_module.py`, the locks, `versions.json`, `toolchain.json`, the docs navigation data,
+Python and WebP versions. Editing tests, `update_oink.py` or templates does not discard stages, because templates are applied by the shared Hugo build.
+Restored stages are validated again; invalid receipts rebuild. Resume reuses only this existing validated cache path. Quick mode cannot certify missing
+historical or browser checks. Have an independent agent review the final combined diff for correctness, security, performance,
 compatibility, native reuse and unnecessary complexity.
 
 Release checks clear preview replacements/themes, set `GOWORK=off` and `HUGO_MODULE_WORKSPACE=off`, reject `_vendor`, and verify the Hugo graph. A correct

@@ -15,7 +15,7 @@
 {{- /* Archived releases only own their versioned documentation. The current
      product catalogue contains components and routes absent from older releases;
      keep their Markdown home as a native documentation/LLMS index instead. */ -}}
-{{- if not .Site.Params.archived_version -}}
+{{- if and .Site.Version.IsDefault (not .Site.Params.archived_version) -}}
 {{- $chunks = $chunks | append (printf "## %s\n\n%s" $data.hero.title $data.hero.body) -}}
 {{- range slice $data.hero.primary $data.hero.secondary -}}
   {{- $chunks = $chunks | append (printf "[%s](%s)"

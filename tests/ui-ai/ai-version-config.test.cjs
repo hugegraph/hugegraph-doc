@@ -25,6 +25,10 @@ function render(version, { enabled = true, sourceGroups = groups } = {}) {
       write(file, fs.readFileSync(path.join(root, file)));
     }
     write('layouts/home.html', '<html><body>{{ partial "hooks/body-end.html" . }}</body></html>');
+    // OINK's content/version-identity.html names .Site.Version.Name in native
+    // version builds and params.version otherwise; this fixture has no theme.
+    write('layouts/_partials/content/version-identity.html',
+      '{{ return (dict "name" .Site.Params.version) }}');
     write('hugo.json', JSON.stringify({
       baseURL: 'https://example.org/', defaultContentLanguage: 'en',
       disableKinds: ['taxonomy', 'term', 'RSS', 'sitemap', 'robotsTXT', '404'],

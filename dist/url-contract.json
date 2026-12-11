@@ -7,8 +7,10 @@
     "stagingOrigin": "https://hugegraph-oink.staged.apache.org/"
   },
   "routes": [
-    {"path": "/", "versions": ["latest", "1.7", "1.5"], "file": "index.html", "contains": ["Apache HugeGraph"]},
-    {"path": "/cn/", "versions": ["latest", "1.7", "1.5"], "file": "cn/index.html", "contains": ["Apache HugeGraph"]},
+    {"path": "/", "versions": ["latest"], "file": "index.html", "contains": ["Apache HugeGraph"]},
+    {"path": "/", "versions": ["1.7", "1.5"], "file": "index.html", "contains": ["Documentation"]},
+    {"path": "/cn/", "versions": ["latest"], "file": "cn/index.html", "contains": ["Apache HugeGraph"]},
+    {"path": "/cn/", "versions": ["1.7", "1.5"], "file": "cn/index.html", "contains": ["Documentation"]},
     {"path": "/docs/", "versions": ["latest", "1.7", "1.5"], "file": "docs/index.html", "contains": ["Documentation"]},
     {"path": "/cn/docs/", "versions": ["latest", "1.7", "1.5"], "file": "cn/docs/index.html", "contains": ["Documentation"]},
     {"path": "/blog/", "versions": ["latest"], "file": "blog/index.html", "contains": ["Blog"]},
@@ -30,6 +32,6 @@
     {"path": "/404.html", "versions": ["latest", "1.7", "1.5"], "file": "404.html", "contains": ["404"]},
     {"path": "/cn/404.html", "versions": ["latest", "1.7", "1.5"], "file": "cn/404.html", "contains": ["404"]},
     {"path": "/client-go/", "versions": ["latest"], "file": "client-go/index.html", "contains": ["go-import", "go-source"]},
-    {"path": "/img/logo.svg", "versions": ["latest", "1.7", "1.5"], "file": "img/logo.svg", "contains": ["<svg"], "baselineStatus": 404, "migrationStatus": 200}
+    {"path": "/img/logo.svg", "versions": ["latest"], "file": "img/logo.svg", "contains": ["<svg"], "baselineStatus": 404, "migrationStatus": 200}
   ]
 }

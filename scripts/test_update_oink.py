@@ -392,6 +392,16 @@ class UpgradeInventoryTest(unittest.TestCase):
             visual = next(call for call in calls if call.args[0] == ["npm", "run", "test:visual"])
             self.assertEqual(visual.kwargs["env"]["VISUAL_RESULTS_DIR"], str(work / "after-site"))
             self.assertEqual(visual.kwargs["env"]["SITE_ROOT"], str(work / "site"))
+            # One native build replaces per-version artifacts and aggregation.
+            argv = versions.args[0]
+            self.assertEqual(argv[argv.index("--stages") + 1], work / "stages")
+            self.assertEqual(argv[argv.index("--output") + 1], work / "site")
+            self.assertEqual(plan[plan.index("--webp-version") + 1], "1.6.0")
+            self.assertFalse(any("aggregate" in map(str, call.args[0]) for call in calls))
+            configs = [call.args[0] for call in calls if "config" in call.args[0]]
+            self.assertEqual(len(configs), 2)
+            for config in configs:
+                self.assertEqual(config[config.index("--select") + 1], "latest")
             self.assertLess(calls.index(compatibility), calls.index(browser))
             self.assertLess(calls.index(browser), calls.index(visual))
 
@@ -587,6 +597,48 @@ class UpgradeInventoryTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 prune_checksums(root, "v9.0.0")
             self.assertEqual((root / "go.sum").read_text(), new)
+
+
+class CollisionAndToolTest(unittest.TestCase):
+    def test_new_same_name_collisions_only_report_files_new_upstream(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root, prior, target = base / "site", base / "prior", base / "target"
+            for path in ("assets/js/language-preference.js", "layouts/_partials/navbar.html",
+                         "layouts/_partials/local-only.html", "i18n/zh_CN.toml"):
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text("local")
+            for upstream, paths in ((prior, ("layouts/_partials/navbar.html", "i18n/zh-cn.toml")),
+                                    (target, ("layouts/_partials/navbar.html", "i18n/zh-cn.toml",
+                                              "assets/js/language-preference.js"))):
+                for path in paths:
+                    (upstream / path).parent.mkdir(parents=True, exist_ok=True)
+                    (upstream / path).write_text("upstream")
+            self.assertEqual(update_oink.same_name_overrides(root, target),
+                             {"assets/js/language-preference.js", "layouts/_partials/navbar.html", "i18n/zh-cn.toml"})
+            self.assertEqual(update_oink.new_collisions(root, prior, target), ["assets/js/language-preference.js"])
+            self.assertEqual(update_oink.new_collisions(root, target, target), [])
+
+    def test_python_bin_selects_the_validation_interpreter(self):
+        with patch.dict(os.environ, {"PYTHON_BIN": "/opt/python3.13"}):
+            self.assertEqual(update_oink.python_bin(), "/opt/python3.13")
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("PYTHON_BIN", None)
+            self.assertEqual(update_oink.python_bin(), sys.executable)
+
+    def test_release_environment_resolves_every_tool_override(self):
+        with patch.dict(os.environ, {"HUGO_BIN": "hugo-x", "GO_BIN": "go-x", "PYTHON_BIN": "python-x"}), \
+             patch.object(update_oink.shutil, "which", side_effect=lambda name: f"/tools/{name}"), \
+             patch.object(update_oink.Path, "resolve", lambda self: self):
+            env = update_oink.release_environment()
+        self.assertEqual((env["HUGO_BIN"], env["GO_BIN"], env["PYTHON_BIN"]),
+                         ("/tools/hugo-x", "/tools/go-x", "/tools/python-x"))
+
+    def test_watch_covers_native_version_and_search_interfaces(self):
+        for path in ("assets/js/language-preference.js", "layouts/_partials/seo-alternates.html",
+                     "layouts/_partials/content/version-targets.html", "layouts/_partials/search/build-index.html",
+                     "layouts/_partials/navbar-version-selector.html"):
+            self.assertIn(path, update_oink.WATCH)
 
 
 if __name__ == "__main__":

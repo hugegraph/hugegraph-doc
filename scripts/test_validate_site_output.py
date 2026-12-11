@@ -74,7 +74,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 '<ul><li><a href="#server">Server</a></li></ul></nav>',
             ),
             (
-                "versions/1.7/cn/docs/config/index.html",
+                "1.7/cn/docs/config/index.html",
                 '<nav id="TableOfContents" aria-label="目录"></nav>',
             ),
         )
@@ -90,6 +90,99 @@ class SiteOutputSecurityTest(unittest.TestCase):
             ),
             [],
         )
+
+    def full_errors(self, files: dict[str, str], page: str, versions=("1.7",)) -> str:
+        """Run the full-mode page checks against a tiny native site tree."""
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name).resolve()
+            for name, body in files.items():
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text(body, encoding="utf-8")
+            base = "https://hugegraph.apache.org/"
+            return "\n".join(
+                VALIDATOR.full_page_errors(
+                    root / page,
+                    root=root,
+                    base=base,
+                    base_parts=urllib.parse.urlsplit(base),
+                    error_paths=set(VALIDATOR.ERROR_DOCUMENT_PATHS),
+                    versions=versions,
+                )
+            )
+
+    def test_full_mode_archived_pages_are_noindex_without_hreflang(self) -> None:
+        canonical = '<link rel="canonical" href="https://hugegraph.apache.org/1.7/docs/x/">'
+        json_ld = '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>'
+        page = "1.7/docs/x/index.html"
+        good = '<meta name="robots" content="noindex, follow">' + canonical + json_ld
+        errors = self.full_errors({page: good}, page)
+        self.assertNotIn("archived page", errors)
+        self.assertNotIn("JSON-LD", errors)
+        indexed = good.replace("noindex, follow", "index, follow") + (
+            '<link rel="alternate" hreflang="en-US" '
+            'href="https://hugegraph.apache.org/1.7/docs/x/">'
+        )
+        errors = self.full_errors({page: indexed}, page)
+        self.assertIn("archived page robots ['index,follow'] != ['noindex,follow']", errors)
+        self.assertIn("archived page must not declare hreflang", errors)
+
+    def test_full_mode_latest_hreflang_requires_x_default(self) -> None:
+        def alternates(*pairs):
+            return "".join(
+                f'<link rel="alternate" hreflang="{code}" href="https://hugegraph.apache.org{path}">'
+                for code, path in pairs
+            )
+
+        head = (
+            '<link rel="canonical" href="https://hugegraph.apache.org/docs/x/">'
+            '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>'
+        )
+        files = {"cn/docs/x/index.html": "<main>cn</main>"}
+        files["docs/x/index.html"] = head + alternates(("en-US", "/docs/x/"), ("zh-CN", "/cn/docs/x/"))
+        self.assertIn("'x-default': 'https://hugegraph.apache.org/docs/x/'",
+                      self.full_errors(files, "docs/x/index.html"))
+        files["docs/x/index.html"] = head + alternates(
+            ("en-US", "/docs/x/"), ("zh-CN", "/cn/docs/x/"), ("x-default", "/docs/x/"))
+        self.assertNotIn("hreflang", self.full_errors(files, "docs/x/index.html"))
+
+    def test_full_mode_json_ld_only_on_interactive_pages(self) -> None:
+        canonical = '<link rel="canonical" href="https://hugegraph.apache.org/docs/x/">'
+        json_ld = '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>'
+        self.assertIn("expected one JSON-LD script, found 0",
+                      self.full_errors({"docs/x/index.html": canonical}, "docs/x/index.html"))
+        self.assertIn("JSON-LD has no @graph", self.full_errors(
+            {"docs/x/index.html": canonical + '<script type="application/ld+json">{}</script>'},
+            "docs/x/index.html"))
+        self.assertIn("404 and Print pages must not emit JSON-LD", self.full_errors(
+            {"_print/docs/x/index.html": canonical + json_ld}, "_print/docs/x/index.html"))
+
+    def test_full_mode_skips_archived_roots_absent_from_a_latest_build(self) -> None:
+        body = (
+            '<link rel="canonical" href="https://hugegraph.apache.org/docs/x/">'
+            '<main><a href="https://hugegraph.apache.org/1.5/docs/x/">1.5</a>'
+            '<a href="https://hugegraph.apache.org/1.7/docs/missing/">1.7</a>'
+            '<a href="/versions/1.7/docs/">old</a></main>'
+        )
+        errors = self.full_errors({"docs/x/index.html": body}, "docs/x/index.html")
+        self.assertNotIn("1.5/docs/x", errors)
+        self.assertIn("broken internal href https://hugegraph.apache.org/1.7/docs/missing/", errors)
+        self.assertIn("legacy /versions/ URL: /versions/1.7/docs/", errors)
+
+    def test_version_paths_and_roots(self) -> None:
+        self.assertEqual(VALIDATOR.split_version_path("1.7/cn/docs/x", ("1.7",)), ("1.7", "cn/docs/x"))
+        self.assertEqual(VALIDATOR.split_version_path("cn/docs/x", ("1.7",)), ("", "cn/docs/x"))
+        self.assertEqual(VALIDATOR.split_version_path("1.5/docs", ("1.7",)), ("", "1.5/docs"))
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name)
+            (root / "build-metadata").mkdir()
+            (root / "build-metadata/versions.json").write_text(json.dumps({"versions": [
+                {"id": "latest", "publishPath": ""},
+                {"id": "1.7", "publishPath": "1.7"},
+                {"id": "1.5", "publishPath": "1.5"},
+            ]}), encoding="utf-8")
+            (root / "1.7").mkdir()
+            self.assertEqual(VALIDATOR.archived_version_roots(root), ("1.7",))
 
     def test_toc_accessibility_rejects_missing_wrong_and_duplicate_labels(self) -> None:
         fixtures = (
@@ -129,8 +222,8 @@ class SiteOutputSecurityTest(unittest.TestCase):
         for page_name in (
             "404.html",
             "cn/404.html",
-            "versions/1.7/404.html",
-            "versions/1.7/cn/404.html",
+            "1.7/404.html",
+            "1.7/cn/404.html",
         ):
             with self.subTest(page_name=page_name):
                 self.assertEqual(
@@ -145,12 +238,12 @@ class SiteOutputSecurityTest(unittest.TestCase):
             'href="https://example.com/404.html">'
         )
         self.assertEqual(
-            VALIDATOR.error_document_seo_errors(parser, "versions/1.5/cn/404.html"),
+            VALIDATOR.error_document_seo_errors(parser, "1.5/cn/404.html"),
             [
-                "versions/1.5/cn/404.html: expected one robots "
+                "1.5/cn/404.html: expected one robots "
                 "noindex,nofollow directive, found ['index, follow']",
-                "versions/1.5/cn/404.html: error document must not declare canonical",
-                "versions/1.5/cn/404.html: error document must not declare hreflang",
+                "1.5/cn/404.html: error document must not declare canonical",
+                "1.5/cn/404.html: error document must not declare hreflang",
             ],
         )
 
@@ -160,10 +253,10 @@ class SiteOutputSecurityTest(unittest.TestCase):
             manifest = {
                 "versions": [
                     {"id": "latest", "publishPath": ""},
-                    {"id": "1.7", "publishPath": "versions/1.7"},
-                    {"id": "1.5", "publishPath": "versions/1.5"},
-                    {"id": "1.3", "publishPath": "versions/1.3"},
-                    {"id": "1.0", "publishPath": "versions/1.0"},
+                    {"id": "1.7", "publishPath": "1.7"},
+                    {"id": "1.5", "publishPath": "1.5"},
+                    {"id": "1.3", "publishPath": "1.3"},
+                    {"id": "1.0", "publishPath": "1.0"},
                 ]
             }
             metadata = root / "build-metadata"
@@ -177,14 +270,14 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 {
                     "404.html",
                     "cn/404.html",
-                    "versions/1.7/404.html",
-                    "versions/1.7/cn/404.html",
-                    "versions/1.5/404.html",
-                    "versions/1.5/cn/404.html",
-                    "versions/1.3/404.html",
-                    "versions/1.3/cn/404.html",
-                    "versions/1.0/404.html",
-                    "versions/1.0/cn/404.html",
+                    "1.7/404.html",
+                    "1.7/cn/404.html",
+                    "1.5/404.html",
+                    "1.5/cn/404.html",
+                    "1.3/404.html",
+                    "1.3/cn/404.html",
+                    "1.0/404.html",
+                    "1.0/cn/404.html",
                 },
             )
 
@@ -194,8 +287,8 @@ class SiteOutputSecurityTest(unittest.TestCase):
             manifest = {
                 "versions": [
                     {"id": "latest", "publishPath": ""},
-                    {"id": "1.3", "publishPath": "versions/1.3"},
-                    {"id": "1.0", "publishPath": "versions/1.0"},
+                    {"id": "1.3", "publishPath": "1.3"},
+                    {"id": "1.0", "publishPath": "1.0"},
                 ]
             }
             metadata = root / "build-metadata"
@@ -211,7 +304,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
             )
             for version in ("1.3", "1.0"):
                 for language in ("", "cn/"):
-                    page = root / f"versions/{version}/{language}404.html"
+                    page = root / f"{version}/{language}404.html"
                     page.parent.mkdir(parents=True, exist_ok=True)
                     page.write_text(unsafe, encoding="utf-8")
 
@@ -231,7 +324,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
                 for version in ("1.3", "1.0"):
                     for language in ("", "cn/"):
-                        page_name = f"versions/{version}/{language}404.html"
+                        page_name = f"{version}/{language}404.html"
                         with self.subTest(mode=extra_args, page_name=page_name):
                             self.assertIn(
                                 f"{page_name}: expected one robots noindex,nofollow",
@@ -260,7 +353,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp_name:
             root = pathlib.Path(temp_name)
             (root / "index.html").write_text(
-                '<main><a href="/versions/1.7/docs/">1.7</a></main>'
+                '<main><a href="/1.7/docs/">1.7</a></main>'
                 '<nav id="TableOfContents"></nav>',
                 encoding="utf-8",
             )
@@ -269,7 +362,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                     sys.executable,
                     str(VALIDATOR_PATH),
                     str(root),
-                    "https://hugegraph.apache.org/versions/1.5/",
+                    "https://hugegraph.apache.org/1.5/",
                     "--security-only",
                 ],
                 check=False,
@@ -283,7 +376,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                     sys.executable,
                     str(VALIDATOR_PATH),
                     str(root),
-                    "https://hugegraph.apache.org/versions/1.5/",
+                    "https://hugegraph.apache.org/1.5/",
                 ],
                 check=False,
                 capture_output=True,
@@ -303,7 +396,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                     sys.executable,
                     str(VALIDATOR_PATH),
                     str(root),
-                    "https://hugegraph.apache.org/versions/1.5/",
+                    "https://hugegraph.apache.org/1.5/",
                     "--security-only",
                 ],
                 check=False,
@@ -323,7 +416,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                     sys.executable,
                     str(VALIDATOR_PATH),
                     str(root),
-                    "https://hugegraph.apache.org/versions/1.5/",
+                    "https://hugegraph.apache.org/1.5/",
                     "--security-only",
                 ],
                 check=False,
@@ -530,7 +623,6 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 "data-td-diagram-zoom-dialog",
                 {
                     "source": "源码",
-                    "expand": "展开图表",
                     "copy": "复制",
                     "copied": "已复制",
                     "copyError": "复制失败",
@@ -562,7 +654,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
             (
                 "data-td-diagram-labels",
                 {
-                    "source": "Source", "expand": "Expand", "copy": "Copy", "copied": "Copied",
+                    "source": "Source", "copy": "Copy", "copied": "Copied",
                     "copyError": "Copy failed", "error": "Unavailable",
                     "downloadStarted": "Downloaded", "downloadError": "Download failed",
                 },
@@ -708,7 +800,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 self.assertEqual(bool(VALIDATOR.document_security_errors(parser, "index.html", BASE)), rejected)
 
     def test_markmap_esm_source_and_split_search_body_remain_local(self) -> None:
-        for source in ["/third_party/markmap/markmap.abc123.js", "/versions/1.7/third_party/markmap/markmap.abc123.js"]:
+        for source in ["/third_party/markmap/markmap.abc123.js", "/1.7/third_party/markmap/markmap.abc123.js"]:
             fragment = '<script type="application/json" data-td-markmap-config>' + json.dumps({"src": source}) + '</script>'
             parser = parse(fragment)
             self.assertEqual(VALIDATOR.document_security_errors(parser, "index.html", BASE), [])
@@ -1375,7 +1467,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 (
                     '.present{background:url("../img/present.svg")}'
                     '.scoped{background:url("https://hugegraph.apache.org/'
-                    'versions/1.7/img/present.svg")}'
+                    '1.7/img/present.svg")}'
                     '.missing{background:url("../img/missing.svg")}'
                     '@import "./missing.css";'
                     '.escape{background:url("../../escape.svg")}'
@@ -1388,7 +1480,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
                     sys.executable,
                     str(VALIDATOR_PATH),
                     str(root),
-                    "https://hugegraph.apache.org/versions/1.7/",
+                    "https://hugegraph.apache.org/1.7/",
                     "--security-only",
                 ],
                 check=False,

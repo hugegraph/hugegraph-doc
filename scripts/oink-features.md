@@ -205,7 +205,8 @@ metadata line retains its date and labels in Print, Markdown and RSS.
 
 Use Mermaid for relationships and flows, Markmap for text outlines, and ECharts
 for numerical comparisons. OINK gives existing Mermaid diagrams a shared
-reader with zoom/pan, source and SVG access; authors keep the same fence syntax.
+reader with zoom/pan, Diagram and Source views and SVG export; authors keep the
+same fence syntax.
 Keep required diagram resources local and let OINK load runtimes only on pages
 that use them. Enable another runtime only when real content needs it.
 
@@ -293,9 +294,11 @@ Chinese. Use **Sync Scroll / 同步滚动** for its optional approximate heading
 alignment. The configuration and action IDs remain `params.ui.compare` and
 `compare_translations`; do not rename those public identifiers.
 
-HugeGraph enables the native feature globally. OINK discovers only real,
-same-origin HTML translations of Docs, Book and Blog pages, loads the peer page
-on demand, and hides the entry when no valid translation exists. Do not add a
+HugeGraph enables the native feature globally. `B` (`compare_translations`)
+compares a page with its translation and `V` (`compare_versions`) with the same
+page in another native version; the dialog can switch between the two axes. OINK
+discovers only real, same-origin HTML peers of Docs, Book and Blog pages, loads
+the peer page on demand, and hides the entry when no valid peer exists. Do not add a
 parallel route map, copied reader template, machine-generated placeholder
 translation or site-specific comparison controller. Align heading IDs only on
 important pages where a real Sync Scroll problem is observed.
@@ -317,8 +320,10 @@ diagrams, code controls and fragment links continue to work inside each pane.
   search-tail API. Keep HugeGraph consent, version/language scope and local
   availability behavior in their existing hooks/adapters.
 - The top navigation retains the native shortcut-help entry and opens OINK's
-  complete panel. Use its native key definitions and preference control, without
-  a second shortcut registry. Check input focus, Chinese IME composition and
+  complete panel of 30 single-key shortcuts (1.9 adds `C` for spaces, `V` for
+  version Duo View, `X` for languages and `\` for palette commands). Use its
+  native key definitions and preference control, without a second shortcut
+  registry. Check input focus, Chinese IME composition and
   Escape handling; disabling single-key shortcuts must leave Ctrl/Cmd+K usable.
 - Native reading width (`-` / `=`), rich copy (`params.ui.rich_copy`) and browsing
   history improve long-page reading without local controllers. Rich copy uses
@@ -357,18 +362,25 @@ the theme bundle. The community roster loads its own plain CSS only where used.
 There is no Sass compiler or Extended-edition requirement. Use native custom
 properties and public components before adding a style or script override.
 
-The blog's copy-link bar uses native `share: [copy]`, scoped by the configuration
-cascade. Leave global sharing disabled; the native bar supplies accessible copy
-feedback without a custom template or third-party share scripts.
+The blog's share bar uses native `share: [copy, qr]` (copy link and an offline
+QR code), set by a page-kind cascade in `content/*/blog/_index.md`. Leave global
+sharing disabled; the native bar supplies accessible feedback without a custom
+template or third-party share scripts.
 
 The small `css/bundle.html` adapter preserves the native layer order and maps
 reviewed Bootstrap SVG data URIs to the existing local control images through
 `data/oink_css_assets.json`. Unknown data URIs fail the build and require review;
 never relax ASF CSP or the output validator to make a theme upgrade pass.
 Keep published CSS under `/css/` so relative fonts and control images work in
-the latest and archived version directories.
+the latest and archived version directories (`/` and `/<id>/`).
 
 The theme supplies its own navigation, version menus, tabs and search runtime.
+HugeGraph's version switcher renders native version targets through
+`version-options.html`; Docs pages without an equivalent open the target
+version's Docs root with `#hg-version-fallback`. Native search writes one
+`offline-search-index.<version>.<lang>.<hash>.json` per version and language at
+the site root. Interactive pages carry one JSON-LD `@graph`; 404 and Print pages
+carry none.
 Do not rely on `window.bootstrap`, Bootstrap data attributes or `window.lunr`.
 Native component engines load near the viewport; tests must scroll a component
 into view before asserting it is interactive. Markmap renders SVG text through

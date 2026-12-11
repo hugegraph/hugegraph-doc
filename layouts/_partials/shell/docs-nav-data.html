@@ -1,0 +1,4 @@
+{{- /* HugeGraph: each native version reads its staged Docs navigation;
+       latest (and latest-only builds) keep data/docs_nav.json. */ -}}
+{{- $versions := index hugo.Data "docs_nav_versions" | default dict -}}
+{{- return (index $versions .Site.Version.Name | default (index hugo.Data "docs_nav" | default dict)) -}}

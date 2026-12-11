@@ -56,10 +56,14 @@ scripts/hugo.sh build
 ```
 
 The wrapper derives the complete version menu from `versions.json` before
-starting Hugo. Additional Hugo arguments are passed through unchanged, for
-example `scripts/hugo.sh server -p 8080`. Set `HG_DOC_VERSION`,
-`HG_DOC_SITE_ORIGIN`, or `HG_DOC_HISTORICAL_ORIGIN` only when validating a
-specific version or publication origin.
+starting Hugo. By default it renders latest only; archived releases link to
+their published pages. Add `--versions 1.7` (a comma-separated list) or
+`--all-versions` to stage those releases and render them natively at `/<id>/`
+in the same Hugo process; staged sources are cached under
+`HG_DOC_STAGE_DIR` (default `~/.cache/hugegraph-doc`). Additional Hugo arguments
+are passed through unchanged, for example `scripts/hugo.sh server -p 8080`. Set
+`HG_DOC_SITE_ORIGIN` or `HG_DOC_HISTORICAL_ORIGIN` only when validating a
+publication origin.
 
 The wrapper applies Hugo's configuration, environment, path/i18n diagnostics,
 cleanup, and minification flags before your arguments; Hugo's last-wins flag
@@ -82,11 +86,12 @@ Cancelled runs skip report uploads and the final gate instead of holding the
 queue with `always()`. A queued job with no runner has not started testing;
 repeated reruns do not resolve runner capacity shortages.
 
-A complete historical cache hit uses one build job. Cold runs use at most three
-build groups, with at most two versions building concurrently within each runner.
-Historical artifacts are reused only when both the complete build-input fingerprint
-and artifact digest match. Missing or invalid cache entries rebuild automatically;
-manual dispatches start without the artifact cache. The trusted workflow on `master`
+One build job stages archived releases (at most two at a time), renders every
+selected version in a single Hugo process and validates the combined site once.
+Archived stages are reused only when the stage key (release SHA and staging
+inputs) and stage digest match, and each restored stage is validated again.
+Missing or invalid cache entries restage automatically; manual dispatches never
+read or write the stage cache. The trusted workflow on `master`
 resolves the candidate branch to an immutable SHA and reads its numeric `toolchain.json`
 pins as data. Its Go directive must match. Candidate scripts and tests run only in
 jobs with read-only repository permissions; the publication job consumes static artifacts
@@ -95,22 +100,19 @@ manifest and use native CSS; old Sass-based site shells require their original w
 The trusted workflow must already support a new toolchain before staging that candidate.
 An upgrade PR cannot change the `master` workflow used by its own pre-merge staging run;
 land a separately reviewed workflow prerequisite first, or leave real ASF staging pending.
-Historical documentation versions use the current site's shell. Cache hits still run the full
-version validator, and aggregation validates every selected version again.
+Historical documentation versions use the current site's shell; Hugo renders
+them with latest, so every build checks every selected version again.
 
-Assembly validates at most two versions concurrently, then writes the complete
-site and runs the cross-version checks. The final security scan also uses at most
-two processes; it starts after version validation finishes, so these pools do not
-nest. All checks remain enabled. Stage timings are printed as
-`timing <stage>: <seconds>s`; nested security timings are included in their parent
-validation duration and must not be added twice. Site assembly and blocking browser
-tests share one runner and the same local artifact. The assembly job carries the
-required `deploy` check name, avoiding a separate gate runner and its queue time.
-Its first step requires successful preparation and builds, and all assembly and
-browser checks remain blocking. Publication also explicitly requires the browser
-step's success output, covering the full Chromium suite and focused Firefox/WebKit
-contracts. This makes the existing aggregate-to-publication dependency visible;
-it does not replace any prior checks. Visual captures remain advisory and publication
+Output validation checks pages on at most two processes, then runs the
+cross-version checks (search indexes, version switches, URL contract and the
+legacy redirect). All checks remain enabled. Stage timings are printed as
+`timing <stage>: <seconds>s`; nested timings are included in their parent
+duration and must not be added twice. The build and blocking browser tests share
+one runner and the same local site. That job carries the required `deploy` check
+name, avoiding a separate gate runner and its queue time. Its first step requires
+successful preparation, and all build and browser checks remain blocking.
+Publication also explicitly requires the browser step's success output, covering
+the full Chromium suite and focused Firefox/WebKit contracts. Visual captures remain advisory and publication
 alone receives write permission. For a test failure, rerun failed
 jobs after inspecting the cause; artifact names remain stable within the run.
 

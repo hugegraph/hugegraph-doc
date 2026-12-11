@@ -54,6 +54,26 @@ REQUIRED_FILES = (
     "client-go/index.html",
 )
 
+# Each native archived version publishes its own shell beside latest.
+VERSION_REQUIRED_FILES = (
+    "index.html",
+    "404.html",
+    "navigation.json",
+    "llms.txt",
+    "docs/index.html",
+    "_print/docs/index.html",
+    "cn/index.html",
+    "cn/404.html",
+    "cn/navigation.json",
+    "cn/llms.txt",
+    "cn/docs/index.html",
+    "cn/_print/docs/index.html",
+)
+JSON_LD_RE = re.compile(
+    r"<script\b[^>]*\btype=[\"']?application/ld\+json[\"']?[^>]*>(?P<body>.*?)</script>",
+    re.IGNORECASE | re.DOTALL,
+)
+
 HREFLANG_MISSING_TRANSLATIONS = {
     # The English release note is intentionally draft-only.
     "cn/docs/changelog/hugegraph-0.12.0-release-notes/index.html": {"en-US"},
@@ -168,7 +188,7 @@ RUNTIME_IMAGE_URL_ATTRIBUTES = {"data-td-image-zoom"}
 OINK_READER_LABEL_FIELDS = {
     "data-td-table-labels": {"title", "viewport"},
     "data-td-diagram-labels": {
-        "source", "expand", "copy", "copied", "copyError", "error",
+        "source", "copy", "copied", "copyError", "error",
         "downloadStarted", "downloadError",
     },
 }
@@ -582,6 +602,44 @@ def error_document_paths(root: pathlib.Path | None = None) -> set[str]:
     return paths
 
 
+def archived_version_roots(root: pathlib.Path | None = None) -> tuple[str, ...]:
+    """Return native archived version directories present in a built site."""
+
+    manifest_paths = []
+    if root is not None:
+        manifest_paths.append(root / "build-metadata/versions.json")
+    manifest_paths.append(pathlib.Path(__file__).resolve().parents[1] / "versions.json")
+    for manifest_path in manifest_paths:
+        if not manifest_path.is_file():
+            continue
+        try:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeError, json.JSONDecodeError):
+            return ()
+        prefixes = []
+        for entry in manifest.get("versions", []):
+            publish_path = entry.get("publishPath") if isinstance(entry, dict) else None
+            if (
+                isinstance(publish_path, str)
+                and re.fullmatch(r"[0-9]+\.[0-9]+", publish_path)
+                and (root is None or (root / publish_path).is_dir())
+            ):
+                prefixes.append(publish_path)
+        return tuple(prefixes)
+    return ()
+
+
+def split_version_path(
+    page_name: str, versions: tuple[str, ...]
+) -> tuple[str, str]:
+    """Split ``1.7/cn/docs/x`` into its version root and in-version path."""
+
+    head, _, rest = page_name.partition("/")
+    if head in versions:
+        return head, rest
+    return "", page_name
+
+
 def error_document_seo_errors(
     parser: DocumentParser,
     page_name: str,
@@ -621,7 +679,9 @@ def error_document_seo_errors(
     return errors
 
 
-def toc_accessibility_errors(parser: DocumentParser, page_name: str) -> list[str]:
+def toc_accessibility_errors(
+    parser: DocumentParser, page_name: str, versions: tuple[str, ...] | None = None
+) -> list[str]:
     """Require each rendered Hugo TOC nav to have one localized accessible name."""
 
     if not parser.toc_nav_labels:
@@ -631,11 +691,12 @@ def toc_accessibility_errors(parser: DocumentParser, page_name: str) -> list[str
             f"{page_name}: expected at most one TableOfContents nav, "
             f"found {len(parser.toc_nav_labels)}"
         ]
-    parts = pathlib.PurePosixPath(page_name).parts
-    is_chinese = bool(parts) and (
-        parts[0] == "cn"
-        or (len(parts) >= 3 and parts[0] == "versions" and parts[2] == "cn")
-    )
+    if versions is None:
+        # Without a manifest, any leading N.N segment is a native version root.
+        head = page_name.partition("/")[0]
+        versions = (head,) if re.fullmatch(r"[0-9]+\.[0-9]+", head) else ()
+    parts = pathlib.PurePosixPath(split_version_path(page_name, versions)[1]).parts
+    is_chinese = bool(parts) and parts[0] == "cn"
     expected = "目录" if is_chinese else "On this page"
     labels = parser.toc_nav_labels[0]
     if labels != [expected]:
@@ -1129,7 +1190,7 @@ class DocumentParser(html.parser.HTMLParser):
         if self._component_source == "data-td-markmap-config":
             source = payload.get("src")
             if (set(payload) != {"src"} or not isinstance(source, str) or not re.fullmatch(
-                    r"/(?:versions/[0-9.]+/)?third_party/markmap/markmap(?:\.[0-9a-f]+)?\.js", source)):
+                    r"/(?:[0-9]+\.[0-9]+/)?third_party/markmap/markmap(?:\.[0-9a-f]+)?\.js", source)):
                 self.authored_violations.append("Markmap engine must be the local native ESM entry")
             else:
                 self.resources.append(("script", "src", source))
@@ -1511,6 +1572,225 @@ def page_security_errors(
     return parse_and_check_page_security(page, root, base_parts, error_paths)[1]
 
 
+def full_page_errors(
+    page: pathlib.Path,
+    *,
+    root: pathlib.Path,
+    base: str,
+    base_parts: urllib.parse.SplitResult,
+    error_paths: set[str],
+    versions: tuple[str, ...],
+) -> list[str]:
+    """Return every full-mode finding for one generated HTML page."""
+    errors: list[str] = []
+    parser, page_errors = parse_and_check_page_security(
+        page, root, base_parts, error_paths
+    )
+    errors.extend(page_errors)
+    if parser is None:
+        return errors
+    page_name = page.relative_to(root).as_posix()
+    version, version_page = split_version_path(page_name, versions)
+    errors.extend(toc_accessibility_errors(parser, page_name, versions))
+    try:
+        alias_target = refresh_target(parser)
+    except ValueError as exc:
+        errors.append(f"{page_name}: {exc}")
+        alias_target = None
+    is_error_document = page_name in error_paths
+    if not is_error_document and page_name != "client-go/index.html":
+        if len(parser.canonical) != 1:
+            errors.append(
+                f"{page_name}: expected one canonical, found {len(parser.canonical)}"
+            )
+        else:
+            if "_print/" in page_name:
+                print_parts = list(pathlib.PurePosixPath(page_name).parts)
+                print_parts.remove("_print")
+                regular_path = pathlib.PurePosixPath(*print_parts).as_posix()
+                if regular_path.endswith("index.html"):
+                    regular_path = regular_path.removesuffix("index.html")
+                expected_canonical = urllib.parse.urljoin(base, regular_path)
+            elif alias_target:
+                expected_canonical = urllib.parse.urljoin(
+                    base, alias_target.lstrip("/")
+                )
+            else:
+                expected_canonical = urllib.parse.urljoin(
+                    base, page_url_path(root, page).lstrip("/")
+                )
+            if parser.canonical[0] != expected_canonical:
+                errors.append(
+                    f"{page_name}: canonical {parser.canonical[0]} != "
+                    f"{expected_canonical}"
+                )
+
+    if alias_target and page_name != "client-go/index.html":
+        try:
+            alias_output = internal_output_target(root, base_parts, alias_target)
+            if alias_output is None or not alias_output.is_file():
+                errors.append(
+                    f"{page_name}: alias target is absent: {alias_target}"
+                )
+        except ValueError as exc:
+            errors.append(f"{page_name}: unsafe alias target {alias_target}: {exc}")
+
+    is_regular_page = (
+        "_print/" not in page_name
+        and not is_error_document
+        and page_name != "client-go/index.html"
+        and not alias_target
+    )
+    robots = [
+        re.sub(r"\s+", "", meta.get("content", "").lower())
+        for meta in parser.meta
+        if meta.get("name", "").strip().lower() == "robots"
+    ]
+    if version and not is_error_document and not alias_target:
+        expected_robots = (
+            ["noindex,nofollow"] if "_print/" in page_name else ["noindex,follow"]
+        )
+        if robots != expected_robots:
+            errors.append(
+                f"{page_name}: archived page robots {robots!r} != {expected_robots!r}"
+            )
+        if parser.hreflang:
+            errors.append(f"{page_name}: archived page must not declare hreflang")
+    if not alias_target and page_name != "client-go/index.html":
+        page_text = page.read_text(encoding="utf-8")
+        json_ld = [match["body"] for match in JSON_LD_RE.finditer(page_text)]
+        if is_error_document or "_print/" in page_name:
+            if json_ld:
+                errors.append(f"{page_name}: 404 and Print pages must not emit JSON-LD")
+        elif len(json_ld) != 1:
+            errors.append(f"{page_name}: expected one JSON-LD script, found {len(json_ld)}")
+        else:
+            try:
+                graph = json.loads(json_ld[0]).get("@graph")
+            except (AttributeError, json.JSONDecodeError) as exc:
+                errors.append(f"{page_name}: malformed JSON-LD: {exc}")
+            else:
+                if not isinstance(graph, list) or not graph:
+                    errors.append(f"{page_name}: JSON-LD has no @graph")
+    if is_regular_page and not version:
+        actual_hreflang = dict(parser.hreflang)
+        if len(actual_hreflang) != len(parser.hreflang):
+            errors.append(f"{page_name}: duplicate hreflang entries")
+        current_path = page_url_path(root, page)
+        english_path = (
+            current_path.removeprefix("/cn")
+            if current_path.startswith("/cn/")
+            else current_path
+        )
+        chinese_path = "/cn/" if english_path == "/" else "/cn" + english_path
+        expected_hreflang = {
+            "en-US": urllib.parse.urljoin(base, english_path.lstrip("/")),
+            "zh-CN": urllib.parse.urljoin(base, chinese_path.lstrip("/")),
+        }
+        for language in HREFLANG_MISSING_TRANSLATIONS.get(page_name, set()):
+            expected_hreflang.pop(language, None)
+        if len(expected_hreflang) > 1:
+            expected_hreflang["x-default"] = expected_hreflang["en-US"]
+        if actual_hreflang != expected_hreflang:
+            errors.append(
+                f"{page_name}: hreflang {actual_hreflang} != {expected_hreflang}"
+            )
+
+        if not parser.action_manifest:
+            errors.append(f"{page_name}: missing action manifest")
+        else:
+            try:
+                manifest = json.loads(parser.action_manifest)
+            except json.JSONDecodeError as exc:
+                errors.append(f"{page_name}: malformed action manifest: {exc}")
+            else:
+                actions = {
+                    action.get("id"): action
+                    for action in manifest.get("actions", [])
+                    if isinstance(action, dict)
+                }
+                for action_id in ("open_chatgpt", "open_claude"):
+                    action = actions.get(action_id)
+                    if not action:
+                        errors.append(f"{page_name}: missing {action_id} boundary")
+                        continue
+                    placements = action.get("placements", {})
+                    if (
+                        action.get("available") is not False
+                        or action.get("url") != ""
+                        or placements.get("page") is not False
+                        or placements.get("palette") is not False
+                    ):
+                        errors.append(
+                            f"{page_name}: {action_id} is externally enabled"
+                        )
+
+        for _attribute, link_url in parser.urls:
+            hostname = (urllib.parse.urlsplit(link_url).hostname or "").lower()
+            if hostname in {"chatgpt.com", "claude.ai", "anthropic.com"}:
+                errors.append(
+                    f"{page_name}: assistant link is externally enabled: {link_url}"
+                )
+
+    for attribute, raw_url in parser.urls:
+        if rendered_url_shape_error(
+            raw_url,
+            page_name,
+            attribute,
+            allow_contact=True,
+        ):
+            continue
+        url = raw_url
+        lower_url = url.lower()
+        if "/_nav/" in lower_url:
+            errors.append(
+                f"{page_name}: private Docs navigation route in {attribute}: {url}"
+            )
+            continue
+        if (
+            not url
+            or url.startswith("#")
+            or lower_url.startswith(("mailto:", "tel:"))
+        ):
+            continue
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme and parts.scheme.lower() not in {"http", "https"}:
+            errors.append(
+                f"{page_name}: forbidden URL scheme in {attribute}: {url}"
+            )
+            continue
+        if parts.netloc and parts.netloc != base_parts.netloc:
+            continue
+        resolved_path = parts.path
+        if not parts.netloc and not parts.path.startswith("/"):
+            resolved_path = urllib.parse.urljoin(
+                page_url_path(root, page), parts.path
+            )
+        if resolved_path.startswith("/versions/"):
+            errors.append(f"{page_name}: legacy /versions/ URL: {url}")
+            continue
+        version_head = resolved_path.lstrip("/").partition("/")[0]
+        if (
+            parts.netloc
+            and re.fullmatch(r"[0-9]+\.[0-9]+", version_head)
+            and version_head not in versions
+        ):
+            # A latest-only build links to archived versions it did not render.
+            continue
+
+        try:
+            target = output_path(root, resolved_path or page_url_path(root, page))
+        except ValueError as exc:
+            errors.append(f"{page_name}: unsafe internal {attribute} {url}: {exc}")
+            continue
+        if not target.is_file():
+            errors.append(
+                f"{page_name}: broken internal {attribute} {url} -> "
+                f"{target.relative_to(root)}"
+            )
+    return errors
+
+
 def main() -> int:
     argument_parser = argparse.ArgumentParser(
         description="Validate a generated HugeGraph documentation artifact."
@@ -1530,7 +1810,7 @@ def main() -> int:
         type=int,
         choices=(1, 2),
         default=1,
-        help="Number of HTML security-check processes in --security-only mode.",
+        help="Number of HTML page-check processes.",
     )
     args = argument_parser.parse_args()
 
@@ -1546,11 +1826,16 @@ def main() -> int:
 
     if not root.is_dir():
         errors.append(f"missing output directory: {root}")
+    versions = archived_version_roots(root) if root.is_dir() else ()
 
     if not args.security_only:
         for relative in REQUIRED_FILES:
             if not (root / relative).is_file():
                 errors.append(f"missing required output: {relative}")
+        for version in versions:
+            for relative in VERSION_REQUIRED_FILES:
+                if not (root / version / relative).is_file():
+                    errors.append(f"missing required output: {version}/{relative}")
 
     html_files = sorted(root.rglob("*.html")) if root.is_dir() else []
     if not html_files:
@@ -1589,170 +1874,18 @@ def main() -> int:
             for page_errors in map(check_page, html_files):
                 errors.extend(page_errors)
 
-    for page in [] if args.security_only else html_files:
-        parser, page_errors = parse_and_check_page_security(
-            page, root, base_parts, error_paths
+    if not args.security_only:
+        check_full = partial(
+            full_page_errors, root=root, base=base, base_parts=base_parts,
+            error_paths=error_paths, versions=versions,
         )
-        errors.extend(page_errors)
-        if parser is None:
-            continue
-        page_name = page.relative_to(root).as_posix()
-        errors.extend(toc_accessibility_errors(parser, page_name))
-        try:
-            alias_target = refresh_target(parser)
-        except ValueError as exc:
-            errors.append(f"{page_name}: {exc}")
-            alias_target = None
-        is_error_document = page_name in error_paths
-        if not is_error_document and page_name != "client-go/index.html":
-            if len(parser.canonical) != 1:
-                errors.append(
-                    f"{page_name}: expected one canonical, found {len(parser.canonical)}"
-                )
-            else:
-                if "_print/" in page_name:
-                    print_parts = list(pathlib.PurePosixPath(page_name).parts)
-                    print_parts.remove("_print")
-                    regular_path = pathlib.PurePosixPath(*print_parts).as_posix()
-                    if regular_path.endswith("index.html"):
-                        regular_path = regular_path.removesuffix("index.html")
-                    expected_canonical = urllib.parse.urljoin(base, regular_path)
-                elif alias_target:
-                    expected_canonical = urllib.parse.urljoin(
-                        base, alias_target.lstrip("/")
-                    )
-                else:
-                    expected_canonical = urllib.parse.urljoin(
-                        base, page_url_path(root, page).lstrip("/")
-                    )
-                if parser.canonical[0] != expected_canonical:
-                    errors.append(
-                        f"{page_name}: canonical {parser.canonical[0]} != "
-                        f"{expected_canonical}"
-                    )
-
-        if alias_target and page_name != "client-go/index.html":
-            try:
-                alias_output = internal_output_target(root, base_parts, alias_target)
-                if alias_output is None or not alias_output.is_file():
-                    errors.append(
-                        f"{page_name}: alias target is absent: {alias_target}"
-                    )
-            except ValueError as exc:
-                errors.append(f"{page_name}: unsafe alias target {alias_target}: {exc}")
-
-        is_regular_page = (
-            "_print/" not in page_name
-            and not is_error_document
-            and page_name != "client-go/index.html"
-            and not alias_target
-        )
-        if is_regular_page:
-            actual_hreflang = dict(parser.hreflang)
-            if len(actual_hreflang) != len(parser.hreflang):
-                errors.append(f"{page_name}: duplicate hreflang entries")
-            current_path = page_url_path(root, page)
-            english_path = (
-                current_path.removeprefix("/cn")
-                if current_path.startswith("/cn/")
-                else current_path
-            )
-            chinese_path = "/cn/" if english_path == "/" else "/cn" + english_path
-            expected_hreflang = {
-                "en-US": urllib.parse.urljoin(base, english_path.lstrip("/")),
-                "zh-CN": urllib.parse.urljoin(base, chinese_path.lstrip("/")),
-            }
-            for language in HREFLANG_MISSING_TRANSLATIONS.get(page_name, set()):
-                expected_hreflang.pop(language, None)
-            if actual_hreflang != expected_hreflang:
-                errors.append(
-                    f"{page_name}: hreflang {actual_hreflang} != {expected_hreflang}"
-                )
-
-            if not parser.action_manifest:
-                errors.append(f"{page_name}: missing action manifest")
-            else:
-                try:
-                    manifest = json.loads(parser.action_manifest)
-                except json.JSONDecodeError as exc:
-                    errors.append(f"{page_name}: malformed action manifest: {exc}")
-                else:
-                    actions = {
-                        action.get("id"): action
-                        for action in manifest.get("actions", [])
-                        if isinstance(action, dict)
-                    }
-                    for action_id in ("open_chatgpt", "open_claude"):
-                        action = actions.get(action_id)
-                        if not action:
-                            errors.append(f"{page_name}: missing {action_id} boundary")
-                            continue
-                        placements = action.get("placements", {})
-                        if (
-                            action.get("available") is not False
-                            or action.get("url") != ""
-                            or placements.get("page") is not False
-                            or placements.get("palette") is not False
-                        ):
-                            errors.append(
-                                f"{page_name}: {action_id} is externally enabled"
-                            )
-
-            for _attribute, link_url in parser.urls:
-                hostname = (urllib.parse.urlsplit(link_url).hostname or "").lower()
-                if hostname in {"chatgpt.com", "claude.ai", "anthropic.com"}:
-                    errors.append(
-                        f"{page_name}: assistant link is externally enabled: {link_url}"
-                    )
-
-        for attribute, raw_url in parser.urls:
-            if rendered_url_shape_error(
-                raw_url,
-                page_name,
-                attribute,
-                allow_contact=True,
-            ):
-                continue
-            url = raw_url
-            lower_url = url.lower()
-            if "/_nav/" in lower_url:
-                errors.append(
-                    f"{page_name}: private Docs navigation route in {attribute}: {url}"
-                )
-                continue
-            if (
-                not url
-                or url.startswith("#")
-                or lower_url.startswith(("mailto:", "tel:"))
-            ):
-                continue
-            parts = urllib.parse.urlsplit(url)
-            if parts.scheme and parts.scheme.lower() not in {"http", "https"}:
-                errors.append(
-                    f"{page_name}: forbidden URL scheme in {attribute}: {url}"
-                )
-                continue
-            if parts.netloc and parts.netloc != base_parts.netloc:
-                continue
-            resolved_path = parts.path
-            if not parts.netloc and not parts.path.startswith("/"):
-                resolved_path = urllib.parse.urljoin(
-                    page_url_path(root, page), parts.path
-                )
-            if resolved_path.startswith("/versions/"):
-                errors.append(f"{page_name}: unpublished version URL: {url}")
-                continue
-
-            try:
-                target = output_path(root, resolved_path or page_url_path(root, page))
-            except ValueError as exc:
-                errors.append(f"{page_name}: unsafe internal {attribute} {url}: {exc}")
-                continue
-            if not target.is_file():
-                errors.append(
-                    f"{page_name}: broken internal {attribute} {url} -> "
-                    f"{target.relative_to(root)}"
-                )
+        if args.workers == 2 and html_files:
+            with ProcessPoolExecutor(max_workers=args.workers) as executor:
+                for page_errors in executor.map(check_full, html_files, chunksize=16):
+                    errors.extend(page_errors)
+        else:
+            for page_errors in map(check_full, html_files):
+                errors.extend(page_errors)
 
     for stylesheet in sorted(root.rglob("*.css")) if root.is_dir() else []:
         try:
@@ -1866,6 +1999,9 @@ def main() -> int:
             if not location.startswith(base):
                 errors.append(f"{sitemap_name}: location escapes base: {location}")
                 continue
+            location_path = urllib.parse.urlsplit(location).path
+            if split_version_path(location_path.lstrip("/"), versions)[0]:
+                errors.append(f"{sitemap_name}: archived noindex location: {location}")
             if sitemap_name == "cn/sitemap.xml" and not urllib.parse.urlsplit(
                 location
             ).path.startswith("/cn/"):
@@ -1880,23 +2016,37 @@ def main() -> int:
             if target is not None and not target.is_file():
                 errors.append(f"{sitemap_name}: missing location output: {location}")
 
-    for llms_name in ("llms.txt", "cn/llms.txt"):
+    llms_names = [
+        f"{prefix}{name}"
+        for prefix in ("", *(f"{version}/" for version in versions))
+        for name in ("llms.txt", "cn/llms.txt")
+    ]
+    for llms_name in llms_names:
         llms = root / llms_name
         if not llms.is_file():
             continue
+        llms_version, llms_local = split_version_path(llms_name, versions)
         for url in re.findall(r"https?://[^)\s]+", llms.read_text(encoding="utf-8")):
             if not url.startswith(base):
                 errors.append(f"{llms_name}: URL escapes base: {url}")
                 continue
-            url_path = urllib.parse.urlsplit(url).path
+            url_version, url_local = split_version_path(
+                urllib.parse.urlsplit(url).path.lstrip("/"), versions
+            )
+            # Version lists and shared sections may leave; Docs entries may not.
+            if url_version != llms_version and url_local.startswith(
+                ("docs/", "cn/docs/")
+            ):
+                errors.append(f"{llms_name}: URL leaves version {llms_version}: {url}")
+            url_path = "/" + url_local
             if (
-                llms_name == "cn/llms.txt"
+                llms_local == "cn/llms.txt"
                 and not url_path.startswith("/cn/")
                 and url_path != "/index.md"
             ):
                 errors.append(f"{llms_name}: non-Chinese URL: {url}")
             if (
-                llms_name == "llms.txt"
+                llms_local == "llms.txt"
                 and url_path.startswith("/cn/")
                 and url_path != "/cn/index.md"
             ):
@@ -1913,12 +2063,14 @@ def main() -> int:
         nav_base = urllib.parse.urljoin(
             base, "/".join(prefix_parts) + ("/" if prefix_parts else "")
         )
+        if prefix_parts and "/".join(prefix_parts) not in versions:
+            errors.append(f"{nav_name}: navigation outside a version root")
         try:
             nav = json.loads(nav_path.read_text(encoding="utf-8"))
         except (OSError, UnicodeError, json.JSONDecodeError) as exc:
             errors.append(f"{nav_name}: cannot parse: {exc}")
             continue
-        if nav.get("baseURL") != nav_base or nav.get("language") != language:
+        if nav.get("baseURL") != base or nav.get("language") != language:
             errors.append(f"{nav_name}: baseURL or language changed")
         expected_root_url = (
             nav_base if language == "en" else urllib.parse.urljoin(nav_base, "cn/")

@@ -8,6 +8,7 @@
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import tempfile
 import unittest
@@ -18,29 +19,6 @@ import versioning
 
 
 ORIGIN = "https://hugegraph.apache.org/"
-STAGING_ORIGIN = "https://hugegraph-oink.staged.apache.org/"
-PUBLISH_PATH = "versions/1.7"
-ALLOWED_PATHS = {
-    "/docs",
-    "/cn/docs",
-    "/versions/1.7/docs",
-    "/versions/1.7/cn/docs",
-    "/versions/1.5/docs",
-    "/versions/1.5/cn/docs",
-    "/versions/1.3/docs",
-    "/versions/1.3/cn/docs",
-    "/versions/1.0/docs",
-    "/versions/1.0/cn/docs",
-}
-
-
-def rewrite(value: str) -> str:
-    return versioning.rewrite_internal_url(
-        value,
-        origin=ORIGIN,
-        publish_path=PUBLISH_PATH,
-        allowed_paths=ALLOWED_PATHS,
-    )
 
 
 def _walk_docs_nav_pages(nodes):
@@ -49,238 +27,42 @@ def _walk_docs_nav_pages(nodes):
         yield from _walk_docs_nav_pages(node.get("children", []))
 
 
-def _validate_parallel_fixture(args):
-    """Picklable validator fixture: workers read inputs and must precede copying."""
-    if (args.artifact.parent.parent / "aggregate").exists():
-        raise AssertionError("aggregate output created before validation finished")
-    if (args.artifact / "index.html").read_text(encoding="utf-8") != args.version:
-        raise AssertionError("wrong artifact submitted to worker")
+def _write_page(root: Path, relative: str, body: str = "<html></html>") -> Path:
+    target = root / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(body, encoding="utf-8")
+    return target
 
 
 class VersionUrlTest(unittest.TestCase):
-    def test_historical_pruning_allows_footer_without_shared_routes(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            assembly = Path(temp_name)
-            for language in ("en", "cn"):
-                docs = assembly / f"content/{language}/docs"
-                docs.mkdir(parents=True)
-                (docs / "index.md").write_text("# Docs\n", encoding="utf-8")
-                footer = assembly / f"data/footer/{language}.yaml"
-                footer.parent.mkdir(parents=True, exist_ok=True)
-                footer.write_text(
-                    "links:\n  - { label: Security, url: /docs/guides/security/ }\n",
-                    encoding="utf-8",
-                )
-
-            versioning.prune_historical_content(assembly, ORIGIN)
-
-            for language in ("en", "cn"):
-                rendered = (assembly / f"data/footer/{language}.yaml").read_text(
-                    encoding="utf-8"
-                )
-                self.assertIn("url: /docs/guides/security/", rendered)
-
-    def test_historical_pruning_rejects_duplicate_shared_footer_route(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            assembly = Path(temp_name)
-            for language in ("en", "cn"):
-                docs = assembly / f"content/{language}/docs"
-                docs.mkdir(parents=True)
-                (docs / "index.md").write_text("# Docs\n", encoding="utf-8")
-                footer = assembly / f"data/footer/{language}.yaml"
-                footer.parent.mkdir(parents=True, exist_ok=True)
-                prefix = "cn/" if language == "cn" else ""
-                footer.write_text(
-                    "links:\n"
-                    f"  - {{ label: Blog, url: /{prefix}blog/ }}\n"
-                    f"  - {{ label: Blog again, url: /{prefix}blog/ }}\n",
-                    encoding="utf-8",
-                )
-
-            with self.assertRaisesRegex(SystemExit, "expected one shared footer route"):
-                versioning.prune_historical_content(assembly, ORIGIN)
-
-    def test_toc_accessible_name_accepts_en_cn_and_no_toc(self) -> None:
-        fixtures = (
-            (
-                "docs/config/index.html",
-                '<nav id="TableOfContents" aria-label="On this page"></nav>',
-            ),
-            (
-                "cn/docs/config/index.html",
-                '<nav id="TableOfContents" aria-label="目录">'
-                '<ul><li><a href="#server">Server</a></li></ul></nav>',
-            ),
-            ("docs/short/index.html", "<main>No table of contents</main>"),
-        )
-        for relative, fragment in fixtures:
-            with self.subTest(relative=relative):
-                parser = versioning.DocumentParser()
-                parser.feed(fragment)
-                versioning.require_toc_accessible_name(parser, relative)
-
-    def test_toc_accessible_name_rejects_missing_wrong_and_duplicates(self) -> None:
-        fixtures = (
-            (
-                "docs/config/index.html",
-                '<nav id="TableOfContents"></nav>',
-            ),
-            (
-                "cn/docs/config/index.html",
-                '<nav id="TableOfContents" aria-label="On this page"></nav>',
-            ),
-            (
-                "docs/config/index.html",
-                '<nav id="TableOfContents" aria-label="Content"></nav>',
-            ),
-            (
-                "docs/config/index.html",
-                '<nav id="TableOfContents" aria-label="On this page" '
-                'aria-label="On this page"></nav>',
-            ),
-            (
-                "docs/config/index.html",
-                '<nav id="TableOfContents" aria-label="On this page"></nav>'
-                '<nav id="TableOfContents" aria-label="On this page"></nav>',
-            ),
-        )
-        for relative, fragment in fixtures:
-            with self.subTest(fragment=fragment):
-                parser = versioning.DocumentParser()
-                parser.feed(fragment)
-                with self.assertRaises(SystemExit):
-                    versioning.require_toc_accessible_name(parser, relative)
-
-    def test_validate_artifact_rejects_missing_toc_or_native_resource_targets(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            temp = Path(temp_name)
-            artifact = temp / "artifact"
-            artifact.mkdir()
-            entry = json.loads(
-                (versioning.ROOT / "versions.json").read_text(encoding="utf-8")
-            )["versions"][0]
-            sha = "a" * 40
-            metadata = dict(entry)
-            metadata.update(
-                {
-                    "sha": sha,
-                    "baseURL": ORIGIN,
-                    "docsNavigation": versioning.DOCS_NAV_EXPECTED_STATS["latest"],
-                }
-            )
-            (artifact / ".version.json").write_text(
-                json.dumps(metadata), encoding="utf-8"
-            )
-            social = artifact / "img/social/fallback.png"
-            social.parent.mkdir(parents=True)
-            social.write_bytes(b"png")
-            en_llms = artifact / "docs/llms-full.txt"
-            cn_llms = artifact / "cn/docs/llms-full.txt"
-            en_llms.parent.mkdir(parents=True)
-            cn_llms.parent.mkdir(parents=True)
-            en_llms.write_text(
-                (
-                    f"Source: {ORIGIN}docs/index.md\n\n"
-                    "LLMS index: [llms.txt](/llms.txt)\n"
-                ),
-                encoding="utf-8",
-            )
-            cn_llms.write_text(
-                (
-                    f"Source: {ORIGIN}cn/docs/index.md\n\n"
-                    "LLMS 索引： [llms.txt](/cn/llms.txt)\n"
-                ),
-                encoding="utf-8",
-            )
-            (artifact / "llms.txt").write_text("English index\n", encoding="utf-8")
-            (artifact / "cn/llms.txt").write_text(
-                "中文索引\n", encoding="utf-8"
-            )
-            contract = temp / "url-contract.json"
-            contract.write_text(
-                json.dumps({"schemaVersion": 1, "routes": []}), encoding="utf-8"
-            )
-            args = argparse.Namespace(
-                manifest=versioning.ROOT / "versions.json",
-                version="latest",
-                sha=sha,
-                site_origin=ORIGIN,
-                artifact=artifact,
-            )
-            fixtures = (
-                ('<nav id="TableOfContents"></nav>', "TableOfContents nav"),
-                ('<div data-td-body-src="/offline-search-body.en.abc.json"></div>',
-                 "missing local target.*offline-search-body"),
-                ('<script type="application/json" data-td-markmap-config>'
-                 '{"src":"/third_party/markmap/markmap.abc123.js"}</script>',
-                 "missing local target.*third_party/markmap"),
-            )
-            for fragment, error in fixtures:
-                (artifact / "index.html").write_text(
-                    '<meta property="og:image" content="/img/social/fallback.png">'
-                    '<meta name="twitter:image" content="/img/social/fallback.png">' + fragment,
-                    encoding="utf-8",
-                )
-                with (
-                    self.subTest(fragment=fragment),
-                    mock.patch.object(versioning, "URL_CONTRACT", contract),
-                    self.assertRaisesRegex(SystemExit, error),
-                ):
-                    versioning.validate_artifact(args)
-
     def test_version_urls_preserve_language_and_order(self) -> None:
         manifest = {
             "versions": [
-                {
-                    "id": "latest",
-                    "name": "latest",
-                    "publishPath": "",
-                    "archived": False,
-                },
-                {
-                    "id": "1.7",
-                    "name": "1.7",
-                    "publishPath": "versions/1.7",
-                    "archived": True,
-                },
-                {
-                    "id": "1.5",
-                    "name": "1.5",
-                    "publishPath": "versions/1.5",
-                    "archived": True,
-                },
-                {
-                    "id": "1.3",
-                    "name": "1.3",
-                    "publishPath": "versions/1.3",
-                    "archived": True,
-                },
-                {
-                    "id": "1.0",
-                    "name": "1.0",
-                    "publishPath": "versions/1.0",
-                    "archived": True,
-                },
+                {"id": "latest", "name": "latest", "publishPath": "", "archived": False},
+                {"id": "1.7", "name": "1.7", "publishPath": "1.7", "archived": True},
+                {"id": "1.5", "name": "1.5", "publishPath": "1.5", "archived": True},
+                {"id": "1.3", "name": "1.3", "publishPath": "1.3", "archived": True},
+                {"id": "1.0", "name": "1.0", "publishPath": "1.0", "archived": True},
             ]
         }
         self.assertEqual(
             [item["url"] for item in versioning.version_urls(manifest, ORIGIN, "en")],
             [
                 f"{ORIGIN}docs/",
-                f"{ORIGIN}versions/1.7/docs/",
-                f"{ORIGIN}versions/1.5/docs/",
-                f"{ORIGIN}versions/1.3/docs/",
-                f"{ORIGIN}versions/1.0/docs/",
+                f"{ORIGIN}1.7/docs/",
+                f"{ORIGIN}1.5/docs/",
+                f"{ORIGIN}1.3/docs/",
+                f"{ORIGIN}1.0/docs/",
             ],
         )
         self.assertEqual(
             [item["url"] for item in versioning.version_urls(manifest, ORIGIN, "cn")],
             [
                 f"{ORIGIN}cn/docs/",
-                f"{ORIGIN}versions/1.7/cn/docs/",
-                f"{ORIGIN}versions/1.5/cn/docs/",
-                f"{ORIGIN}versions/1.3/cn/docs/",
-                f"{ORIGIN}versions/1.0/cn/docs/",
+                f"{ORIGIN}1.7/cn/docs/",
+                f"{ORIGIN}1.5/cn/docs/",
+                f"{ORIGIN}1.3/cn/docs/",
+                f"{ORIGIN}1.0/cn/docs/",
             ],
         )
         self.assertEqual(
@@ -300,9 +82,11 @@ class VersionUrlTest(unittest.TestCase):
 
     def test_direct_hugo_config_is_derived_from_five_version_manifest(self) -> None:
         manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        latest = manifest["versions"][0]
-        config = versioning.derived_version_config(manifest, latest, ORIGIN)
         expected = ["latest", "1.7", "1.5", "1.3", "1.0"]
+        # A latest-only build renders one native version; the menu lists every
+        # release as an external entry.
+        config = versioning.matrix_config(manifest, ("latest",), {}, None, ORIGIN)
+        self.assertEqual(config["versions"], {"latest": {"weight": 1}})
         self.assertEqual(
             [item["version"] for item in config["params"]["versions"]], expected
         )
@@ -314,45 +98,8 @@ class VersionUrlTest(unittest.TestCase):
                 ],
                 expected,
             )
+        self.assertNotIn("canonifyURLs", config)
         self.assertNotIn("1.2", json.dumps(config))
-
-    def test_shell_static_assets_include_all_shared_resources(self) -> None:
-        self.assertIn(
-            "img/social/hugegraph-apache.png",
-            versioning.SHELL_STATIC_FILES,
-        )
-        self.assertTrue(
-            (
-                versioning.ROOT
-                / "static/img/social/hugegraph-apache.png"
-            ).is_file()
-        )
-        self.assertIn("img/bootstrap-controls", versioning.SHELL_STATIC_DIRS)
-        self.assertIn("img/home", versioning.SHELL_STATIC_DIRS)
-        controls = (
-            versioning.ROOT / "static/img/bootstrap-controls"
-        )
-        self.assertEqual(len(list(controls.glob("*.svg"))), 20)
-
-        with tempfile.TemporaryDirectory() as temp_name:
-            assembly = Path(temp_name)
-            versioning.overlay_shell(
-                assembly,
-                historical=True,
-                origin=ORIGIN,
-            )
-            copied = assembly / "static/img/bootstrap-controls"
-            self.assertEqual(
-                sorted(path.name for path in copied.glob("*.svg")),
-                sorted(path.name for path in controls.glob("*.svg")),
-            )
-            self.assertEqual(
-                sorted(
-                    path.name
-                    for path in (assembly / "static/img/home").glob("*.jpg")
-                ),
-                ["hugegraph-hero-1920.jpg", "hugegraph-hero-960.jpg"],
-            )
 
     def test_llms_full_contract_requires_latest_locales_and_forbids_history(
         self,
@@ -405,6 +152,7 @@ class VersionUrlTest(unittest.TestCase):
         invalid_sources = (
             "https://hugegraph.apache.org/cn/docs/config/index.md",
             "https://example.com/docs/config/index.md",
+            "https://hugegraph.apache.org/1.7/docs/config/index.md",
             "https://hugegraph.apache.org/versions/1.7/docs/config/index.md",
             "javascript:alert(1)",
             "https://hugegraph.apache.org/docs/config/index.md?",
@@ -596,7 +344,8 @@ class VersionUrlTest(unittest.TestCase):
                     "id": "2.0",
                     "name": "2.0",
                     "ref": "release-2-docs",
-                    "publishPath": "versions/stable-two",
+                    "publishPath": "2.0",
+                    "legacyPublishPath": "versions/2.0",
                     "archived": True,
                     "githubBranch": "release-2-docs",
                 },
@@ -604,7 +353,8 @@ class VersionUrlTest(unittest.TestCase):
                     "id": "1.9",
                     "name": "1.9",
                     "ref": "release-19-docs",
-                    "publishPath": "versions/stable-nineteen",
+                    "publishPath": "1.9",
+                    "legacyPublishPath": "versions/1.9",
                     "archived": True,
                     "githubBranch": "release-19-docs",
                 },
@@ -634,6 +384,7 @@ class VersionUrlTest(unittest.TestCase):
                     "resolve_remote",
                     side_effect=lambda _repository, ref: remote_shas[ref],
                 ),
+                mock.patch("builtins.print"),
             ):
                 versioning.prepare(args)
             resolved = json.loads(resolved_path.read_text(encoding="utf-8"))
@@ -645,46 +396,75 @@ class VersionUrlTest(unittest.TestCase):
                 [entry["ref"] for entry in resolved["versions"]],
                 ["main-docs", "release-2-docs", "release-19-docs"],
             )
-
-            config = versioning.derived_version_config(
-                manifest, manifest["versions"][0], ORIGIN
-            )
             self.assertEqual(
-                [entry["version"] for entry in config["params"]["versions"]],
+                [entry["sha"] for entry in resolved["versions"]],
+                ["a" * 40, "b" * 40, "c" * 40],
+            )
+
+            # A latest-only selection never contacts the historical repository.
+            args.select = "latest"
+            with (
+                mock.patch.object(versioning, "run", return_value="a" * 40),
+                mock.patch.object(
+                    versioning,
+                    "resolve_remote",
+                    side_effect=AssertionError("remote contacted"),
+                ),
+                mock.patch.object(
+                    versioning,
+                    "local_branch_sha",
+                    side_effect=AssertionError("remote contacted"),
+                ),
+                mock.patch("builtins.print"),
+            ):
+                versioning.prepare(args)
+            resolved = json.loads(resolved_path.read_text(encoding="utf-8"))
+            self.assertEqual([entry["id"] for entry in resolved["include"]], ["latest"])
+            self.assertEqual(
+                [entry["sha"] for entry in resolved["versions"]],
+                ["a" * 40, None, None],
+            )
+
+            config_path = temp / "version-config.json"
+            with mock.patch("builtins.print"):
+                versioning.render_config(
+                    argparse.Namespace(
+                        manifest=manifest_path,
+                        select="latest",
+                        stages=None,
+                        site_origin=ORIGIN,
+                        historical_origin=None,
+                        output=config_path,
+                    )
+                )
+            rendered_config = json.loads(config_path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                [entry["version"] for entry in rendered_config["params"]["versions"]],
                 ["latest", "2.0", "1.9"],
             )
             self.assertEqual(
-                [entry["url"] for entry in config["params"]["versions"]],
-                [
-                    f"{ORIGIN}docs/",
-                    f"{ORIGIN}versions/stable-two/docs/",
-                    f"{ORIGIN}versions/stable-nineteen/docs/",
-                ],
+                [entry["url"] for entry in rendered_config["params"]["versions"]],
+                [f"{ORIGIN}docs/", f"{ORIGIN}2.0/docs/", f"{ORIGIN}1.9/docs/"],
             )
-            config_path = temp / "version-config.json"
-            versioning.render_config(
-                argparse.Namespace(
-                    manifest=manifest_path,
-                    version=None,
-                    site_origin=ORIGIN,
-                    historical_origin=None,
-                    output=config_path,
+            self.assertEqual(rendered_config["cascade"], [])
+            with self.assertRaisesRegex(SystemExit, "--stages is required"):
+                versioning.render_config(
+                    argparse.Namespace(
+                        manifest=manifest_path,
+                        select="latest,2.0",
+                        stages=None,
+                        site_origin=ORIGIN,
+                        historical_origin=None,
+                        output=config_path,
+                    )
                 )
-            )
-            rendered_config = json.loads(config_path.read_text(encoding="utf-8"))
-            self.assertEqual(rendered_config["params"]["version"], "latest")
-            self.assertEqual(
-                rendered_config["params"]["github_branch"], "main-docs"
-            )
 
             roots = {}
             for entry in manifest["versions"]:
                 root = temp / entry["id"]
                 roots[entry["id"]] = root
                 for relative in ("docs/guide", "cn/docs/guide"):
-                    page = root / relative / "index.html"
-                    page.parent.mkdir(parents=True, exist_ok=True)
-                    page.write_text("<html></html>", encoding="utf-8")
+                    _write_page(root, f"{relative}/index.html")
             routes = versioning.generate_version_routes(roots, manifest)
             self.assertEqual(routes["versions"], ["latest", "2.0", "1.9"])
             self.assertEqual(
@@ -694,64 +474,56 @@ class VersionUrlTest(unittest.TestCase):
             versioning.validate_version_routes(routes, manifest)
 
     def test_write_error_documents_keeps_localized_404_status_targets(self) -> None:
+        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
         with tempfile.TemporaryDirectory() as temp_name:
             output = Path(temp_name)
             for relative in (
                 "404.html",
                 "cn/404.html",
-                "versions/1.7/404.html",
-                "versions/1.7/cn/404.html",
+                "1.7/404.html",
+                "1.7/cn/404.html",
             ):
-                page = output / relative
-                page.parent.mkdir(parents=True, exist_ok=True)
-                page.write_text("not found", encoding="utf-8")
-            seen: set[str] = set()
-            self.assertEqual(versioning.write_error_documents(output, seen), 4)
+                _write_page(output, relative, "not found")
+            self.assertEqual(versioning.write_error_documents(output, manifest), 4)
+            root_rules = (output / ".htaccess").read_text(encoding="utf-8")
             self.assertEqual(
-                "\n".join(line for line in (output / ".htaccess").read_text(encoding="utf-8").splitlines() if not line.startswith("#")) + "\n",
-                'RedirectMatch 404 "(?i)(?:^|/)\\.git(?:/|$)"\n'
-                "ErrorDocument 404 /404.html\n"
-                'SetEnv CSP_PROJECT_DOMAINS "https://widget.kapa.ai https://proxy.kapa.ai https://kapa-widget-proxy-la7dkmplpq-uc.a.run.app https://hcaptcha.com https://*.hcaptcha.com"\n',
+                root_rules, (versioning.ROOT / ".htaccess").read_text(encoding="utf-8")
+            )
+            self.assertEqual(
+                "\n".join(
+                    line for line in root_rules.splitlines() if not line.startswith("#")
+                )
+                + "\n",
+                versioning.htaccess_contract(manifest),
             )
             self.assertEqual(
                 (output / "cn/.htaccess").read_text(encoding="utf-8"),
                 "ErrorDocument 404 /cn/404.html\n",
             )
             self.assertEqual(
-                (output / "versions/1.7/cn/.htaccess").read_text(encoding="utf-8"),
-                "ErrorDocument 404 /versions/1.7/cn/404.html\n",
+                (output / "1.7/cn/.htaccess").read_text(encoding="utf-8"),
+                "ErrorDocument 404 /1.7/cn/404.html\n",
             )
+            with self.assertRaisesRegex(SystemExit, "collision"):
+                versioning.write_error_documents(output, manifest)
 
     def test_write_error_documents_requires_root_404_for_git_deny(self) -> None:
+        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
         with tempfile.TemporaryDirectory() as temp_name:
             output = Path(temp_name)
-            page = output / "versions/1.7/404.html"
-            page.parent.mkdir(parents=True)
-            page.write_text("not found", encoding="utf-8")
+            _write_page(output, "1.7/404.html", "not found")
             with self.assertRaisesRegex(SystemExit, "root 404.html"):
-                versioning.write_error_documents(output, set())
+                versioning.write_error_documents(output, manifest)
             self.assertFalse((output / ".htaccess").exists())
 
-    def test_error_documents_must_not_claim_canonical_urls(self) -> None:
-        for relative in (
-            "404.html",
-            "cn/404.html",
-        ):
-            with self.subTest(relative=relative):
-                self.assertTrue(
-                    versioning.require_error_document_without_canonical(relative, [])
-                )
-                with self.assertRaises(SystemExit):
-                    versioning.require_error_document_without_canonical(
-                        relative,
-                        ['<link rel="canonical" href="https://example.com/404.html">'],
-                    )
-        self.assertFalse(
-            versioning.require_error_document_without_canonical(
-                "docs/404.html",
-                ['<link rel="canonical" href="https://example.com/docs/404.html">'],
-            )
-        )
+    def test_htaccess_contract_rejects_a_drifted_repository_rule(self) -> None:
+        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
+        manifest["versions"] = manifest["versions"][:2]
+        with tempfile.TemporaryDirectory() as temp_name:
+            output = Path(temp_name)
+            _write_page(output, "404.html", "not found")
+            with self.assertRaisesRegex(SystemExit, "unexpected root .htaccess"):
+                versioning.write_error_documents(output, manifest)
 
     def test_ensure_frontmatter_preserves_body_and_is_idempotent(self) -> None:
         with tempfile.TemporaryDirectory() as temp_name:
@@ -877,9 +649,10 @@ class VersionUrlTest(unittest.TestCase):
                         f"---\ntitle: fixture\n{manual_link}---\n", encoding="utf-8"
                     )
 
-            stats = versioning.materialize_docs_navigation(assembly, "versions/1.7")
+            stats = versioning.materialize_docs_navigation(assembly, "1.7")
             self.assertEqual(stats["groups"], 5)
-            self.assertEqual(stats["scopedLinks"], 10)
+            # Native versions resolve manual_link inside their own site.
+            self.assertEqual(stats["scopedLinks"], 0)
             self.assertGreater(stats["removed"], 0)
             nav = json.loads(
                 (assembly / "data/docs_nav.json").read_text(encoding="utf-8")
@@ -931,27 +704,11 @@ class VersionUrlTest(unittest.TestCase):
                 [f"/docs/_nav/{group}" for group in versioning.DOCS_NAV_GROUP_IDS],
             )
             self.assertIn(
-                "manual_link: /versions/1.7/cn/docs/quickstart/",
+                "manual_link: /cn/docs/quickstart/",
                 (assembly / "content/cn/docs/_nav/start.md").read_text(
                     encoding="utf-8"
                 ),
             )
-
-    def test_docs_navigation_json_requires_exact_localized_groups(self) -> None:
-        groups = [
-            {
-                "title": title,
-                "kind": "external",
-                "url": f"https://example.org/docs/{index}/",
-                "children": [{"title": "child"}],
-            }
-            for index, title in enumerate(versioning.DOCS_NAV_GROUP_TITLES["en"])
-        ]
-        nav = {"root": {"children": [{"id": "/docs/", "children": groups}]}}
-        versioning.require_docs_navigation_json(nav, "navigation.json", "en")
-        groups[0]["title"] = "Changed"
-        with self.assertRaises(SystemExit):
-            versioning.require_docs_navigation_json(nav, "navigation.json", "en")
 
     def test_legacy_wechat_images_ignore_historical_alt_text(self) -> None:
         source = (
@@ -1063,51 +820,6 @@ class VersionUrlTest(unittest.TestCase):
                     )
                     self.assertNotIn(old, rendered)
                     self.assertEqual(rendered.count(new), expected_count)
-
-    def test_historical_pages_are_noindex_and_aliases_are_locale_aware(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            output = Path(temp_name)
-            for index, language_prefix in enumerate(("", "cn/")):
-                target = (
-                    output
-                    / language_prefix
-                    / "docs/quickstart/hugegraph/hugegraph-server/index.html"
-                )
-                target.parent.mkdir(parents=True)
-                target.write_text(
-                    '<meta name="robots" content="index, follow">'
-                    if index == 0
-                    else '<meta name="robots" content="noindex, nofollow">',
-                    encoding="utf-8",
-                )
-            error_page = output / "404.html"
-            error_page.write_text(
-                '<meta name="robots" content="noindex,nofollow">', encoding="utf-8"
-            )
-            self.assertEqual(versioning.mark_historical_pages_noindex(output), 2)
-            self.assertIn(
-                "noindex,nofollow", error_page.read_text(encoding="utf-8")
-            )
-            self.assertEqual(
-                versioning.write_historical_route_aliases(
-                    output, ORIGIN, "versions/1.0"
-                ),
-                2,
-            )
-            for language_prefix in ("", "cn/"):
-                alias = (
-                    output
-                    / language_prefix
-                    / "docs/quickstart/hugegraph-server/index.html"
-                )
-                body = alias.read_text(encoding="utf-8")
-                self.assertIn('content="noindex,follow"', body)
-                self.assertIn(
-                    f"{ORIGIN}versions/1.0/{language_prefix}"
-                    "docs/quickstart/hugegraph/hugegraph-server/",
-                    body,
-                )
-            self.assertFalse((output / "cn/cn").exists())
 
     def test_exact_legacy_content_fixes_fail_closed_on_count_drift(self) -> None:
         language, relative, old, _, _ = versioning.LEGACY_EXACT_CONTENT_FIXES["1.5"][0]
@@ -1440,629 +1152,103 @@ class VersionUrlTest(unittest.TestCase):
                     if version == "latest":
                         self.assertEqual(rendered, source)
 
-    def test_scopes_root_relative_urls(self) -> None:
-        self.assertEqual(rewrite("/docs/"), "/versions/1.7/docs/")
-        self.assertEqual(
-            rewrite("/cn/docs/config/?mode=all#backend"),
-            "/versions/1.7/cn/docs/config/?mode=all#backend",
-        )
-
-    def test_preserves_exact_absolute_version_destinations(self) -> None:
-        self.assertEqual(rewrite("https://hugegraph.apache.org/docs"), f"{ORIGIN}docs")
-        self.assertEqual(
-            rewrite("https://hugegraph.apache.org/versions/1.5/docs/"),
-            "https://hugegraph.apache.org/versions/1.5/docs/",
-        )
-
-    def test_rewrites_production_origin_for_staging(self) -> None:
-        for production_url in (
-            "https://hugegraph.apache.org/docs/config/",
-            "https://HUGEGRAPH.APACHE.ORG/docs/config/",
-            "https://hugegraph.apache.org.:443/docs/config/",
-        ):
-            with self.subTest(production_url=production_url):
-                self.assertEqual(
-                    versioning.rewrite_internal_url(
-                        production_url,
-                        origin=STAGING_ORIGIN,
-                        publish_path=PUBLISH_PATH,
-                        allowed_paths=ALLOWED_PATHS,
-                    ),
-                    "https://hugegraph-oink.staged.apache.org/versions/1.7/docs/config/",
-                )
-        self.assertEqual(
-            versioning.rewrite_internal_url(
-                "https://hugegraph.apache.org/blog/",
-                origin=STAGING_ORIGIN,
-                publish_path="",
-                allowed_paths=ALLOWED_PATHS,
-            ),
-            "https://hugegraph-oink.staged.apache.org/blog/",
-        )
-        for unsafe in (
-            "https://hugegraph.apache.org:444/docs/config/",
-            "https://evil@hugegraph-oink.staged.apache.org/docs/",
-            "https://@hugegraph-oink.staged.apache.org/docs/",
-            "https://hugegraph-oink.staged.apache.org\\docs/",
-            "https://hugegraph-oink.staged.apache.org。/docs/",
-            "https://hugegraph.apache.org%2e/docs/",
-            "https://ｈｕｇｅｇｒａｐｈ.apache.org/docs/",
-            r"https:\hugegraph-oink.staged.apache.org\docs/",
-            r"https:/\hugegraph-oink.staged.apache.org\docs/",
-        ):
-            with (
-                self.subTest(unsafe=unsafe),
-                self.assertRaises(SystemExit),
-            ):
-                versioning.rewrite_internal_url(
-                    unsafe,
-                    origin=STAGING_ORIGIN,
-                    publish_path=PUBLISH_PATH,
-                    allowed_paths=ALLOWED_PATHS,
-                )
-
-    def test_latest_staging_scope_preserves_production_history_selector(self) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        latest = manifest["versions"][0]
-        with tempfile.TemporaryDirectory() as temp_name:
-            output = Path(temp_name)
-            history_url = f"{ORIGIN}versions/1.7/docs/"
-            page = output / "index.html"
-            page.write_text(
-                f'<a href="{ORIGIN}docs/">latest</a>'
-                f'<a href="{history_url}">1.7</a>',
-                encoding="utf-8",
-            )
-            llms = output / "llms-full.txt"
-            llms.write_text(
-                f"# Corpus\n\n- [Latest]({ORIGIN}docs/)\n"
-                f"- [1.7]({history_url})\n",
-                encoding="utf-8",
-            )
-
-            versioning.scope_version_artifact(
-                output,
-                manifest,
-                latest,
-                STAGING_ORIGIN,
-                historical_origin=ORIGIN,
-            )
-
-            rendered = page.read_text(encoding="utf-8")
-            self.assertIn(f'href="{STAGING_ORIGIN}docs/"', rendered)
-            self.assertIn(f'href="{history_url}"', rendered)
-            rendered_llms = llms.read_text(encoding="utf-8")
-            self.assertIn(f"]({STAGING_ORIGIN}docs/)", rendered_llms)
-            self.assertIn(f"]({history_url})", rendered_llms)
-
-    def test_full_staging_missing_latest_shared_route_uses_staging_origin(
-        self,
-    ) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        oldest = next(entry for entry in manifest["versions"] if entry["id"] == "1.0")
-        with tempfile.TemporaryDirectory() as temp_name:
-            output = Path(temp_name)
-            page = output / "docs/index.html"
-            page.parent.mkdir(parents=True)
-            page.write_text(
-                '<a href="/docs/guides/security/?from=archive#report">Security</a>',
-                encoding="utf-8",
-            )
-
-            versioning.scope_version_artifact(
-                output,
-                manifest,
-                oldest,
-                STAGING_ORIGIN,
-                historical_origin=STAGING_ORIGIN,
-            )
-
-            self.assertIn(
-                (
-                    f'href="{STAGING_ORIGIN}'
-                    'docs/guides/security/?from=archive#report"'
-                ),
-                page.read_text(encoding="utf-8"),
-            )
-
-    def test_rejects_non_selector_cross_version_url(self) -> None:
-        with self.assertRaises(SystemExit):
-            rewrite("/versions/1.5/docs/config/")
-
     def test_maps_known_historical_routes(self) -> None:
-        self.assertEqual(
-            rewrite("https://hugegraph.apache.org/versions/1.7/docs/introduction/"),
-            "https://hugegraph.apache.org/versions/1.7/docs/introduction/",
-        )
-        self.assertEqual(
-            versioning.rewrite_internal_url(
-                "https://hugegraph.apache.org/versions/1.5/docs/introduction/",
-                origin=ORIGIN,
-                publish_path="versions/1.5",
-                allowed_paths=ALLOWED_PATHS,
-                version_id="1.5",
-            ),
-            "https://hugegraph.apache.org/versions/1.5/docs/introduction/readme/",
-        )
-        self.assertEqual(
-            rewrite("/docs/quickstart/hugegraph-loader#usage"),
-            "/versions/1.7/docs/quickstart/toolchain/hugegraph-loader/#usage",
-        )
-
-    def test_markdown_rewrite_skips_fenced_code(self) -> None:
-        source = (
-            "[Docs](/docs/)\n"
-            "```html\n"
-            '<a href="/docs/">example</a>\n'
-            "```\n"
-            '<a href="/blog/">Blog</a>\n'
-        )
-        rendered, count = versioning.rewrite_text_urls(source, rewrite, markdown=True)
-        self.assertEqual(count, 2)
-        self.assertIn("[Docs](/versions/1.7/docs/)", rendered)
-        self.assertIn('<a href="/docs/">example</a>', rendered)
-        self.assertIn('<a href="https://hugegraph.apache.org/blog/">Blog</a>', rendered)
-
-    def test_rewrites_each_srcset_and_imagesrcset_candidate(self) -> None:
-        source = (
-            '<img srcset="/images/one.png 1x, /images/two.png 2x">'
-            '<link rel="preload" as="image" '
-            'imagesrcset="/images/three.png 400w, /images/four.png 800w">'
-            '<source srcset=/images/five.png>'
-            '<svg><use xlink:href="/images/sprite.svg#icon"></use></svg>'
-            '<button data-td-action-url="/docs/action/">action</button>'
-            '<div data-td-body-src="/offline-search-body.en.hash.json"></div>'
-        )
-        rendered, count = versioning.rewrite_text_urls(
-            source,
-            rewrite,
-            markdown=False,
-        )
-        self.assertEqual(count, 8)
-        for name in ("one", "two", "three", "four", "five"):
-            self.assertIn(
-                f"/versions/1.7/images/{name}.png",
-                rendered,
-            )
-        self.assertIn(" 1x,", rendered)
-        self.assertIn(" 800w", rendered)
-        self.assertIn(
-            'xlink:href="/versions/1.7/images/sprite.svg#icon"',
-            rendered,
-        )
-        self.assertIn(
-            'data-td-action-url="/versions/1.7/docs/action/"',
-            rendered,
-        )
-        self.assertIn(
-            'data-td-body-src="/versions/1.7/offline-search-body.en.hash.json"',
-            rendered,
-        )
-
-    def test_markdown_rewrites_multiline_srcset_outside_fences(self) -> None:
-        source = (
-            "<img\n"
-            '  srcset="/images/one.png 1x,\n'
-            '          /images/two.png 2x">\n'
-            "```html\n"
-            "<img\n"
-            '  srcset="/images/example.png 1x,\n'
-            '          /images/example-2x.png 2x">\n'
-            "```\n"
-        )
-        rendered, count = versioning.rewrite_text_urls(
-            source,
-            rewrite,
-            markdown=True,
-        )
-        self.assertEqual(count, 2)
-        self.assertIn("/versions/1.7/images/one.png 1x", rendered)
-        self.assertIn("/versions/1.7/images/two.png 2x", rendered)
-        self.assertIn('srcset="/images/example.png 1x,', rendered)
-        self.assertIn("/images/example-2x.png 2x", rendered)
-
-    def test_language_fallback_scopes_to_each_artifact_base(self) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        relative = "cn/docs/changelog/hugegraph-0.12.0-release-notes/index.html"
-        for publish_path, expected_url in (
-            ("", "/"),
-            ("versions/1.7", f"{STAGING_ORIGIN}versions/1.7/"),
-            ("versions/1.5", f"{STAGING_ORIGIN}versions/1.5/"),
-        ):
-            with self.subTest(publish_path=publish_path):
-                with tempfile.TemporaryDirectory() as temp_name:
-                    output = Path(temp_name)
-                    page = output / relative
-                    page.parent.mkdir(parents=True)
-                    action_data = {
-                        "actions": [
-                            {
-                                "id": "switch_language",
-                                "available": True,
-                                "options": [
-                                    {
-                                        "id": "en-US",
-                                        "active": False,
-                                        "url": "/",
-                                    },
-                                    {
-                                        "id": "zh-CN",
-                                        "active": True,
-                                        "url": "/cn/docs/changelog/",
-                                    },
-                                ],
-                            }
-                        ]
-                    }
-                    page.write_text(
-                        '<script type="application/json" id="td-action-manifest">'
-                        + json.dumps(action_data)
-                        + "</script>",
-                        encoding="utf-8",
-                    )
-
-                    versioning.scope_version_artifact(
-                        output,
-                        manifest,
-                        next(
-                            entry
-                            for entry in manifest["versions"]
-                            if entry["publishPath"] == publish_path
-                        ),
-                        STAGING_ORIGIN,
-                    )
-
-                    rendered = page.read_text(encoding="utf-8")
-                    scoped = json.loads(
-                        versioning.ACTION_MANIFEST_RE.search(rendered).group("body")
-                    )
-                    switch = scoped["actions"][0]
-                    self.assertEqual(switch["options"][0]["url"], expected_url)
-
-    def test_scopes_duo_view_config_urls_for_archived_artifact(self) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        archived = next(
-            entry for entry in manifest["versions"] if entry["id"] == "1.7"
-        )
         with tempfile.TemporaryDirectory() as temp_name:
-            output = Path(temp_name)
-            page = output / "docs/index.html"
-            page.parent.mkdir(parents=True)
-            counterpart = output / "cn/docs/index.html"
-            counterpart.parent.mkdir(parents=True)
-            counterpart.write_text("<p>中文</p>", encoding="utf-8")
-            config = {
-                "current": {"label": "English", "url": "/docs/"},
-                "src": "/js/chunks/document-compare.js",
-                "targets": [
-                    {
-                        "code": "zh-CN",
-                        "label": "简体中文",
-                        "url": "/cn/docs/",
-                    }
-                ],
-                "labels": {"title": "Duo View"},
-            }
-            page.write_text(
-                '<script type="application/json" id="td-compare-config">'
-                + json.dumps(config, ensure_ascii=False)
-                + "</script>",
-                encoding="utf-8",
+            assembly = Path(temp_name)
+            for language in ("en", "cn"):
+                _write_page(assembly, f"content/{language}/docs/_index.md", "---\ntitle: Docs\n---\n")
+            page = _write_page(
+                assembly,
+                "content/en/docs/guide.md",
+                "---\ntitle: Guide\n---\n"
+                "[Loader](/docs/quickstart/hugegraph-loader#usage)\n"
+                "[Intro](/docs/introduction)\n",
             )
-
-            stats = versioning.scope_version_artifact(
-                output,
-                manifest,
-                archived,
-                ORIGIN,
-            )
-
-            rendered = page.read_text(encoding="utf-8")
-            scoped = json.loads(
-                versioning.COMPARE_CONFIG_RE.search(rendered).group("body")
-            )
-            self.assertEqual(scoped["current"]["url"], "/versions/1.7/docs/")
+            self.assertEqual(versioning.normalize_historical_links(assembly, "1.5"), 2)
             self.assertEqual(
-                scoped["targets"][0]["url"],
-                "/versions/1.7/cn/docs/",
+                page.read_text(encoding="utf-8"),
+                "---\ntitle: Guide\n---\n"
+                "[Loader](/docs/quickstart/toolchain/hugegraph-loader/#usage)\n"
+                "[Intro](/docs/introduction/readme/)\n",
             )
+            page.write_text("[Intro](/docs/introduction)\n", encoding="utf-8")
+            # The introduction route moved only in 1.5.
+            self.assertEqual(versioning.normalize_historical_links(assembly, "1.7"), 0)
             self.assertEqual(
-                scoped["src"],
-                "/versions/1.7/js/chunks/document-compare.js",
+                page.read_text(encoding="utf-8"), "[Intro](/docs/introduction)\n"
             )
-            self.assertEqual(scoped["labels"], {"title": "Duo View"})
-            self.assertEqual(stats["compareConfigs"], 1)
 
-    def test_split_search_and_markmap_resources_stay_in_archive(self) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        archived = next(entry for entry in manifest["versions"] if entry["id"] == "1.7")
+    def test_historical_links_resolve_inside_their_release(self) -> None:
         with tempfile.TemporaryDirectory() as temp_name:
-            output = Path(temp_name)
-            page = output / "docs/index.html"
-            page.parent.mkdir()
-            engine = "/third_party/markmap/markmap.abc123.js"
-            (output / engine.lstrip("/")).parent.mkdir(parents=True)
-            (output / engine.lstrip("/")).write_text("export const engine = true;")
-            original_names = {}
-            body_bytes = 0
-            for kind, entry in (
-                ("index", {"ref": "/docs/", "title": "Docs"}),
-                ("body", {"ref": "/docs/", "body": "只在正文中出现的 searchable value"}),
+            assembly = Path(temp_name)
+            front = "---\ntitle: fixture\n---\n"
+            for relative in (
+                "content/en/docs/_index.md",
+                "content/en/docs/config.md",
+                "content/en/docs/changelog/_index.md",
+                "content/cn/docs/_index.md",
+                "content/cn/docs/config.md",
+                "content/cn/docs/changelog/_index.md",
+                "content/cn/docs/changelog/hugegraph-0.11.2-release-notes.md",
             ):
-                content = json.dumps([entry], ensure_ascii=False).encode("utf-8")
-                name = f"offline-search-{kind}.en.{hashlib.md5(content).hexdigest()}.json"
-                (output / name).write_bytes(content)
-                original_names[kind] = name
-                if kind == "body":
-                    body_bytes = len(content)
-            page.write_text(
-                f'<div data-td-index-src="/{original_names["index"]}" '
-                f'data-td-body-src="/{original_names["body"]}" data-td-body-bytes="{body_bytes}"></div>'
-                f'<script type="application/json" data-td-markmap-config>{{"src":"{engine}"}}</script>',
-                encoding="utf-8",
+                _write_page(assembly, relative, front)
+            _write_page(
+                assembly,
+                "content/en/docs/moved.md",
+                "---\ntitle: moved\naliases:\n  - /docs/old-config/\n---\n",
             )
-
-            stats = versioning.scope_version_artifact(output, manifest, archived, STAGING_ORIGIN)
-            self.assertEqual(stats["searchFingerprints"], 2)
-            resources = {}
-            rendered = page.read_text(encoding="utf-8")
-            for kind in ("index", "body"):
-                resource, = output.glob(f"offline-search-{kind}.*.json")
-                content = resource.read_bytes()
-                self.assertEqual(resource.name.split(".")[2], hashlib.md5(content).hexdigest())
-                self.assertIn(f'data-td-{kind}-src="/versions/1.7/{resource.name}"', rendered)
-                self.assertNotIn(original_names[kind], rendered)
-                resources[kind] = json.loads(content)
-                if kind == "body":
-                    self.assertIn(f'data-td-body-bytes="{len(content)}"', rendered)
-            # The native engine joins the independently fetched files by ref.
-            self.assertEqual(resources["index"][0]["ref"], "/versions/1.7/docs/")
-            self.assertEqual(resources["body"][0]["ref"], resources["index"][0]["ref"])
-            self.assertEqual(resources["body"][0]["body"], "只在正文中出现的 searchable value")
-            markmap = json.loads(versioning.MARKMAP_CONFIG_RE.search(rendered).group("body"))
-            self.assertEqual(markmap["src"], "/versions/1.7" + engine)
-
-            before = {path.relative_to(output): path.read_bytes() for path in output.rglob("*") if path.is_file()}
-            stats = versioning.scope_version_artifact(output, manifest, archived, STAGING_ORIGIN)
-            self.assertEqual(stats["searchFingerprints"], 0)
-            self.assertEqual(before, {path.relative_to(output): path.read_bytes() for path in output.rglob("*") if path.is_file()})
-
-    def test_split_search_body_rejects_stale_fingerprint(self) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        with tempfile.TemporaryDirectory() as temp_name:
-            output = Path(temp_name)
-            (output / ("offline-search-body.en." + "0" * 32 + ".json")).write_text(
-                json.dumps([{"ref": "/docs/", "body": "text"}]), encoding="utf-8"
+            page = _write_page(
+                assembly,
+                "content/en/docs/download.md",
+                front
+                + "[a](https://hugegraph.apache.org/docs/config/#backend)\n"
+                + "[b](/docs/changelog/hugegraph-0.11.2-release-notes)\n"
+                + "[c](/docs/changelog/hugegraph-0.9.0-release-notes)\n"
+                + "[d](/docs/missing/)\n"
+                + "[e](/docs/old-config/)\n"
+                + '<a href="https://hugegraph.apache.org/cn/docs/config/">cn</a>\n'
+                + "[f](https://hugegraph.apache.org/blog/)\n",
             )
-            with self.assertRaisesRegex(SystemExit, "stale search resource fingerprint"):
-                versioning.scope_version_artifact(output, manifest, manifest["versions"][1], ORIGIN)
-
-    def test_duo_view_page_marker_uses_the_mounted_path(self) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        examples = {
-            "docs/deep/page/index.html": '<meta name=oink-compare-page content="{mount}/docs/deep/page/">',
-            "cn/docs/图/index.html": "<meta content='{mount}/cn/docs/%E5%9B%BE/' name='oink-compare-page'>",
-        }
-        other_meta = '<meta name="description" content="/docs/deep/page/">'
-        for version in ("latest", "1.7"):
-            entry = next(item for item in manifest["versions"] if item["id"] == version)
-            prefix = "/" + entry["publishPath"] if entry["publishPath"] else ""
-            with self.subTest(version=version), tempfile.TemporaryDirectory() as temp_name:
-                output = Path(temp_name)
-                for relative, marker in examples.items():
-                    page = output / relative
-                    page.parent.mkdir(parents=True)
-                    page.write_text(marker.format(mount="") + other_meta, encoding="utf-8")
-                for _ in range(2):
-                    versioning.scope_version_artifact(output, manifest, entry, ORIGIN)
-                    for relative, marker in examples.items():
-                        self.assertEqual(
-                            (output / relative).read_text(), marker.format(mount=prefix) + other_meta
-                        )
-
-    def test_latest_language_fallback_preserves_root_relative_url(self) -> None:
-        relative = "cn/docs/changelog/hugegraph-0.12.0-release-notes/index.html"
-        current_url = f"{ORIGIN}cn/docs/changelog/hugegraph-0.12.0-release-notes/"
-        action_data = {
-            "actions": [
-                {
-                    "id": "switch_language",
-                    "available": True,
-                    "options": [
-                        {
-                            "id": "en-US",
-                            "title": "English",
-                            "active": False,
-                            "available": True,
-                            "url": "/",
-                        },
-                        {
-                            "id": "zh-CN",
-                            "title": "简体中文",
-                            "active": True,
-                            "available": True,
-                            "url": "/cn/docs/changelog/hugegraph-0.12.0-release-notes/",
-                        },
-                    ],
-                }
-            ]
-        }
-        self.assertEqual(
-            versioning.scope_language_fallback_urls(action_data, relative, ORIGIN),
-            0,
-        )
-        self.assertEqual(action_data["actions"][0]["options"][0]["url"], "/")
-        versioning.validate_language_switch_contract(
-            action_data,
-            relative,
-            {"en-US": ORIGIN, "zh-CN": current_url},
-            current_url,
-            "zh-CN",
-        )
-
-    def test_language_switch_validator_fails_closed(self) -> None:
-        relative = "cn/docs/changelog/hugegraph-0.12.0-release-notes/index.html"
-        expected_base = f"{STAGING_ORIGIN}versions/1.7/"
-        current_url = (
-            f"{expected_base}cn/docs/changelog/hugegraph-0.12.0-release-notes/"
-        )
-        expected_urls = {
-            "en-US": expected_base,
-            "zh-CN": current_url,
-        }
-        valid = {
-            "actions": [
-                {
-                    "id": "switch_language",
-                    "available": True,
-                    "options": [
-                        {
-                            "id": "en-US",
-                            "title": "English",
-                            "active": False,
-                            "available": True,
-                            "url": expected_base,
-                        },
-                        {
-                            "id": "zh-CN",
-                            "title": "简体中文",
-                            "active": True,
-                            "available": True,
-                            "url": "/versions/1.7/cn/docs/changelog/"
-                            "hugegraph-0.12.0-release-notes/",
-                        },
-                    ],
-                }
-            ]
-        }
-        versioning.validate_language_switch_contract(
-            valid, relative, expected_urls, current_url, "zh-CN"
-        )
-
-        escaped = json.loads(json.dumps(valid))
-        escaped["actions"][0]["options"][0]["url"] = STAGING_ORIGIN
-        with self.assertRaises(SystemExit):
-            versioning.validate_language_switch_contract(
-                escaped, relative, expected_urls, current_url, "zh-CN"
+            self.assertEqual(versioning.normalize_historical_links(assembly, "1.3"), 4)
+            self.assertEqual(
+                page.read_text(encoding="utf-8"),
+                front
+                # Production URLs become root-relative so Hugo resolves them
+                # inside the same version.
+                + "[a](/docs/config/#backend)\n"
+                # A missing English page falls back to its Chinese counterpart.
+                + "[b](/cn/docs/changelog/hugegraph-0.11.2-release-notes/)\n"
+                # Unpublished 0.x release notes fall back to the changelog.
+                + "[c](/docs/changelog/)\n"
+                # Unresolvable root-relative links stay for Hugo to report.
+                + "[d](/docs/missing/)\n"
+                # Front-matter aliases count as published routes.
+                + "[e](/docs/old-config/)\n"
+                + '<a href="/cn/docs/config/">cn</a>\n'
+                # Only Docs destinations are rewritten.
+                + "[f](https://hugegraph.apache.org/blog/)\n",
             )
-
-        missing = {"actions": []}
-        with self.assertRaises(SystemExit):
-            versioning.validate_language_switch_contract(
-                missing, relative, expected_urls, current_url, "zh-CN"
-            )
-
-        active = json.loads(json.dumps(valid))
-        active["actions"][0]["options"][0]["active"] = True
-        with self.assertRaises(SystemExit):
-            versioning.validate_language_switch_contract(
-                active, relative, expected_urls, current_url, "zh-CN"
-            )
-
-        duplicate = json.loads(json.dumps(valid))
-        duplicate["actions"].append(duplicate["actions"][0])
-        with self.assertRaises(SystemExit):
-            versioning.validate_language_switch_contract(
-                duplicate, relative, expected_urls, current_url, "zh-CN"
-            )
-
-        reversed_options = json.loads(json.dumps(valid))
-        reversed_options["actions"][0]["options"].reverse()
-        with self.assertRaises(SystemExit):
-            versioning.validate_language_switch_contract(
-                reversed_options, relative, expected_urls, current_url, "zh-CN"
-            )
-
-        for invalid_url in ("", "next/", "//example.org/", "javascript:alert(1)"):
-            with self.subTest(invalid_url=invalid_url):
-                invalid = json.loads(json.dumps(valid))
-                invalid["actions"][0]["options"][0]["url"] = invalid_url
-                with self.assertRaises(SystemExit):
-                    versioning.validate_language_switch_contract(
-                        invalid, relative, expected_urls, current_url, "zh-CN"
-                    )
-
-        unavailable = json.loads(json.dumps(valid))
-        unavailable["actions"][0]["options"][0]["available"] = False
-        with self.assertRaises(SystemExit):
-            versioning.validate_language_switch_contract(
-                unavailable, relative, expected_urls, current_url, "zh-CN"
-            )
-
-        disabled_action = json.loads(json.dumps(valid))
-        disabled_action["actions"][0]["available"] = False
-        with self.assertRaises(SystemExit):
-            versioning.validate_language_switch_contract(
-                disabled_action, relative, expected_urls, current_url, "zh-CN"
-            )
+            # The repair is idempotent.
+            self.assertEqual(versioning.normalize_historical_links(assembly, "1.3"), 0)
 
     def test_rejects_artifact_from_unexpected_sha(self) -> None:
         expected = {
             "id": "1.7",
             "name": "1.7",
             "ref": "release-1.7.0",
-            "publishPath": "versions/1.7",
+            "publishPath": "1.7",
+            "legacyPublishPath": "versions/1.7",
             "archived": True,
             "githubBranch": "release-1.7.0",
             "sha": "a" * 40,
         }
-        actual = dict(expected)
-        actual["sha"] = "b" * 40
-        with self.assertRaises(SystemExit):
-            versioning.require_metadata_matches(expected, actual, Path(".version.json"))
-
-    def test_validate_command_rejects_artifact_sha_drift(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            artifact = Path(temp_name) / "artifact"
-            artifact.mkdir()
-            entry = json.loads(
-                (versioning.ROOT / "versions.json").read_text(encoding="utf-8")
-            )["versions"][0]
-            metadata = dict(entry)
-            metadata.update({"sha": "b" * 40, "baseURL": ORIGIN})
-            (artifact / ".version.json").write_text(
-                json.dumps(metadata), encoding="utf-8"
-            )
-            args = argparse.Namespace(
-                manifest=versioning.ROOT / "versions.json",
-                version="latest",
-                sha="a" * 40,
-                site_origin=ORIGIN,
-                artifact=artifact,
-            )
-            with self.assertRaises(SystemExit):
-                versioning.validate_artifact(args)
-
-    def test_validate_command_runs_complete_rendered_security_scan(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            artifact = Path(temp_name) / "artifact"
-            artifact.mkdir()
-            entry = json.loads(
-                (versioning.ROOT / "versions.json").read_text(encoding="utf-8")
-            )["versions"][0]
-            sha = "a" * 40
-            metadata = dict(entry)
-            metadata.update({"sha": sha, "baseURL": ORIGIN})
-            (artifact / ".version.json").write_text(
-                json.dumps(metadata), encoding="utf-8"
-            )
-            args = argparse.Namespace(
-                manifest=versioning.ROOT / "versions.json",
-                version="latest",
-                sha=sha,
-                site_origin=ORIGIN,
-                artifact=artifact,
-            )
-            with (
-                mock.patch.object(
-                    versioning,
-                    "validate_output_security",
-                    side_effect=SystemExit("unsafe rendered resource"),
-                ) as scan,
-                self.assertRaisesRegex(SystemExit, "unsafe rendered resource"),
-            ):
-                versioning.validate_artifact(args)
-            scan.assert_called_once_with(artifact.resolve(), ORIGIN)
+        versioning.require_metadata_matches(expected, dict(expected), Path(".stage.json"))
+        for field, value in (("sha", "b" * 40), ("legacyPublishPath", None)):
+            with self.subTest(field=field):
+                actual = dict(expected)
+                actual[field] = value
+                with self.assertRaises(SystemExit):
+                    versioning.require_metadata_matches(expected, actual, Path(".stage.json"))
 
     def test_rejects_active_and_ambiguous_url_schemes(self) -> None:
         for value in (
@@ -2143,230 +1329,27 @@ class VersionUrlTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "version order"):
                 versioning.load_resolved_manifest(path)
 
-    def test_aggregate_rejects_metadata_sha_before_copy(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            temp = Path(temp_name)
-            manifest = json.loads(
-                (versioning.ROOT / "versions.json").read_text(encoding="utf-8")
-            )
-            for entry in manifest["versions"]:
-                entry["sha"] = "a" * 40
-            resolved = temp / "resolved.json"
-            resolved.write_text(json.dumps(manifest), encoding="utf-8")
-            latest = temp / "artifacts/latest"
-            latest.mkdir(parents=True)
-            metadata = dict(manifest["versions"][0])
-            metadata["sha"] = "b" * 40
-            (latest / ".version.json").write_text(
-                json.dumps(metadata), encoding="utf-8"
-            )
-            args = argparse.Namespace(
-                resolved_manifest=resolved,
-                artifacts=temp / "artifacts",
-                artifact_prefix="",
-                site_origin=ORIGIN,
-                output=temp / "aggregate",
-                asf_profile=None,
-                asf_whoami=None,
-            )
-            with self.assertRaises(SystemExit):
-                versioning.aggregate(args)
-
-    def test_aggregate_parallel_validation_propagates_failure_before_output(self) -> None:
-        # Exercise real process transport, including SystemExit from fail().
-        for workers in (1, 2):
-            with self.subTest(workers=workers), tempfile.TemporaryDirectory() as directory:
-                temp = Path(directory)
-                manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-                for entry in manifest["versions"]:
-                    entry["sha"] = "a" * 40
-                resolved = temp / "resolved.json"
-                resolved.write_text(json.dumps(manifest), encoding="utf-8")
-                source = temp / "artifacts/latest"
-                source.mkdir(parents=True)
-                # Identity is correct; worker validation must reject the wrong baseURL.
-                (source / ".version.json").write_text(
-                    json.dumps(dict(manifest["versions"][0], baseURL="https://wrong.invalid/")),
-                    encoding="utf-8",
-                )
-                output = temp / "aggregate"
-                output.mkdir()
-                sentinel = output / "previous-output"
-                sentinel.write_text("preserve on validation failure", encoding="utf-8")
-                args = argparse.Namespace(
-                    resolved_manifest=resolved, artifacts=temp / "artifacts",
-                    artifact_prefix="", site_origin=ORIGIN, select="latest",
-                    output=output, asf_profile=None, asf_whoami=None, workers=workers,
-                )
-                with self.assertRaisesRegex(SystemExit, "version metadata does not match"):
-                    versioning.aggregate(args)
-                self.assertEqual(sentinel.read_text(), "preserve on validation failure")
-                self.assertEqual(list(output.iterdir()), [sentinel])
-
-    def test_aggregate_parallel_copy_matches_serial_output(self) -> None:
-        # Keep the worker boundary real while isolating orchestration from the
-        # full site fixtures. Both modes must emit identical complete output.
-        outputs = []
-        for workers in (1, 2):
-            with self.subTest(workers=workers), tempfile.TemporaryDirectory() as directory:
-                temp = Path(directory)
-                entries = [
-                    {"id": "latest", "publishPath": "", "sha": "a" * 40},
-                    {"id": "1.7", "publishPath": "versions/1.7", "sha": "b" * 40},
-                ]
-                for entry in entries:
-                    source = temp / "artifacts" / entry["id"]
-                    source.mkdir(parents=True)
-                    (source / ".version.json").write_text(json.dumps(entry), encoding="utf-8")
-                    (source / "index.html").write_text(entry["id"], encoding="utf-8")
-                    (source / "404.html").write_text("not found", encoding="utf-8")
-                    for language in ("en", "cn"):
-                        (source / language).mkdir()
-                        (source / language / "sitemap.xml").write_text("<urlset/>", encoding="utf-8")
-                args = argparse.Namespace(
-                    resolved_manifest=temp / "resolved.json", artifacts=temp / "artifacts",
-                    artifact_prefix="", site_origin=ORIGIN, output=temp / "aggregate",
-                    asf_profile=None, asf_whoami=None, workers=workers,
-                )
-                with (
-                    mock.patch.object(versioning, "load_resolved_manifest", return_value={"versions": entries}),
-                    mock.patch.object(versioning, "require_metadata_matches"),
-                    mock.patch.object(versioning, "validate_artifact", _validate_parallel_fixture),
-                    mock.patch.object(versioning, "load_version_routes", return_value={}),
-                    mock.patch.object(versioning, "validate_aggregate_version_routes") as routes,
-                    mock.patch.object(versioning, "validate_output_security") as security,
-                ):
-                    versioning.aggregate(args)
-                    routes.assert_called_once()
-                    security.assert_called_once_with(args.output.resolve(), ORIGIN, workers=workers)
-                outputs.append({
-                    path.relative_to(args.output).as_posix(): path.read_bytes()
-                    for path in args.output.rglob("*") if path.is_file()
-                })
-        self.assertEqual(outputs[0], outputs[1])
-        self.assertEqual(outputs[0]["versions/1.7/index.html"], b"1.7")
-
     def test_canonical_target_reuses_parsed_page(self) -> None:
-        entry = {"publishPath": "versions/1.7"}
-        for target, expected in (("cn/docs/guide/", "cn/docs/guide/"), ("about/", None)):
-            text = f'<link rel="canonical" href="{ORIGIN}versions/1.7/{target}">'
-            document = versioning.DocumentParser()
-            document.feed(text)
-            with mock.patch.object(versioning.DocumentParser, "feed", side_effect=AssertionError("reparsed")):
-                self.assertEqual(versioning._canonical_docs_target(document, entry), expected)
-            self.assertEqual(versioning.canonical_docs_target(text, entry), expected)
-
-    def test_public_version_switch_still_rejects_invalid_routes(self) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        routes = versioning.load_version_routes(manifest=manifest)
-        routes["schemaVersion"] = -1
-        with self.assertRaises(SystemExit):
-            versioning.version_switch_options(manifest, routes, "latest", "docs/", ORIGIN)
-
-    def test_aggregate_flattened_artifact_checks_identity_and_selection(self) -> None:
-        for changed_field, select in [(None, "latest"), ("id", "latest"),
-                                       ("sha", "latest"), (None, None)]:
-            with self.subTest(field=changed_field, select=select), tempfile.TemporaryDirectory() as directory:
-                temp = Path(directory)
-                manifest = json.loads((versioning.ROOT / "versions.json").read_text())
-                for entry in manifest["versions"]:
-                    entry["sha"] = "a" * 40
-                resolved = temp / "resolved.json"
-                resolved.write_text(json.dumps(manifest))
-                artifacts = temp / "artifacts"
-                artifacts.mkdir()
-                metadata = dict(manifest["versions"][0])
-                if changed_field:
-                    metadata[changed_field] = "wrong" if changed_field == "id" else "b" * 40
-                (artifacts / ".version.json").write_text(json.dumps(metadata))
-                args = argparse.Namespace(resolved_manifest=resolved, artifacts=artifacts,
-                                          artifact_prefix="staging-", artifact_suffix="-123",
-                                          select=select, site_origin=ORIGIN,
-                                          output=temp / "aggregate", asf_profile=None, asf_whoami=None)
-                with mock.patch.object(versioning, "validate_artifact", side_effect=RuntimeError("validated source")) as validate:
-                    if changed_field or select is None:
-                        with self.assertRaises(SystemExit):
-                            versioning.aggregate(args)
-                        validate.assert_not_called()
-                    else:
-                        with self.assertRaisesRegex(RuntimeError, "validated source"):
-                            versioning.aggregate(args)
-                        self.assertEqual(validate.call_args.args[0].artifact, artifacts)
-
-    def test_aggregate_security_scan_runs_after_metadata_is_written(self) -> None:
-        with tempfile.TemporaryDirectory() as temp_name:
-            temp = Path(temp_name)
-            output = temp / "aggregate"
-            source = temp / "artifacts"
-            source.mkdir(parents=True)
-            entry = {"id": "latest", "publishPath": "", "sha": "a" * 40}
-            (source / ".version.json").write_text(json.dumps(entry), encoding="utf-8")
-            args = argparse.Namespace(
-                resolved_manifest=temp / "resolved.json",
-                artifacts=temp / "artifacts",
-                artifact_prefix="",
-                site_origin=ORIGIN,
-                historical_origin="https://hugegraph.apache.org",
-                output=output,
-                asf_profile="oink",
-                asf_whoami="asf-staging-oink",
-            )
-
-            def assert_complete_aggregate(path: Path, origin: str, *, workers: int) -> None:
-                self.assertEqual(workers, 1)
-                self.assertEqual(path, output.resolve())
-                self.assertEqual(origin, ORIGIN)
-                self.assertTrue((path / ".asf.yaml").is_file())
-                asf_text = (path / ".asf.yaml").read_text(encoding="utf-8")
-                self.assertIn(
-                    "staging:\n  profile: oink\n  whoami: asf-staging-oink\n",
-                    asf_text,
-                )
-                self.assertTrue((path / "build-metadata/versions.json").is_file())
-                self.assertTrue(
-                    (path / "build-metadata/version-routes.json").is_file()
-                )
-
-            with (
-                mock.patch.object(
-                    versioning,
-                    "load_resolved_manifest",
-                    return_value={"versions": [entry]},
-                ),
-                mock.patch.object(
-                    versioning,
-                    "load_version_routes",
-                    return_value={
-                        "schemaVersion": 1,
-                        "versions": ["latest"],
-                        "pages": {"en:": {"latest": "docs/"}},
-                        "equivalents": [],
-                    },
-                ),
-                mock.patch.object(versioning, "require_metadata_matches"),
-                mock.patch.object(
-                    versioning, "validate_artifact"
-                ) as validate_artifact,
-                mock.patch.object(versioning, "write_error_documents", return_value=1),
-                mock.patch.object(versioning, "sitemap_locations", return_value=[]),
-                mock.patch.object(
-                    versioning, "validate_aggregate_version_routes"
-                ) as validate_routes,
-                mock.patch.object(
-                    versioning,
-                    "validate_output_security",
-                    side_effect=assert_complete_aggregate,
-                ) as security_scan,
+        archived = {"publishPath": "1.7"}
+        latest = {"publishPath": ""}
+        for entry, prefix in ((archived, "1.7/"), (latest, "")):
+            for target, expected in (
+                ("cn/docs/guide/", "cn/docs/guide/"),
+                ("docs/", "docs/"),
+                ("about/", None),
             ):
-                versioning.aggregate(args)
-
-            security_scan.assert_called_once_with(output.resolve(), ORIGIN, workers=1)
-            validate_routes.assert_called_once()
-            validate_args = validate_artifact.call_args.args[0]
-            self.assertEqual(
-                validate_args.historical_origin,
-                "https://hugegraph.apache.org",
-            )
+                with self.subTest(prefix=prefix, target=target):
+                    text = f'<link rel="canonical" href="{ORIGIN}{prefix}{target}">'
+                    document = versioning.DocumentParser()
+                    document.feed(text)
+                    with mock.patch.object(
+                        versioning.DocumentParser,
+                        "feed",
+                        side_effect=AssertionError("reparsed"),
+                    ):
+                        self.assertEqual(
+                            versioning._canonical_docs_target(document, entry), expected
+                        )
 
     def test_output_cleanup_is_limited_to_temporary_descendants(self) -> None:
         with tempfile.TemporaryDirectory() as temp_name:
@@ -2620,64 +1603,157 @@ class VersionUrlTest(unittest.TestCase):
 
     def test_version_switch_resolves_unique_equivalent_logical_page(self) -> None:
         manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
+        entries = manifest["versions"]
+        by_id = {entry["id"]: entry for entry in entries}
         routes = json.loads(
             (versioning.ROOT / "data/version_routes.json").read_text(
                 encoding="utf-8"
             )
         )
-        for language, prefix in (("en", ""), ("cn", "cn/")):
-            with self.subTest(language=language, direction="latest-to-history"):
-                options = versioning.version_switch_options(
-                    manifest,
-                    routes,
-                    "latest",
-                    f"{prefix}docs/introduction/",
-                    ORIGIN,
-                    language=language,
-                )
-                for version in ("1.5", "1.3", "1.0"):
-                    option = next(item for item in options if item["id"] == version)
-                    self.assertEqual(
-                        option["url"],
-                        (
-                            f"{ORIGIN}versions/{version}/{prefix}"
-                            "docs/introduction/readme/"
-                        ),
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            for language, prefix in (("en", ""), ("cn", "cn/")):
+                with self.subTest(language=language, direction="latest-to-history"):
+                    options = versioning.native_version_switch_options(
+                        entries,
+                        routes,
+                        by_id["latest"],
+                        f"{prefix}docs/introduction/",
+                        f"{prefix}docs/introduction/",
+                        site,
                     )
-                    self.assertTrue(option["equivalent"])
-                    self.assertFalse(option["fallback"])
+                    for version in ("1.5", "1.3", "1.0"):
+                        option = next(item for item in options if item["id"] == version)
+                        self.assertEqual(
+                            option["url"],
+                            f"/{version}/{prefix}docs/introduction/readme/",
+                        )
+                        self.assertTrue(option["equivalent"])
+                        self.assertFalse(option["fallback"])
 
-            with self.subTest(language=language, direction="history-to-latest"):
-                options = versioning.version_switch_options(
-                    manifest,
-                    routes,
-                    "1.7",
-                    f"{prefix}docs/introduction/readme/",
-                    ORIGIN,
-                    language=language,
-                )
-                latest = next(item for item in options if item["id"] == "latest")
-                self.assertEqual(
-                    latest["url"], f"{ORIGIN}{prefix}docs/introduction/"
-                )
-                self.assertTrue(latest["equivalent"])
-                self.assertFalse(latest["fallback"])
+                with self.subTest(language=language, direction="history-to-latest"):
+                    options = versioning.native_version_switch_options(
+                        entries,
+                        routes,
+                        by_id["1.7"],
+                        f"{prefix}docs/introduction/readme/",
+                        f"{prefix}docs/introduction/readme/",
+                        site,
+                    )
+                    latest = next(item for item in options if item["id"] == "latest")
+                    self.assertEqual(latest["url"], f"/{prefix}docs/introduction/")
+                    self.assertTrue(latest["equivalent"])
+                    self.assertFalse(latest["fallback"])
+                    active = next(item for item in options if item["active"])
+                    self.assertEqual(active["id"], "1.7")
 
-            with self.subTest(language=language, direction="direct-wins"):
-                options = versioning.version_switch_options(
-                    manifest,
-                    routes,
-                    "1.7",
-                    f"{prefix}docs/introduction/",
-                    ORIGIN,
-                    language=language,
+                with self.subTest(language=language, direction="direct-wins"):
+                    options = versioning.native_version_switch_options(
+                        entries,
+                        routes,
+                        by_id["1.7"],
+                        f"{prefix}docs/introduction/",
+                        f"{prefix}docs/introduction/",
+                        site,
+                    )
+                    latest = next(item for item in options if item["id"] == "latest")
+                    self.assertEqual(latest["url"], f"/{prefix}docs/introduction/")
+                    self.assertTrue(latest["equivalent"])
+                    self.assertFalse(latest["fallback"])
+            with self.assertRaisesRegex(SystemExit, "absent from route-map"):
+                versioning.native_version_switch_options(
+                    entries, routes, by_id["latest"], "docs/nowhere/", "docs/nowhere/", site
                 )
-                latest = next(item for item in options if item["id"] == "latest")
-                self.assertEqual(
-                    latest["url"], f"{ORIGIN}{prefix}docs/introduction/"
-                )
-                self.assertTrue(latest["equivalent"])
-                self.assertFalse(latest["fallback"])
+
+    def test_native_version_switch_covers_docs_homes_errors_and_pages(self) -> None:
+        entries = [
+            {"id": "latest", "name": "latest", "publishPath": "", "archived": False},
+            {"id": "1.7", "name": "1.7", "publishPath": "1.7", "archived": True},
+        ]
+        latest, archived = entries
+        routes = {
+            "pages": {
+                "en:guide": {"latest": "docs/guide/", "1.7": "docs/guide/"},
+                "en:new": {"latest": "docs/new/", "1.7": None},
+                "cn:new": {"latest": "cn/docs/new/", "1.7": None},
+            },
+            "equivalents": [],
+        }
+
+        def summary(options):
+            return [
+                (item["id"], item["url"], item["equivalent"], item["fallback"], item["active"])
+                for item in options
+            ]
+
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            _write_page(site, "blog/index.html")
+            _write_page(site, "tags/index.html")
+            _write_page(site, "1.7/tags/index.html")
+            _write_page(
+                site,
+                "1.7/moved/index.html",
+                '<meta http-equiv="refresh" content="0; url=/1.7/docs/">',
+            )
+            _write_page(site, "moved/index.html")
+            cases = {
+                "docs equivalent": (
+                    latest, "docs/guide/", "docs/guide/",
+                    [("latest", "/docs/guide/", True, False, True),
+                     ("1.7", "/1.7/docs/guide/", True, False, False)],
+                ),
+                "docs fallback": (
+                    latest, "docs/new/", "docs/new/",
+                    [("latest", "/docs/new/", True, False, True),
+                     ("1.7", "/1.7/docs/#hg-version-fallback", False, True, False)],
+                ),
+                "cn docs fallback": (
+                    latest, "cn/docs/new/", "cn/docs/new/",
+                    [("latest", "/cn/docs/new/", True, False, True),
+                     ("1.7", "/1.7/cn/docs/#hg-version-fallback", False, True, False)],
+                ),
+                "home": (
+                    archived, None, "",
+                    [("latest", "/", True, False, False),
+                     ("1.7", "/1.7/", True, False, True)],
+                ),
+                "cn home": (
+                    latest, None, "cn/",
+                    [("latest", "/cn/", True, False, True),
+                     ("1.7", "/1.7/cn/", True, False, False)],
+                ),
+                "error document": (
+                    archived, None, "cn/404.html",
+                    [("latest", "/cn/", False, False, False),
+                     ("1.7", "/1.7/cn/", False, False, True)],
+                ),
+                "latest-only page": (
+                    latest, None, "blog/",
+                    [("latest", "/blog/", True, False, True),
+                     ("1.7", "/1.7/", False, False, False)],
+                ),
+                "shared page": (
+                    archived, None, "tags/",
+                    [("latest", "/tags/", True, False, False),
+                     ("1.7", "/1.7/tags/", True, False, True)],
+                ),
+                "alias is not a peer": (
+                    latest, None, "moved/",
+                    [("latest", "/moved/", True, False, True),
+                     ("1.7", "/1.7/", False, False, False)],
+                ),
+            }
+            for name, (current, target, local_path, expected) in cases.items():
+                with self.subTest(name):
+                    options = versioning.native_version_switch_options(
+                        entries, routes, current, target, local_path, site
+                    )
+                    self.assertEqual(summary(options), expected)
+                    for option in options:
+                        self.assertEqual(option["title"], option["id"])
+                        self.assertTrue(option["available"])
+                        self.assertEqual(option["disabledReason"], "")
 
     def test_version_route_equivalents_reject_unsafe_or_ambiguous_groups(
         self,
@@ -2815,7 +1891,7 @@ class VersionUrlTest(unittest.TestCase):
                 )["versions"]
                 if entry["id"] == "1.7"
             )
-            archived_base = f"{ORIGIN}versions/1.7/"
+            archived_base = f"{ORIGIN}1.7/"
             self.assertEqual(
                 versioning.validate_artifact_alias_target(
                     f"{archived_base}docs/current/",
@@ -2824,7 +1900,7 @@ class VersionUrlTest(unittest.TestCase):
                     archived_base,
                     "docs/old/index.html",
                 ),
-                "/versions/1.7/docs/current/",
+                "/1.7/docs/current/",
             )
             with self.assertRaisesRegex(SystemExit, "escapes version"):
                 versioning.validate_artifact_alias_target(
@@ -2833,37 +1909,6 @@ class VersionUrlTest(unittest.TestCase):
                     archived,
                     archived_base,
                     "docs/old/index.html",
-                )
-
-    def test_historical_home_aliases_allow_only_exact_shared_roots(self) -> None:
-        for origin in (ORIGIN, STAGING_ORIGIN):
-            with self.subTest(origin=origin):
-                versioning.validate_historical_home_alias_target(
-                    origin,
-                    "index.html",
-                    origin,
-                )
-                versioning.validate_historical_home_alias_target(
-                    f"{origin}cn/",
-                    "cn/index.html",
-                    origin,
-                )
-
-        invalid = (
-            ("https://evil.example/", "index.html"),
-            (f"{ORIGIN}cn/", "index.html"),
-            (ORIGIN, "cn/index.html"),
-            (f"{ORIGIN}docs/", "index.html"),
-            ("mailto:dev@example.com", "index.html"),
-        )
-        for value, relative in invalid:
-            with self.subTest(value=value, relative=relative), self.assertRaises(
-                SystemExit
-            ):
-                versioning.validate_historical_home_alias_target(
-                    value,
-                    relative,
-                    ORIGIN,
                 )
 
     def test_version_routes_reject_external_and_protocol_aliases(self) -> None:
@@ -2951,145 +1996,13 @@ class VersionUrlTest(unittest.TestCase):
         ):
             versioning.validate_version_routes(routes, manifest)
 
-    def test_version_switch_options_use_equivalent_page_or_explicit_fallback(
-        self,
-    ) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        version_ids = versioning.manifest_version_ids(manifest)
-        routes = {
-            "schemaVersion": 1,
-            "versions": list(version_ids),
-            "pages": {
-                "en:config": {
-                    "latest": "docs/config/",
-                    "1.7": "docs/config/",
-                    "1.5": None,
-                    "1.3": "docs/config/",
-                    "1.0": None,
-                }
-            },
-            "equivalents": [],
-        }
-        options = versioning.version_switch_options(
-            manifest,
-            routes,
-            "latest",
-            "docs/config/",
-            STAGING_ORIGIN,
-            historical_origin=ORIGIN,
-        )
-        self.assertEqual(
-            set(options[0]),
-            {
-                "id",
-                "title",
-                "url",
-                "active",
-                "available",
-                "disabledReason",
-                "equivalent",
-                "fallback",
-            },
-        )
-        self.assertEqual(options[0]["url"], f"{STAGING_ORIGIN}docs/config/")
-        self.assertTrue(options[0]["equivalent"])
-        self.assertFalse(options[0]["fallback"])
-        self.assertEqual(options[1]["url"], f"{ORIGIN}versions/1.7/docs/config/")
-        self.assertEqual(
-            options[2]["url"],
-            f"{ORIGIN}versions/1.5/docs/#hg-version-fallback",
-        )
-        self.assertFalse(options[2]["equivalent"])
-        self.assertTrue(options[2]["fallback"])
-
-        non_docs = versioning.version_switch_options(
-            manifest,
-            routes,
-            "latest",
-            None,
-            STAGING_ORIGIN,
-            historical_origin=ORIGIN,
-            language="cn",
-        )
-        self.assertEqual(non_docs[1]["url"], f"{ORIGIN}versions/1.7/cn/docs/")
-        self.assertFalse(non_docs[1]["equivalent"])
-        self.assertFalse(non_docs[1]["fallback"])
-
-    def test_scope_preserves_hugo_version_options_instead_of_rebuilding_them(
-        self,
-    ) -> None:
-        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
-        latest = manifest["versions"][0]
-        authored_options = [
-            {
-                "id": entry["id"],
-                "title": entry["name"],
-                "url": (
-                    f"{ORIGIN}{entry['publishPath'].rstrip('/')}/docs/"
-                    if entry["publishPath"]
-                    else f"{ORIGIN}docs/"
-                ),
-                "active": entry["id"] == latest["id"],
-                "available": True,
-                "disabledReason": "",
-                "equivalent": True,
-                "fallback": False,
-            }
-            for entry in manifest["versions"]
-        ]
-        action_data = {
-            "actions": [{"id": "switch_version", "options": authored_options}]
-        }
-        with tempfile.TemporaryDirectory() as temp_name:
-            output = Path(temp_name)
-            page = output / "docs/index.html"
-            page.parent.mkdir(parents=True)
-            page.write_text(
-                '<link rel="canonical" href="https://hugegraph.apache.org/docs/">'
-                '<script type="application/json" id="td-action-manifest">'
-                + json.dumps(action_data)
-                + "</script>",
-                encoding="utf-8",
-            )
-            with (
-                mock.patch.object(
-                    versioning,
-                    "version_switch_options",
-                    side_effect=AssertionError(
-                        "scope must not rebuild Hugo-authored version options"
-                    ),
-                ),
-                mock.patch.object(
-                    versioning,
-                    "load_version_routes",
-                    return_value=json.loads(
-                        (versioning.ROOT / "data/version_routes.json").read_text(
-                            encoding="utf-8"
-                        )
-                    ),
-                ),
-            ):
-                versioning.scope_version_artifact(
-                    output,
-                    manifest,
-                    latest,
-                    ORIGIN,
-                    historical_origin=ORIGIN,
-                )
-
-            rendered = page.read_text(encoding="utf-8")
-            scoped = json.loads(
-                versioning.ACTION_MANIFEST_RE.search(rendered).group("body")
-            )
-            self.assertEqual(scoped["actions"][0]["options"], authored_options)
-
     def test_version_validator_compares_palette_with_every_native_anchor(
         self,
     ) -> None:
         option = {
             "id": "1.7",
             "title": "1.7",
-            "url": f"{ORIGIN}versions/1.7/docs/config/",
+            "url": "/1.7/docs/config/",
             "active": False,
             "available": True,
             "disabledReason": "",
@@ -3117,7 +2030,7 @@ class VersionUrlTest(unittest.TestCase):
             parser, [active], "docs/config/index.html"
         )
 
-        parser.version_links[1]["href"] = f"{ORIGIN}docs/"
+        parser.version_links[1]["href"] = "/docs/"
         with self.assertRaisesRegex(SystemExit, "native version link mismatch"):
             versioning.require_version_switch_matches_native(
                 parser, [active], "docs/config/index.html"
@@ -3158,10 +2071,10 @@ class VersionUrlTest(unittest.TestCase):
                 )
 
             target.write_text("<html></html>", encoding="utf-8")
-            hidden = output / "versions/1.7/docs/config/index.html"
+            hidden = output / "1.7/docs/config/index.html"
             hidden.parent.mkdir(parents=True)
             hidden.write_text("<html></html>", encoding="utf-8")
-            (output / "versions/1.7/cn/docs").mkdir(parents=True)
+            (output / "1.7/cn/docs").mkdir(parents=True)
             with self.assertRaisesRegex(SystemExit, "route-map null target exists"):
                 versioning.validate_aggregate_version_routes(
                     output,
@@ -3169,6 +2082,251 @@ class VersionUrlTest(unittest.TestCase):
                     {"latest", "1.7"},
                     manifest,
                 )
+
+    def test_matrix_cascade_targets_only_rendered_archives(self) -> None:
+        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
+        latest_only = versioning.matrix_config(manifest, ("latest",), {}, None, ORIGIN)
+        # Hugo applies a cascade whose versions are all absent to every page.
+        self.assertEqual(latest_only["cascade"], [])
+        self.assertEqual(
+            [mount["source"] for mount in latest_only["module"]["mounts"]],
+            ["content/en", "content/cn", *versioning.COMPONENT_MOUNTS],
+        )
+        with tempfile.TemporaryDirectory() as temp_name:
+            temp = Path(temp_name)
+            stages = {"1.7": temp / "1.7", "1.0": temp / "1.0"}
+            config = versioning.matrix_config(
+                manifest, ("latest", "1.7", "1.0"), stages, temp / "nav", ORIGIN
+            )
+        self.assertEqual(
+            config["cascade"],
+            [
+                {
+                    "target": {"sites": {"matrix": {"versions": [version]}}},
+                    "params": {
+                        "version_status": "archived",
+                        "noindex": True,
+                        "repo": {"branch": branch},
+                    },
+                }
+                for version, branch in (("1.7", "release-1.7.0"), ("1.0", "release-1.0.0"))
+            ],
+        )
+        self.assertEqual(
+            config["versions"],
+            {"latest": {"weight": 1}, "1.7": {"weight": 2}, "1.0": {"weight": 5}},
+        )
+        self.assertEqual(
+            [item["version"] for item in config["params"]["versions"]], ["1.5", "1.3"]
+        )
+        content = [m for m in config["module"]["mounts"] if m["target"] == "content"]
+        self.assertEqual(
+            [
+                (m["sites"]["matrix"]["versions"], m["sites"]["matrix"]["languages"])
+                for m in content
+            ],
+            [
+                (["latest"], ["en"]), (["latest"], ["cn"]),
+                (["1.7"], ["en"]), (["1.7"], ["cn"]),
+                (["1.0"], ["en"]), (["1.0"], ["cn"]),
+            ],
+        )
+        self.assertEqual(
+            content[2]["source"], str((stages["1.7"] / "content/en").resolve())
+        )
+        self.assertIn(
+            {"source": str((temp / "nav").resolve()), "target": versioning.NAV_DATA_TARGET},
+            config["module"]["mounts"],
+        )
+        self.assertNotIn("canonifyURLs", config)
+        with self.assertRaisesRegex(SystemExit, "missing stage for 1.0"):
+            versioning.matrix_config(
+                manifest, ("latest", "1.0"), {}, temp / "nav", ORIGIN
+            )
+        with self.assertRaisesRegex(SystemExit, "unarchived latest"):
+            versioning.matrix_config(manifest, ("1.7",), stages, temp / "nav", ORIGIN)
+
+    def test_legacy_redirect_maps_every_archived_version(self) -> None:
+        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
+        rule = versioning.legacy_redirect_rule(manifest)
+        match = re.fullmatch(r'RedirectMatch (\d+) "([^"]+)" "([^"]+)"', rule)
+        self.assertIsNotNone(match)
+        self.assertEqual(int(match[1]), versioning.LEGACY_REDIRECT_STATUS)
+        pattern, replacement = re.compile(match[2]), match[3].replace("$", "\\")
+        archived = [entry for entry in manifest["versions"] if entry["archived"]]
+        self.assertEqual([entry["id"] for entry in archived], ["1.7", "1.5", "1.3", "1.0"])
+        for entry in archived:
+            for suffix in ("", "/", "/docs/config/", "/cn/docs/"):
+                with self.subTest(version=entry["id"], suffix=suffix):
+                    legacy = f"/{entry['legacyPublishPath']}{suffix}"
+                    found = pattern.match(legacy)
+                    self.assertIsNotNone(found)
+                    self.assertEqual(
+                        found.expand(replacement), f"/{entry['publishPath']}{suffix}"
+                    )
+        for unrelated in ("/versions/2.0/docs/", "/versions/1.70/", "/docs/versions/1.7/"):
+            with self.subTest(unrelated=unrelated):
+                self.assertIsNone(pattern.match(unrelated))
+        self.assertIn(rule + "\n", versioning.htaccess_contract(manifest))
+
+    def test_manifest_requires_native_publish_paths(self) -> None:
+        base = json.loads((versioning.ROOT / "versions.json").read_text(encoding="utf-8"))
+
+        def mutate(change):
+            data = json.loads(json.dumps(base))
+            change(data["versions"])
+            return data
+
+        invalid = {
+            "archived publishPath differs from id": (
+                lambda versions: versions[1].update(publishPath="versions/1.7"),
+                "must publish at /1.7/",
+            ),
+            "archived legacy path missing": (
+                lambda versions: versions[1].pop("legacyPublishPath"),
+                "legacyPublishPath versions/1.7",
+            ),
+            "archived legacy path differs": (
+                lambda versions: versions[1].update(legacyPublishPath="old/1.7"),
+                "legacyPublishPath versions/1.7",
+            ),
+            "latest legacy path": (
+                lambda versions: versions[0].update(legacyPublishPath="versions/latest"),
+                "no legacy publish path",
+            ),
+            "unknown field": (
+                lambda versions: versions[1].update(extra=True),
+                "unknown version fields",
+            ),
+        }
+        with tempfile.TemporaryDirectory() as temp_name:
+            path = Path(temp_name) / "versions.json"
+            path.write_text(json.dumps(base), encoding="utf-8")
+            loaded = versioning.load_manifest(path)
+            self.assertEqual(
+                [entry.get("legacyPublishPath") for entry in loaded["versions"]],
+                [None, "versions/1.7", "versions/1.5", "versions/1.3", "versions/1.0"],
+            )
+            for name, (change, message) in invalid.items():
+                with self.subTest(name):
+                    path.write_text(json.dumps(mutate(change)), encoding="utf-8")
+                    with self.assertRaisesRegex(SystemExit, message):
+                        versioning.load_manifest(path)
+
+    def test_resolved_manifest_allows_unresolved_unselected_archives(self) -> None:
+        manifest = json.loads((versioning.ROOT / "versions.json").read_text(encoding="utf-8"))
+        manifest["versions"][0]["sha"] = "a" * 40
+        for entry in manifest["versions"][1:]:
+            entry["sha"] = None
+        manifest["include"] = [manifest["versions"][0]]
+        with tempfile.TemporaryDirectory() as temp_name:
+            path = Path(temp_name) / "resolved.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            versioning.load_resolved_manifest(path)
+            manifest["include"].append(manifest["versions"][1])
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "invalid SHA"):
+                versioning.load_resolved_manifest(path)
+
+    def test_native_search_resources_are_fresh_and_version_scoped(self) -> None:
+        entries = [
+            {"id": "latest", "name": "latest", "publishPath": "", "archived": False},
+            {"id": "1.7", "name": "1.7", "publishPath": "1.7", "archived": True},
+        ]
+
+        def write_index(site, key, refs, *, digest=None):
+            body = json.dumps([{"ref": ref} for ref in refs]).encode()
+            name = f"offline-search-index.{key}.{digest or hashlib.md5(body).hexdigest()}.json"
+            (site / name).write_bytes(body)
+            return site / name
+
+        def fixture(site):
+            for relative in ("docs", "cn/docs", "1.7/docs", "1.7/cn/docs"):
+                _write_page(site, f"{relative}/index.html")
+            return {
+                "en": write_index(site, "en", ["/docs/"]),
+                "cn": write_index(site, "cn", ["/cn/docs/#intro"]),
+                "1.7.en": write_index(site, "1.7.en", ["/1.7/docs/"]),
+                "1.7.cn": write_index(site, "1.7.cn", ["/1.7/cn/docs/"]),
+            }
+
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            files = fixture(site)
+            self.assertEqual(versioning.validate_native_search(site, entries), 4)
+
+        failures = {
+            "stale fingerprint": (
+                lambda site, files: files["en"].rename(
+                    site / f"offline-search-index.en.{'0' * 32}.json"
+                ),
+                "stale search resource fingerprint",
+            ),
+            "archived ref leaves its version": (
+                lambda site, files: (
+                    files["1.7.en"].unlink(),
+                    write_index(site, "1.7.en", ["/docs/"]),
+                ),
+                "search ref leaves version 1.7",
+            ),
+            "latest indexes an archive": (
+                lambda site, files: (
+                    files["en"].unlink(),
+                    write_index(site, "en", ["/1.7/docs/"]),
+                ),
+                "latest search indexes an archived page",
+            ),
+            "missing target": (
+                lambda site, files: (
+                    files["cn"].unlink(),
+                    write_index(site, "cn", ["/cn/docs/gone/"]),
+                ),
+                "search ref target is missing",
+            ),
+            "missing language": (
+                lambda site, files: files["1.7.cn"].unlink(),
+                "native search indexes are missing",
+            ),
+            "nested resource": (
+                lambda site, files: files["en"].rename(site / "1.7" / files["en"].name),
+                "unexpected search resource",
+            ),
+        }
+        for name, (change, message) in failures.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp_name:
+                site = Path(temp_name)
+                change(site, fixture(site))
+                with self.assertRaisesRegex(SystemExit, message):
+                    versioning.validate_native_search(site, entries)
+
+    def test_generate_routes_reads_native_version_roots(self) -> None:
+        manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name) / "site"
+            for entry in manifest["versions"]:
+                root = site / entry["publishPath"]
+                for relative in ("docs", "cn/docs"):
+                    _write_page(root, f"{relative}/index.html")
+            _write_page(site, "docs/latest-only/index.html")
+            _write_page(site, "1.7/docs/archived-only/index.html")
+            output = Path(temp_name) / "routes.json"
+            with mock.patch("builtins.print"):
+                versioning.generate_routes(
+                    argparse.Namespace(
+                        manifest=versioning.ROOT / "versions.json",
+                        site=site,
+                        output=output,
+                    )
+                )
+            routes = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(
+            routes["pages"]["en:latest-only"],
+            {"latest": "docs/latest-only/", "1.7": None, "1.5": None, "1.3": None, "1.0": None},
+        )
+        self.assertEqual(
+            routes["pages"]["en:archived-only"],
+            {"latest": None, "1.7": "docs/archived-only/", "1.5": None, "1.3": None, "1.0": None},
+        )
 
 
 if __name__ == "__main__":

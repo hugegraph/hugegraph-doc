@@ -5,7 +5,7 @@ const EXPECTED_IDS = new Set((process.env.EXPECTED_VERSIONS || VERSION_IDS.join(
   .split(',').map(value => value.trim()).filter(Boolean));
 
 function docsRoute(version, locale, relative = '') {
-  const versionPrefix = version === 'latest' ? '' : `/versions/${version}`;
+  const versionPrefix = version === 'latest' ? '' : `/${version}`;
   const languagePrefix = locale === 'cn' ? '/cn' : '';
   return `${versionPrefix}${languagePrefix}/docs/${relative}`;
 }
@@ -70,23 +70,44 @@ for (const version of VERSION_IDS) {
         await expect(entry).toBeVisible();
         const config = await compareConfig(page);
         expect(resolvedURL(page, config.current.url).pathname).toBe(route);
-        expect(config.targets).toHaveLength(1);
-        expect(resolvedURL(page, config.targets[0].url).pathname).toBe(expectedTarget);
+        // OINK 1.9 lists translation peers (same version) and version peers
+        // (same language) in one config; B uses the first, V the second axis.
+        expect(config.axes.translation).toBe(true);
+        if (EXPECTED_IDS.size > 1) expect(config.axes.version).toBe(true);
+        const translations = config.targets.filter(target => target.version === config.current.version);
+        expect(translations).toHaveLength(1);
+        expect(resolvedURL(page, translations[0].url).pathname).toBe(expectedTarget);
+        const versionPeers = config.targets.filter(target => target.version !== config.current.version &&
+          target.code === config.current.code);
+        expect(versionPeers.map(target => target.version).sort())
+          .toEqual([...EXPECTED_IDS].filter(id => id !== version).sort());
+        for (const peer of versionPeers) {
+          expect(resolvedURL(page, peer.url).pathname).toBe(docsRoute(peer.version, locale));
+        }
         const manifest = await actionManifest(page);
         expect(manifest.actions.some(action => action.id === 'compare_translations')).toBe(true);
+        expect(manifest.actions.some(action => action.id === 'compare_versions')).toBe(EXPECTED_IDS.size > 1);
         expect(manifest.actions.some(action => action.id === 'switch_version')).toBe(true);
 
         const targetLocale = locale === 'en' ? 'zh-CN' : 'en-US';
         const alternate = page.locator(`link[rel="alternate"][hreflang="${targetLocale}"]`);
-        await expect(alternate).toHaveCount(1);
-        expect(new URL(await alternate.getAttribute('href')).pathname).toBe(expectedTarget);
+        if (version === 'latest') {
+          await expect(alternate).toHaveCount(1);
+          expect(new URL(await alternate.getAttribute('href')).pathname).toBe(expectedTarget);
+        } else {
+          // Archived pages are noindex and carry no hreflang; Duo View still
+          // finds the translation from the native compare config above.
+          await expect(page.locator('link[rel="alternate"][hreflang]')).toHaveCount(0);
+        }
         expect(new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).pathname).toBe(route);
 
         await entry.click();
         const { dialog, locators, frames } = await paneFrames(page);
         await expect(dialog).toHaveAccessibleName(locale === 'cn' ? '双列视图' : 'Duo View');
-        await expect(locators.nth(0)).toHaveAttribute('title', config.current.label);
-        await expect(locators.nth(1)).toHaveAttribute('title', config.targets[0].label);
+        // With several versions, pane titles also name the version ("English · latest").
+        const paneTitle = target => new RegExp(`^${target.label}(?: · ${target.version.replace('.', '\\.')})?$`);
+        await expect(locators.nth(0)).toHaveAttribute('title', paneTitle(config.current));
+        await expect(locators.nth(1)).toHaveAttribute('title', paneTitle(translations[0]));
         await expect(dialog.locator('[data-td-compare-close]')).toHaveAttribute('aria-keyshortcuts', /Escape B/);
 
         const panes = dialog.locator('[data-td-compare-side]');
@@ -129,7 +150,8 @@ test('real Docs page lazily opens, synchronizes, restores and exposes all native
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
 
   const config = await compareConfig(page);
-  const targetPath = resolvedURL(page, config.targets[0].url).pathname;
+  const translation = config.targets.find(item => item.version === config.current.version);
+  const targetPath = resolvedURL(page, translation.url).pathname;
   expect(requested.some(url => url.includes('document-compare'))).toBe(false);
   expect(requested.some(url => new URL(url).pathname === targetPath)).toBe(false);
 
@@ -199,11 +221,37 @@ test('real Docs page lazily opens, synchronizes, restores and exposes all native
   await closeReader(page);
 });
 
+test('V opens version Duo View on the same language and B switches to the translation', async ({ page }) => {
+  test.skip(!EXPECTED_IDS.has('1.7'), 'version absent from this aggregate artifact');
+  test.setTimeout(60_000);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/docs/introduction/');
+  const config = await compareConfig(page);
+  const versionPeers = config.targets.filter(target => target.version !== config.current.version &&
+    target.code === config.current.code).map(target => resolvedURL(page, target.url).pathname);
+  expect(versionPeers.length).toBeGreaterThan(0);
+
+  await page.keyboard.press('v');
+  let { dialog, frames } = await paneFrames(page);
+  expect(await frames[0].evaluate(() => location.pathname)).toBe('/docs/introduction/');
+  const versionPane = await frames[1].evaluate(() => location.pathname);
+  expect(versionPeers).toContain(versionPane);
+  expect(versionPane).toMatch(/^\/1\.[0-9]\/docs\//);
+
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.keyboard.press('b');
+  ({ dialog, frames } = await paneFrames(page));
+  expect(await frames[1].evaluate(() => location.pathname)).toBe('/cn/docs/introduction/');
+  await closeReader(page);
+});
+
 test('Duo View times out a stalled pane, retries and keeps an explicit direct link', async ({ page }) => {
   test.setTimeout(45_000);
   await page.goto('/docs/quickstart/hugegraph/hugegraph-server/');
   const config = await compareConfig(page);
-  const target = resolvedURL(page, config.targets[0].url);
+  const translation = config.targets.find(item => item.version === config.current.version);
+  const target = resolvedURL(page, translation.url);
   await page.evaluate(() => {
     const nativeTimeout = window.setTimeout.bind(window);
     let paneTimeouts = 0;
@@ -248,8 +296,16 @@ test('Duo View times out a stalled pane, retries and keeps an explicit direct li
 
 test('draft/missing peers and non-HTML outputs never expose Duo View', async ({ page, request }) => {
   await page.goto('/cn/docs/changelog/hugegraph-0.12.0-release-notes/');
-  await expect(page.locator('[data-td-compare-open]')).toHaveCount(0);
-  await expect(page.locator('#td-compare-config')).toHaveCount(0);
+  // This page has no English translation. Archived releases publish the same
+  // page, so OINK 1.9 may still offer version Duo View, never a translation.
+  const config = page.locator('#td-compare-config');
+  if (await config.count()) {
+    const parsed = await compareConfig(page);
+    expect(parsed.axes.translation).toBe(false);
+    expect(parsed.targets.filter(target => target.version === parsed.current.version)).toEqual([]);
+  } else {
+    await expect(page.locator('[data-td-compare-open]')).toHaveCount(0);
+  }
   const manifest = await actionManifest(page);
   expect(manifest.actions.some(action => action.id === 'compare_translations')).toBe(false);
 
