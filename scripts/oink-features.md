@@ -88,6 +88,10 @@ do not fold short examples. Folding must preserve the complete copied source.
 See [upstream code](https://oink.pgsty.com/docs/components/code/) and
 [Tabs](https://oink.pgsty.com/docs/components/tabs/) for supported parameters.
 
+When one page has several `tabs` shortcodes with the same `group`, the first in source order keeps the `<group>-<value>` ids and later ones get
+`-2`, `-3` and so on. The local `tabs` override reads this rank from `content/tabs-group-ranks.html`, so every output format and repeated render
+agrees; `tests/ui-ai/tabs-group-ranks.test.cjs` covers nesting, Print, Book Print and Markdown.
+
 ### FileTree and technical tables
 
 ````markdown
@@ -351,6 +355,10 @@ diagrams, code controls and fragment links continue to work inside each pane.
   Keep the current index until article imagery justifies another layout.
 - Keep English/Chinese content and stable public routes aligned. Component styling
   is not a reason to change executable commands or historical benchmark claims.
+- Link current pages to the same page of an archived release with
+  `{{< version-doc-link version="1.7" path="docs/clients/restful-api/" label="1.7 REST API" />}}`, not a hardcoded URL. A full build
+  links the mounted release root-relatively (`/1.7/` plus the language prefix) and fails if the page is missing there. A build without that
+  release links its published `/versions/<id>/` address, which `.htaccess` redirects. Markdown exports receive a Markdown link.
 - Check affected HTML interaction, keyboard/mobile behavior and Print/Markdown
   fallbacks. Check RSS where the component appears in a feed. A successful Hugo
   render alone does not establish compatibility.

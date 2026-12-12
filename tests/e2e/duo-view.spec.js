@@ -79,11 +79,14 @@ for (const version of VERSION_IDS) {
         expect(resolvedURL(page, translations[0].url).pathname).toBe(expectedTarget);
         const versionPeers = config.targets.filter(target => target.version !== config.current.version &&
           target.code === config.current.code);
-        expect(versionPeers.map(target => target.version).sort())
-          .toEqual([...EXPECTED_IDS].filter(id => id !== version).sort());
-        for (const peer of versionPeers) {
-          expect(resolvedURL(page, peer.url).pathname).toBe(docsRoute(peer.version, locale));
-        }
+        expect(versionPeers.map(target => target.version))
+          .toEqual(VERSION_IDS.filter(id => id !== version && EXPECTED_IDS.has(id)));
+        // Every Docs root exists in every built version and language, so the
+        // complete target list is exact: Hugo's version order, then language.
+        expect(config.targets.map(target => [target.version, target.code, resolvedURL(page, target.url).pathname]))
+          .toEqual(VERSION_IDS.filter(id => EXPECTED_IDS.has(id)).flatMap(id => [['en', 'en-US'], ['cn', 'zh-CN']]
+            .filter(([peerLocale]) => id !== version || peerLocale !== locale)
+            .map(([peerLocale, code]) => [id, code, docsRoute(id, peerLocale)])));
         const manifest = await actionManifest(page);
         expect(manifest.actions.some(action => action.id === 'compare_translations')).toBe(true);
         expect(manifest.actions.some(action => action.id === 'compare_versions')).toBe(EXPECTED_IDS.size > 1);
@@ -104,10 +107,18 @@ for (const version of VERSION_IDS) {
         await entry.click();
         const { dialog, locators, frames } = await paneFrames(page);
         await expect(dialog).toHaveAccessibleName(locale === 'cn' ? '双列视图' : 'Duo View');
-        // With several versions, pane titles also name the version ("English · latest").
-        const paneTitle = target => new RegExp(`^${target.label}(?: · ${target.version.replace('.', '\\.')})?$`);
-        await expect(locators.nth(0)).toHaveAttribute('title', paneTitle(config.current));
-        await expect(locators.nth(1)).toHaveAttribute('title', paneTitle(translations[0]));
+        // OINK names the version in pane titles only when the targets span
+        // several versions ("English · latest"); a latest-only artifact has one.
+        const paneTitle = target => EXPECTED_IDS.size > 1 ? `${target.label} · ${target.version}` : target.label;
+        expect(paneTitle(config.current)).toBe(`${locale === 'cn' ? '简体中文' : 'English'}` +
+          (EXPECTED_IDS.size > 1 ? ` · ${version}` : ''));
+        for (const [index, target] of [config.current, translations[0]].entries()) {
+          await expect(locators.nth(index)).toHaveAttribute('title', paneTitle(target));
+          // On mobile the second pane starts aria-hidden behind its tab.
+          if (viewport.width >= 900 || index === 0) {
+            await expect(locators.nth(index)).toHaveAccessibleName(paneTitle(target));
+          }
+        }
         await expect(dialog.locator('[data-td-compare-close]')).toHaveAttribute('aria-keyshortcuts', /Escape B/);
 
         const panes = dialog.locator('[data-td-compare-side]');
@@ -221,22 +232,28 @@ test('real Docs page lazily opens, synchronizes, restores and exposes all native
   await closeReader(page);
 });
 
+// Only 1.7 publishes /docs/introduction/ as a page; 1.5 and older keep
+// introduction/readme/ (1.3 and 1.0 add an alias, which is not a peer).
+const INTRODUCTION_PEERS = ['1.7'].filter(id => EXPECTED_IDS.has(id));
+
 test('V opens version Duo View on the same language and B switches to the translation', async ({ page }) => {
-  test.skip(!EXPECTED_IDS.has('1.7'), 'version absent from this aggregate artifact');
+  test.skip(INTRODUCTION_PEERS.length === 0, 'no historical /docs/introduction/ peer in this aggregate artifact');
   test.setTimeout(60_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/docs/introduction/');
   const config = await compareConfig(page);
   const versionPeers = config.targets.filter(target => target.version !== config.current.version &&
     target.code === config.current.code).map(target => resolvedURL(page, target.url).pathname);
-  expect(versionPeers.length).toBeGreaterThan(0);
+  expect(versionPeers).toEqual(INTRODUCTION_PEERS.map(id => `/${id}/docs/introduction/`));
+  expect(config.targets.filter(target => target.version !== config.current.version)
+    .map(target => resolvedURL(page, target.url).pathname))
+    .toEqual(INTRODUCTION_PEERS.flatMap(id => [`/${id}/docs/introduction/`, `/${id}/cn/docs/introduction/`]));
 
   await page.keyboard.press('v');
   let { dialog, frames } = await paneFrames(page);
   expect(await frames[0].evaluate(() => location.pathname)).toBe('/docs/introduction/');
   const versionPane = await frames[1].evaluate(() => location.pathname);
-  expect(versionPeers).toContain(versionPane);
-  expect(versionPane).toMatch(/^\/1\.[0-9]\/docs\//);
+  expect(versionPane).toBe(versionPeers[0]);
 
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);

@@ -1,0 +1,44 @@
+---
+title: Tabs ranks
+---
+
+Press {{< kbd Ctrl K >}} first so the tabs below do not start at ordinal 0.
+
+{{< tabs group="lang" >}}
+{{< tab label="Java" value="java" >}}first java{{< /tab >}}
+{{< tab label="Go" value="go" >}}first go{{< /tab >}}
+{{< /tabs >}}
+
+```text
+{{</* tabs group="lang" */>}} is escaped and never runs, but Hugo runs {{< kbd Esc >}} here.
+```
+
+<!-- Hugo also runs {{< kbd Tab >}} inside an HTML comment. -->
+
+{{< tabs group="other" >}}
+{{< tab label="One" value="one" >}}other one{{< /tab >}}
+{{< /tabs >}}
+
+{{< tabs group="lang" >}}
+{{< tab label="Java" value="java" >}}
+second java
+
+{{< tabs group="lang" >}}
+{{< tab label="Java" value="java" >}}nested java{{< /tab >}}
+{{< /tabs >}}
+{{< /tab >}}
+{{< /tabs >}}
+
+{{< tabs >}}
+{{< tab label="Plain" >}}ungrouped{{< /tab >}}
+{{< /tabs >}}
+
+{{% steps %}}
+
+### Inside steps
+
+{{< tabs group="lang" >}}
+{{< tab label="Java" value="java" >}}stepped java{{< /tab >}}
+{{< /tabs >}}
+
+{{% /steps %}}

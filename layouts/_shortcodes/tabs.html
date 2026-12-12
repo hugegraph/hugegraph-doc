@@ -1,9 +1,13 @@
 {{- /* HugeGraph override (OINK v1.9.0): same group id suffix rule as upstream,
-       but each shortcode instance keeps the suffix it received first. Hugo can
-       render one page's HTML content more than once in the multi-version build;
-       upstream counted every render, so a page with one group sometimes got
-       `<group>-2-*` ids and broke `#<group>-<value>` links. Remove when upstream
-       assigns the suffix per shortcode instance. */ -}}
+       but the rank comes from the page source instead of a page counter.
+       Hugo can render one page's content more than once in the multi-version
+       build; upstream counted every render, so a page with one group sometimes
+       got `<group>-2-*` ids and broke `#<group>-<value>` links. The pure
+       content/tabs-group-ranks.html helper ranks each `tabs` by its
+       content/shortcode-ordinal.html key, so repeated renders and every output
+       format agree without shared mutable state. Remove both files when
+       upstream assigns the suffix per shortcode instance; compare two cold
+       full builds before removing them. */ -}}
 {{- partial "content/shortcode-params.html" (dict "shortcode" . "allowed" (slice "group" "default" "label")) -}}
 {{- $params := dict -}}
 {{- if .IsNamedParams }}{{ $params = .Params }}{{ end -}}
@@ -69,17 +73,14 @@
   {{- $base := printf "td-tabs-%s-%s" (md5 .Page.RelPermalink | truncate 8 "") (partial "content/shortcode-ordinal.html" .) -}}
   {{- /* Peer sets of one group on the same page: the first keeps `<group>-<value>`
          (deep-link target), later ones get a `-2`, `-3` … suffix so ids stay unique.
-         Plain and Book Print are separate documents and count independently. */ -}}
+         Plain and Book Print are separate documents; each renders the page
+         source once, so the source ranks number them as upstream does. */ -}}
   {{- $idPrefix := $base -}}
   {{- if $group -}}
-    {{- $printVariant := cond (and (eq $format "print") (.Page.Store.Get "tdBookAggregate")) "book" "plain" -}}
-    {{- $seenKey := printf "tdTabsGroupSeen:%s:%s:%s" $format $printVariant $group -}}
-    {{- $slotKey := printf "%s|%s" $seenKey (partial "content/shortcode-ordinal.html" .) -}}
-    {{- $seen := .Page.Store.Get $slotKey -}}
+    {{- $ranks := partialCached "content/tabs-group-ranks.html" .Page .Page.Site.Version.Name .Page.Site.Language.Lang .Page.Site.Role.Name .Page.Path -}}
+    {{- $seen := index $ranks (partial "content/shortcode-ordinal.html" .) -}}
     {{- if not $seen -}}
-      {{- $seen = add (.Page.Store.Get $seenKey | default 0) 1 -}}
-      {{- .Page.Store.Set $seenKey $seen -}}
-      {{- .Page.Store.Set $slotKey $seen -}}
+      {{- errorf "shortcode %q: no source rank for group %q at %s; update content/tabs-group-ranks.html" .Name $group .Position -}}
     {{- end -}}
     {{- $idPrefix = cond (eq $seen 1) $group (printf "%s-%d" $group $seen) -}}
   {{- end -}}

@@ -184,6 +184,29 @@ test("stage cache restores by prefix, saves only new complete keys and never ser
   assert.doesNotMatch(workflow, /history_hit|history-lookup|lookup-only|group_pattern/);
 });
 
+test("manual candidates skip shared caches and plan their own stage keys", () => {
+  // Every cache step is skipped for workflow_dispatch; nothing else in the
+  // build job reads or writes a GitHub cache.
+  const cacheSteps = ["Cache Hugo resources", "Restore archived stage cache", "Save validated stage cache"];
+  for (const name of cacheSteps) {
+    assert.match(stepBody(name), /\n        if: github\.event_name != 'workflow_dispatch'(?: && |\n)/, name);
+  }
+  assert.equal((jobBody("build").match(/uses: actions\/cache(?:\/restore|\/save)?@/g) ?? []).length, cacheSteps.length);
+  assert.match(jobBody("build"), /^      HUGO_CACHEDIR: \/tmp\/hugo-resources$/m);
+  assert.match(stepBody("Cache Hugo resources"), /path: \$\{\{ env\.HUGO_CACHEDIR \}\}/);
+  const build = stepBody("Build and validate all selected versions");
+  assert.match(build, /EVENT_NAME: \$\{\{ github\.event_name \}\}/);
+  assert.match(build, /if \[\[ "\$EVENT_NAME" != workflow_dispatch \]\]; then\n\s+expected=\(--expected-plan resolved\/cache-plan\.json\)/);
+  // The single build always validates the combined site; only hugo.sh stages.
+  assert.doesNotMatch(build, /--skip-validation|--stage-only/);
+  // Prepare stays authoritative for every value other than stage keys.
+  for (const output of ["source_sha", "python_version", "go_version", "hugo_version", "selection",
+    "site_origin", "historical_origin", "publish_branch", "artifact_prefix"]) {
+    assert.ok(workflow.includes(`needs.prepare.outputs.${output}`), output);
+  }
+  assert.match(jobBody("build"), /uses: \.\/resolved\/setup-site-tools/);
+});
+
 test("superseded runs can cancel reporting and the required gate", () => {
   assert.match(workflow, /group:.*format\('pr-\{0\}', github.event.pull_request.number\)/);
   assert.match(workflow, /cancel-in-progress: true/);
@@ -278,10 +301,11 @@ test("every event builds through one command and only staging adds ASF flags", (
   try {
     fs.writeFileSync(path.join(directory, "python3"), '#!/bin/sh\nprintf "%s\\n" "$@" >> "$RUNNER_TEMP/python.log"\nprintf -- "--\\n" >> "$RUNNER_TEMP/python.log"\n', {mode: 0o755});
     fs.writeFileSync(path.join(directory, "cwebp"), '#!/bin/sh\necho 1.5.0\n', {mode: 0o755});
-    for (const prefix of ["staging", "production"]) {
+    for (const [prefix, event] of [["staging", "workflow_dispatch"], ["production", "workflow_dispatch"],
+      ["production", "push"], ["production", "pull_request"]]) {
       fs.rmSync(path.join(directory, "python.log"), {force: true});
-      const result = spawnSync("bash", ["--noprofile", "--norc", "-p", "-e", "-c", stepScript(name)], {cwd: directory,
-        env: {...process.env, BASH_ENV: "", PATH: `${directory}:${process.env.PATH}`, PREFIX: prefix,
+      const result = spawnSync("bash", ["--noprofile", "--norc", "-p", "-e", "-o", "pipefail", "-c", stepScript(name)], {cwd: directory,
+        env: {...process.env, BASH_ENV: "", PATH: `${directory}:${process.env.PATH}`, PREFIX: prefix, EVENT_NAME: event,
           RUNNER_TEMP: directory, SITE_ORIGIN: "https://staging.example/", HISTORICAL_ORIGIN: "https://history.example/"}});
       assert.equal(result.status, 0, result.stderr.toString());
       const calls = fs.readFileSync(path.join(directory, "python.log"), "utf8").trim().split("\n--\n")
@@ -289,6 +313,16 @@ test("every event builds through one command and only staging adds ASF flags", (
       assert.equal(calls.length, 2);
       assert.deepEqual(calls[0].slice(0, 2), ["scripts/version_cache.py", "plan"]);
       assert.ok(calls[0].includes("1.5.0"));
+      // Trusted events must reproduce the prepared keys; manual candidates
+      // plan their own because they never touch the shared stage cache.
+      const expected = calls[0].indexOf("--expected-plan");
+      if (event === "workflow_dispatch") {
+        assert.equal(expected, -1, event);
+        assert.ok(!calls[0].includes(""), "empty argument passed for the omitted plan");
+      } else {
+        assert.deepEqual(calls[0].slice(expected, expected + 2), ["--expected-plan", "resolved/cache-plan.json"], event);
+      }
+      assert.ok(!calls[1].includes("--skip-validation") && !calls[1].includes("--stage-only"));
       const build = calls[1];
       assert.equal(build[0], "scripts/build_versions.py");
       assert.deepEqual(build.slice(build.indexOf("--output"), build.indexOf("--output") + 2), ["--output", `${directory}/public-site`]);
@@ -296,6 +330,108 @@ test("every event builds through one command and only staging adds ASF flags", (
       if (prefix === "staging") {
         assert.deepEqual(build.slice(-4), ["--asf-profile", "oink", "--asf-whoami", "asf-staging-oink"]);
       }
+    }
+  } finally {
+    fs.rmSync(directory, {recursive: true, force: true});
+  }
+});
+
+test("manual candidates with changed stage inputs build while trusted events reject drift", () => {
+  const { spawnSync } = require("node:child_process");
+  const os = require("node:os");
+  const repository = path.resolve(__dirname, "../..");
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "candidate-stage-plan-"));
+  const python = process.env.PYTHON_BIN || "python3";
+  // Copy only the planner and its stage inputs; versioning.ROOT follows the
+  // copied scripts, so each tree hashes its own go.mod, navigation and manifest.
+  const tree = name => {
+    const root = path.join(directory, name);
+    for (const file of ["scripts/version_cache.py", "scripts/versioning.py", "scripts/oink_module.py",
+      "scripts/hugo_build.py", "go.mod", "go.sum", "versions.json", "toolchain.json", "data/docs_nav.json"]) {
+      fs.mkdirSync(path.dirname(path.join(root, file)), {recursive: true});
+      fs.copyFileSync(path.join(repository, file), path.join(root, file));
+    }
+    return root;
+  };
+  const bin = path.join(directory, "bin");
+  fs.mkdirSync(bin);
+  // The real planner runs; the builder is recorded instead of staging releases.
+  fs.writeFileSync(path.join(bin, "python3"), `#!/bin/sh
+case "$1" in
+  scripts/version_cache.py) exec ${JSON.stringify(python)} -s "$@" ;;
+  scripts/build_versions.py) printf '%s\\n' "$*" > "$RUNNER_TEMP/build.log"; exit 0 ;;
+esac
+exit 97
+`, {mode: 0o755});
+  fs.writeFileSync(path.join(bin, "cwebp"), "#!/bin/sh\necho 1.5.0\n", {mode: 0o755});
+  const run = (root, name, env) => spawnSync("bash", ["--noprofile", "--norc", "-p", "-e", "-o", "pipefail", "-c", stepScript(name)], {
+    cwd: root, encoding: "utf8",
+    env: {...process.env, BASH_ENV: "", PYTHONDONTWRITEBYTECODE: "1", PATH: `${bin}:${process.env.PATH}`, ...env}
+  });
+  try {
+    const trusted = tree("trusted");
+    const manifest = JSON.parse(fs.readFileSync(path.join(trusted, "versions.json"), "utf8"));
+    manifest.versions = manifest.versions.map((entry, index) => ({...entry, sha: String(index + 1).repeat(40)}));
+    fs.writeFileSync(path.join(trusted, "resolved-versions.json"), JSON.stringify(manifest));
+    const prepared = run(trusted, "Compute archived stage fingerprints", {
+      RUNNER_TEMP: path.join(directory, "prepare-temp"), GITHUB_OUTPUT: path.join(directory, "prepare-output")
+    });
+    assert.equal(prepared.status, 0, prepared.stderr);
+    const plan = JSON.parse(fs.readFileSync(path.join(trusted, "cache-plan.json"), "utf8"));
+    assert.ok(plan.versions.filter(entry => entry.archived).length > 0);
+
+    const build = (name, mutate) => {
+      const root = tree(name);
+      mutate?.(root);
+      fs.mkdirSync(path.join(root, "resolved"));
+      for (const file of ["resolved-versions.json", "cache-plan.json"]) {
+        fs.copyFileSync(path.join(trusted, file), path.join(root, "resolved", file));
+      }
+      return event => {
+        const temp = fs.mkdtempSync(path.join(directory, `${name}-${event}-`));
+        const result = run(root, "Build and validate all selected versions", {
+          EVENT_NAME: event, PREFIX: "staging", RUNNER_TEMP: temp,
+          SITE_ORIGIN: "https://staging.example/", HISTORICAL_ORIGIN: "https://history.example/"
+        });
+        return {result, temp};
+      };
+    };
+    // An OINK upgrade candidate: new theme pin, navigation and reformatted
+    // manifest (same entries), so every archived stage key differs.
+    const candidate = build("candidate", root => {
+      const goMod = path.join(root, "go.mod");
+      fs.writeFileSync(goMod, fs.readFileSync(goMod, "utf8").replace(/(github\.com\/pgsty\/oink )v[0-9.]+/, "$1v99.0.0"));
+      const nav = path.join(root, "data/docs_nav.json");
+      fs.writeFileSync(nav, JSON.stringify(JSON.parse(fs.readFileSync(nav, "utf8"))) + "\n");
+      const versions = path.join(root, "versions.json");
+      fs.writeFileSync(versions, JSON.stringify(JSON.parse(fs.readFileSync(versions, "utf8")), null, 4) + "\n");
+    });
+    for (const event of ["pull_request", "push"]) {
+      const {result, temp} = candidate(event);
+      assert.notEqual(result.status, 0, event);
+      assert.match(result.stderr, /stage inputs differ from prepared plan/, event);
+      assert.ok(!fs.existsSync(path.join(temp, "build.log")), `${event} must not build drifted stages`);
+    }
+    const {result, temp} = candidate("workflow_dispatch");
+    assert.equal(result.status, 0, result.stderr);
+    const own = JSON.parse(fs.readFileSync(path.join(temp, "cache-plan.json"), "utf8"));
+    const prepareKeys = Object.fromEntries(plan.versions.map(entry => [entry.id, entry.stageKey]));
+    for (const entry of own.versions.filter(entry => entry.archived)) {
+      assert.notEqual(entry.stageKey, prepareKeys[entry.id], entry.id);
+      assert.equal(entry.reusable, false, entry.id);
+    }
+    assert.notEqual(own.cacheKey, plan.cacheKey);
+    const command = fs.readFileSync(path.join(temp, "build.log"), "utf8");
+    assert.match(command, /^scripts\/build_versions\.py --resolved-manifest resolved\/resolved-versions\.json /);
+    assert.ok(command.includes(`--plan ${temp}/cache-plan.json`));
+    assert.match(command, /--asf-profile oink --asf-whoami asf-staging-oink/);
+    assert.doesNotMatch(command, /--skip-validation|--stage-only/);
+
+    // Unchanged inputs still satisfy the strict trusted-event comparison.
+    const unchanged = build("unchanged");
+    for (const event of ["pull_request", "push", "workflow_dispatch"]) {
+      const {result} = unchanged(event);
+      assert.equal(result.status, 0, `${event}: ${result.stderr}`);
     }
   } finally {
     fs.rmSync(directory, {recursive: true, force: true});

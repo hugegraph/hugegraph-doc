@@ -59,8 +59,10 @@ The wrapper derives the complete version menu from `versions.json` before
 starting Hugo. By default it renders latest only; archived releases link to
 their published pages. Add `--versions 1.7` (a comma-separated list) or
 `--all-versions` to stage those releases and render them natively at `/<id>/`
-in the same Hugo process; staged sources are cached under
-`HG_DOC_STAGE_DIR` (default `~/.cache/hugegraph-doc`). Additional Hugo arguments
+in the same Hugo process; reusable stages are cached under `cache/` in
+`HG_DOC_STAGE_DIR` (default `${XDG_CACHE_HOME:-~/.cache}/hugegraph-doc`), and each
+invocation mounts its own copy in a temporary directory that it removes on exit,
+so concurrent previews and builds do not interfere. Additional Hugo arguments
 are passed through unchanged, for example `scripts/hugo.sh server -p 8080`. Set
 `HG_DOC_SITE_ORIGIN` or `HG_DOC_HISTORICAL_ORIGIN` only when validating a
 publication origin.
@@ -91,7 +93,9 @@ selected version in a single Hugo process and validates the combined site once.
 Archived stages are reused only when the stage key (release SHA and staging
 inputs) and stage digest match, and each restored stage is validated again.
 Missing or invalid cache entries restage automatically; manual dispatches never
-read or write the stage cache. The trusted workflow on `master`
+read or write the stage or Hugo resource caches. Pull requests and pushes must
+reproduce the stage keys computed by the trusted `prepare` job, while a manual
+candidate plans its own keys because its stage inputs may differ from `master`. The trusted workflow on `master`
 resolves the candidate branch to an immutable SHA and reads its numeric `toolchain.json`
 pins as data. Its Go directive must match. Candidate scripts and tests run only in
 jobs with read-only repository permissions; the publication job consumes static artifacts

@@ -113,7 +113,10 @@ class SiteOutputSecurityTest(unittest.TestCase):
 
     def test_full_mode_archived_pages_are_noindex_without_hreflang(self) -> None:
         canonical = '<link rel="canonical" href="https://hugegraph.apache.org/1.7/docs/x/">'
-        json_ld = '<script type="application/ld+json">{"@graph":[{"@type":"WebPage"}]}</script>'
+        json_ld = (
+            '<script type="application/ld+json">{"@graph":[{"@type":"WebPage",'
+            '"url":"https://hugegraph.apache.org/1.7/docs/x/"}]}</script>'
+        )
         page = "1.7/docs/x/index.html"
         good = '<meta name="robots" content="noindex, follow">' + canonical + json_ld
         errors = self.full_errors({page: good}, page)
@@ -168,6 +171,323 @@ class SiteOutputSecurityTest(unittest.TestCase):
         self.assertNotIn("1.5/docs/x", errors)
         self.assertIn("broken internal href https://hugegraph.apache.org/1.7/docs/missing/", errors)
         self.assertIn("legacy /versions/ URL: /versions/1.7/docs/", errors)
+
+    @staticmethod
+    def shell_page(
+        page: str,
+        versions=("1.7",),
+        *,
+        robots: str | None = None,
+        title: str = "Guide | Apache HugeGraph",
+        h1: str = "Guide",
+        graph_type: str = "TechArticle",
+        language_urls: tuple[str, str] | None = None,
+        manifest: bool = True,
+        ai_enabled: bool = False,
+    ) -> str:
+        """Render a minimal page that satisfies the full shell contract."""
+        version, local = VALIDATOR.split_version_path(page, versions)
+        prefix = f"/{version}" if version else ""
+        local_url = "/" + local.removesuffix("index.html")
+        url = "https://hugegraph.apache.org" + prefix + local_url
+        english = local_url.removeprefix("/cn") if local_url.startswith("/cn/") else local_url
+        chinese = "/cn" + english
+        if robots is None:
+            robots = "noindex, follow" if version else "index, follow"
+        head = (
+            f"<title>{title}</title>"
+            f'<meta name="robots" content="{robots}">'
+            f'<link rel="canonical" href="{url}">'
+            '<script type="application/ld+json">'
+            + json.dumps({"@graph": [{"@type": graph_type, "url": url},
+                                     {"@type": "BreadcrumbList"}]})
+            + "</script>"
+        )
+        if not version:
+            head += "".join(
+                f'<link rel="alternate" hreflang="{code}" '
+                f'href="https://hugegraph.apache.org{path}">'
+                for code, path in (("en-US", english), ("zh-CN", chinese), ("x-default", english))
+            )
+        en_url, cn_url = language_urls or (prefix + english, prefix + chinese)
+        current = "zh-CN" if local.startswith("cn/") else "en-US"
+        boundary = {"available": ai_enabled, "url": "", "placements": {"page": False, "palette": False}}
+        actions = [
+            {"id": "open_chatgpt", **boundary},
+            {"id": "open_claude", **boundary},
+            {"id": "switch_language", "available": True, "options": [
+                {"id": "en-US", "title": "English", "url": en_url,
+                 "active": current == "en-US", "available": True},
+                {"id": "zh-CN", "title": "简体中文", "url": cn_url,
+                 "active": current == "zh-CN", "available": True},
+            ]},
+        ]
+        body = f"<main><svg><title>Icon</title></svg><h1>{h1}</h1></main>"
+        if manifest:
+            body += (
+                '<script id="td-action-manifest" type="application/json">'
+                + json.dumps({"actions": actions}) + "</script>"
+            )
+        return head + body
+
+    def shell_site(self, *pages: str, versions=("1.7",)) -> dict[str, str]:
+        files = {}
+        for page in pages:
+            version, local = VALIDATOR.split_version_path(page, versions)
+            prefix = f"{version}/" if version else ""
+            english = local.removeprefix("cn/")
+            for name in (prefix + english, prefix + "cn/" + english):
+                files[name] = self.shell_page(name, versions)
+        return files
+
+    def test_full_mode_accepts_complete_latest_and_archived_shell_pages(self) -> None:
+        files = self.shell_site("docs/x/index.html", "1.7/docs/x/index.html")
+        for page in files:
+            with self.subTest(page=page):
+                self.assertEqual(self.full_errors(files, page), "")
+
+    def test_docs_pages_require_page_title_and_nonempty_h1(self) -> None:
+        versions = ("1.0",)
+        for page in ("1.0/docs/index.html", "1.0/cn/docs/index.html"):
+            with self.subTest(page=page):
+                files = self.shell_site(page, versions=versions)
+                self.assertEqual(self.full_errors(files, page, versions), "")
+                # The headless release-1.0.0 Docs index rendered like this.
+                files[page] = self.shell_page(
+                    page, versions, title="Apache HugeGraph", h1="", graph_type="CollectionPage"
+                )
+                errors = self.full_errors(files, page, versions)
+                self.assertIn(
+                    f"{page}: Docs page needs one page-specific <title>, "
+                    "found ['Apache HugeGraph']",
+                    errors,
+                )
+                self.assertIn(
+                    f"{page}: Docs page needs non-empty <h1> headings, found 1 with 1 empty",
+                    errors,
+                )
+                files[page] = self.shell_page(page, versions, title=" ", h1="<span> </span>")
+                errors = self.full_errors(files, page, versions)
+                self.assertIn("page-specific <title>, found ['']", errors)
+                self.assertIn("found 1 with 1 empty", errors)
+        # Non-Docs pages keep their own title policy.
+        files = self.shell_site("blog/index.html")
+        files["blog/index.html"] = self.shell_page(
+            "blog/index.html", title="Apache HugeGraph", h1="", graph_type="CollectionPage"
+        )
+        self.assertNotIn("Docs page", self.full_errors(files, "blog/index.html"))
+
+    def test_shell_contracts_apply_to_archived_pages(self) -> None:
+        page = "1.7/docs/x/index.html"
+        files = self.shell_site(page)
+        files[page] = self.shell_page(page, manifest=False)
+        self.assertIn(f"{page}: missing action manifest", self.full_errors(files, page))
+        files[page] = self.shell_page(page, ai_enabled=True)
+        self.assertIn(f"{page}: open_chatgpt is externally enabled", self.full_errors(files, page))
+        files[page] = self.shell_page(page) + '<a href="https://claude.ai/new">ask</a>'
+        self.assertIn("assistant link is externally enabled", self.full_errors(files, page))
+
+    def test_language_switch_stays_within_the_page_edition(self) -> None:
+        files = self.shell_site("docs/x/index.html", "1.7/docs/x/index.html")
+        cases = {
+            # An archived page whose language switch opens latest.
+            ("1.7/docs/x/index.html", ("/docs/x/", "/1.7/cn/docs/x/")):
+                "language switch en-US leaves edition 1.7: /docs/x/",
+            ("1.7/cn/docs/x/index.html", ("/1.7/docs/x/", "/cn/docs/x/")):
+                "language switch zh-CN leaves edition 1.7: /cn/docs/x/",
+            ("1.7/docs/x/index.html", ("/1.7/cn/docs/x/", "/1.7/cn/docs/x/")):
+                "language switch en-US leaves edition 1.7: /1.7/cn/docs/x/",
+            ("docs/x/index.html", ("/docs/x/", "/1.7/cn/docs/x/")):
+                "language switch zh-CN leaves edition latest: /1.7/cn/docs/x/",
+            # Unbuilt configured versions are other editions too.
+            ("docs/x/index.html", ("/1.5/docs/x/", "/cn/docs/x/")):
+                "language switch en-US leaves edition latest: /1.5/docs/x/",
+            ("docs/x/index.html", ("https://example.com/docs/x/", "/cn/docs/x/")):
+                "language switch leaves the site: https://example.com/docs/x/",
+            ("1.7/docs/x/index.html", ("/1.7/docs/x/", "/1.7/cn/docs/gone/")):
+                "language switch target is missing: /1.7/cn/docs/gone/",
+        }
+        for (page, urls), expected in cases.items():
+            with self.subTest(page=page, urls=urls):
+                changed = dict(files)
+                changed[page] = self.shell_page(page, language_urls=urls)
+                self.assertIn(f"{page}: {expected}", self.full_errors(changed, page))
+
+        page = "1.7/docs/x/index.html"
+        changed = dict(files)
+        changed[page] = self.shell_page(page).replace(
+            '"id": "switch_language"', '"id": "switch_language_disabled"'
+        )
+        self.assertIn(f"{page}: language switch contract missing", self.full_errors(changed, page))
+        changed[page] = self.shell_page(page).replace('"active": true', '"active": false')
+        self.assertIn("language switch active option mismatch: en-US",
+                      self.full_errors(changed, page))
+
+    def test_json_ld_primary_node_names_the_page(self) -> None:
+        files = self.shell_site("docs/x/index.html")
+        page = "docs/x/index.html"
+        for graph_type, expected in (
+            ("WebSite", "JSON-LD primary @type 'WebSite' does not match a content page"),
+            ("Thing", "JSON-LD primary @type 'Thing' is unexpected"),
+        ):
+            with self.subTest(graph_type=graph_type):
+                changed = dict(files, **{page: self.shell_page(page, graph_type=graph_type)})
+                self.assertIn(expected, self.full_errors(changed, page))
+        changed = dict(files, **{page: self.shell_page(page).replace(
+            '"url": "https://hugegraph.apache.org/docs/x/"',
+            '"url": "https://hugegraph.apache.org/docs/y/"')})
+        self.assertIn("JSON-LD @graph needs one node with url "
+                      "https://hugegraph.apache.org/docs/x/, found 0",
+                      self.full_errors(changed, page))
+        home = self.shell_site("index.html")
+        self.assertIn("does not match a home page", self.full_errors(home, "index.html"))
+        home["index.html"] = self.shell_page("index.html", graph_type="WebSite")
+        self.assertEqual(self.full_errors(home, "index.html"), "")
+
+    def test_latest_robots_index_regular_pages_and_noindex_print(self) -> None:
+        files = self.shell_site("docs/x/index.html")
+        files["docs/x/index.html"] = self.shell_page(
+            "docs/x/index.html", robots="noindex, follow"
+        )
+        self.assertIn(
+            "docs/x/index.html: latest page robots ['noindex,follow'] != ['index,follow']",
+            self.full_errors(files, "docs/x/index.html"),
+        )
+        print_page = (
+            '<title>Guide | Apache HugeGraph</title><h1>Guide</h1>'
+            '<meta name="robots" content="index, follow">'
+            '<link rel="canonical" href="https://hugegraph.apache.org/docs/x/">'
+        )
+        files["_print/docs/x/index.html"] = print_page
+        self.assertIn(
+            "_print/docs/x/index.html: latest page robots ['index,follow'] != "
+            "['noindex,nofollow']",
+            self.full_errors(files, "_print/docs/x/index.html"),
+        )
+
+    def test_unbuilt_version_link_exception_is_limited_to_configured_paths(self) -> None:
+        files = self.shell_site("docs/x/index.html")
+        files["docs/x/index.html"] = self.shell_page("docs/x/index.html") + (
+            '<a href="https://hugegraph.apache.org/1.5/docs/x/">1.5</a>'
+            '<a href="https://hugegraph.apache.org/9.9/docs/">9.9</a>'
+        )
+        errors = self.full_errors(files, "docs/x/index.html")
+        self.assertNotIn("/1.5/docs/x/", errors)
+        self.assertIn("broken internal href https://hugegraph.apache.org/9.9/docs/", errors)
+        self.assertEqual(VALIDATOR.unbuilt_version_roots(("1.7",)), ("1.5", "1.3", "1.0"))
+        self.assertEqual(VALIDATOR.unbuilt_version_roots(("1.7", "1.5", "1.3", "1.0")), ())
+
+    def test_archived_version_roots_fail_on_malformed_metadata(self) -> None:
+        malformed = {
+            "invalid JSON": "{",
+            "versions is not a list": json.dumps({"versions": {}}),
+            "empty versions": json.dumps({"versions": []}),
+            "entry is not an object": json.dumps({"versions": ["1.7"]}),
+            "missing publishPath": json.dumps({"versions": [{"id": "1.7"}]}),
+            "unsafe publishPath": json.dumps({"versions": [{"publishPath": "../1.7"}]}),
+            "nested publishPath": json.dumps({"versions": [{"publishPath": "a/1.7"}]}),
+        }
+        for name, text in malformed.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp_name:
+                root = pathlib.Path(temp_name)
+                (root / "build-metadata").mkdir()
+                (root / "build-metadata/versions.json").write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    VALIDATOR.archived_version_roots(root)
+                result = subprocess.run(
+                    [sys.executable, str(VALIDATOR_PATH), str(root),
+                     "https://hugegraph.apache.org/"],
+                    check=False, capture_output=True, text=True,
+                )
+                self.assertEqual(result.returncode, 1)
+                self.assertIn("build-metadata/versions.json", result.stdout)
+
+    def test_archived_home_aliases_refresh_to_their_own_docs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name)
+
+            def alias(page: str, target: str) -> None:
+                path = root / page
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(
+                    f'<meta http-equiv="refresh" content="0; url={target}">',
+                    encoding="utf-8",
+                )
+
+            versions = ("1.7", "1.5", "1.3", "1.0")
+            for version in versions:
+                alias(f"{version}/index.html", f"/{version}/docs/")
+                alias(f"{version}/cn/index.html",
+                      f"https://hugegraph.apache.org/{version}/cn/docs/")
+            base = "https://hugegraph.apache.org/"
+            self.assertEqual(VALIDATOR.archived_home_alias_errors(root, base, versions), [])
+            alias("1.5/index.html", "/docs/")
+            alias("1.0/cn/index.html", "/1.0/docs/")
+            (root / "1.3/index.html").write_text("<main>home</main>", encoding="utf-8")
+            self.assertEqual(
+                VALIDATOR.archived_home_alias_errors(root, base, versions),
+                [
+                    "1.5/index.html: archived home must refresh to "
+                    "https://hugegraph.apache.org/1.5/docs/, found '/docs/'",
+                    "1.3/index.html: archived home must refresh to "
+                    "https://hugegraph.apache.org/1.3/docs/, found None",
+                    "1.0/cn/index.html: archived home must refresh to "
+                    "https://hugegraph.apache.org/1.0/cn/docs/, found '/1.0/docs/'",
+                ],
+            )
+
+    def test_sitemap_index_and_members_are_complete(self) -> None:
+        base = "https://hugegraph.apache.org/"
+        namespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
+
+        def write(root, name, kind, locations):
+            path = root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            item = "sitemap" if kind == "sitemapindex" else "url"
+            path.write_text(
+                f'<?xml version="1.0"?><{kind} xmlns="{namespace}">'
+                + "".join(f"<{item}><loc>{base}{loc}</loc></{item}>" for loc in locations)
+                + f"</{kind}>",
+                encoding="utf-8",
+            )
+
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name)
+            for page in ("docs/index.html", "cn/docs/index.html", "1.7/docs/index.html"):
+                (root / page).parent.mkdir(parents=True, exist_ok=True)
+                (root / page).write_text("<main></main>", encoding="utf-8")
+            indexable = {base + "docs/", base + "cn/docs/"}
+            write(root, "sitemap.xml", "sitemapindex", ["en/sitemap.xml", "cn/sitemap.xml"])
+            write(root, "en/sitemap.xml", "urlset", ["docs/"])
+            write(root, "cn/sitemap.xml", "urlset", ["cn/docs/"])
+            parts = urllib.parse.urlsplit(base)
+            self.assertEqual(
+                VALIDATOR.sitemap_errors(root, base, parts, ("1.7",), indexable), []
+            )
+            write(root, "sitemap.xml", "urlset", ["docs/"])
+            write(root, "en/sitemap.xml", "urlset", ["1.7/docs/"])
+            write(root, "cn/sitemap.xml", "sitemapindex", ["cn/docs/"])
+            errors = VALIDATOR.sitemap_errors(root, base, parts, ("1.7",), indexable)
+            self.assertIn(
+                f"sitemap.xml: expected <sitemapindex>, found {{{namespace}}}urlset", errors
+            )
+            self.assertIn(f"en/sitemap.xml: archived noindex location: {base}1.7/docs/", errors)
+            self.assertIn(f"en/sitemap.xml: indexable page is missing: {base}docs/", errors)
+            self.assertIn(
+                f"cn/sitemap.xml: expected <urlset>, found {{{namespace}}}sitemapindex", errors
+            )
+            write(root, "sitemap.xml", "sitemapindex", ["en/sitemap.xml"])
+            write(root, "en/sitemap.xml", "urlset", ["docs/", "docs/", "docs/extra/"])
+            errors = VALIDATOR.sitemap_errors(root, base, parts, ("1.7",), indexable)
+            self.assertIn(
+                f"sitemap.xml: members ['{base}en/sitemap.xml'] != "
+                f"['{base}en/sitemap.xml', '{base}cn/sitemap.xml']",
+                errors,
+            )
+            self.assertIn("en/sitemap.xml: duplicate sitemap locations", errors)
+            self.assertIn(
+                f"en/sitemap.xml: location is not an indexable page: {base}docs/extra/", errors
+            )
 
     def test_version_paths_and_roots(self) -> None:
         self.assertEqual(VALIDATOR.split_version_path("1.7/cn/docs/x", ("1.7",)), ("1.7", "cn/docs/x"))

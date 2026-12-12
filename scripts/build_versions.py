@@ -110,22 +110,51 @@ def stage_all(args, manifest, entries):
     return results
 
 
+def overlaps(first, second):
+    return first == second or first in second.parents or second in first.parents
+
+
+def require_disjoint_directories(args):
+    """Fail before any cleanup when removable trees could hit a cache."""
+    stages, cache = args.stages.resolve(), args.cache_dir.resolve()
+    paths = [stages, cache] + ([args.output.resolve()] if args.output else [])
+    for index, first in enumerate(paths):
+        for second in paths[index + 1:]:
+            if overlaps(first, second):
+                raise ValueError("stage, cache and output directories must not overlap")
+    configured = os.environ.get("HUGO_CACHEDIR")
+    if configured:
+        hugo_cache = Path(configured).expanduser().resolve()
+        if any(overlaps(hugo_cache, path) for path in paths):
+            raise ValueError(
+                "HUGO_CACHEDIR must not overlap the stage, cache or output directories")
+
+
+def require_reusable_cache(args, entries):
+    """Every selected archive must have an exact, complete cache receipt.
+
+    CI saves the stage cache under the plan's immutable key after this script
+    succeeds, so a missing or partial receipt must fail the build instead of
+    publishing an incomplete cache under a complete key.
+    """
+    missing = [entry["id"] for entry in entries
+               if entry["archived"] and not version_cache.reusable(args.cache_dir, entry)]
+    if missing:
+        raise RuntimeError(f"stage cache is incomplete for: {', '.join(missing)}")
+
+
 def execute(args):
     if not 1 <= args.workers <= 2:
         raise ValueError("workers must be between 1 and 2")
     manifest = versioning.load_resolved_manifest(args.resolved_manifest)
     entries = selected_entries(manifest, json.loads(args.plan.read_text()))
-    stages, cache = args.stages.resolve(), args.cache_dir.resolve()
-    paths = [stages, cache] + ([args.output.resolve()] if args.output else [])
-    for index, first in enumerate(paths):
-        for second in paths[index + 1:]:
-            if first == second or first in second.parents or second in first.parents:
-                raise ValueError("stage, cache and output directories must not overlap")
+    require_disjoint_directories(args)
     started = time.monotonic()
     results = stage_all(args, manifest, entries)
     print(f"timing stages: {time.monotonic() - started:.3f}s "
           f"({', '.join(f'{k}={v}' for k, v in sorted(results.items())) or 'latest only'})",
           flush=True)
+    require_reusable_cache(args, entries)
     if args.stage_only:
         return
     script = str(versioning.ROOT / "scripts/versioning.py")
@@ -145,6 +174,8 @@ def execute(args):
     if args.historical_origin:
         validate += ["--historical-origin", args.historical_origin]
     subprocess.run(validate, cwd=versioning.ROOT, check=True)
+    # Validation must not have disturbed the receipts CI is about to save.
+    require_reusable_cache(args, entries)
     print(f"timing total: {time.monotonic() - started:.3f}s", flush=True)
 
 

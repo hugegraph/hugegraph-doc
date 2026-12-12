@@ -135,7 +135,7 @@ class BuildVersionsTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "workers must be between 1 and 2"):
                     build_versions.execute(self.args)
 
-    def run_execute(self, entries, *, stage=None, ensure=None):
+    def run_execute(self, entries, *, stage=None, ensure=None, reusable=True):
         manifest = {"repository": "https://example.org/docs.git", "versions": entries}
         plan = [dict(e, stageKey="b" * 64) if e["archived"] else dict(e) for e in entries]
         self.args.plan.write_text(json.dumps({"versions": plan}))
@@ -144,7 +144,11 @@ class BuildVersionsTest(unittest.TestCase):
                                side_effect=lambda path, label: path) as prepare, \
              mock.patch.object(build_versions.versioning, "ensure_commit", side_effect=ensure) as commit, \
              mock.patch.object(build_versions, "stage_version", side_effect=stage or (lambda e, a: "staged")) as staged, \
+             mock.patch.object(build_versions.version_cache, "reusable",
+                               side_effect=reusable if callable(reusable) else lambda c, e: reusable), \
+             mock.patch.dict(build_versions.os.environ, {}, clear=False), \
              mock.patch.object(build_versions.subprocess, "run") as run:
+            build_versions.os.environ.pop("HUGO_CACHEDIR", None)
             build_versions.execute(self.args)
         prepare.assert_called_once_with(self.args.stages, "stage directory")
         return commit, staged, run
@@ -221,6 +225,62 @@ class BuildVersionsTest(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "must not overlap"):
                         build_versions.execute(self.args)
                     prepare.assert_not_called()
+
+    def test_hugo_cache_overlap_rejected_before_cleanup(self):
+        self.args.plan.write_text(json.dumps({"versions": [LATEST]}))
+        for hugo_cache in (self.root / "stages", self.root / "stages" / "hugo",
+                           self.root / "site", self.root, self.root / "cache" / "hugo"):
+            with self.subTest(hugo_cache=hugo_cache), \
+                 mock.patch.dict(build_versions.os.environ, {"HUGO_CACHEDIR": str(hugo_cache)}), \
+                 mock.patch.object(build_versions.versioning, "load_resolved_manifest",
+                                   return_value={"versions": [LATEST]}), \
+                 mock.patch.object(build_versions.versioning, "prepare_output_directory") as prepare, \
+                 mock.patch.object(build_versions.subprocess, "run") as run:
+                with self.assertRaisesRegex(ValueError, "HUGO_CACHEDIR must not overlap"):
+                    build_versions.execute(self.args)
+                # prepare_output_directory is the only cleanup path.
+                prepare.assert_not_called()
+                run.assert_not_called()
+        with mock.patch.dict(build_versions.os.environ, {"HUGO_CACHEDIR": str(self.root / "hugo")}), \
+             mock.patch.object(build_versions.versioning, "load_resolved_manifest",
+                               return_value={"versions": [LATEST]}), \
+             mock.patch.object(build_versions.versioning, "prepare_output_directory",
+                               side_effect=lambda path, label: path), \
+             mock.patch.object(build_versions.subprocess, "run") as run:
+            build_versions.execute(self.args)
+        self.assertEqual(self.commands(run), ["build", "validate"])
+
+    def test_incomplete_stage_cache_fails_before_cache_can_be_saved(self):
+        entries = [LATEST, archived("1.7"), archived("1.5", "c")]
+        for index, missing in enumerate(({"1.5"}, {"1.7", "1.5"})):
+            with self.subTest(missing=missing):
+                self.args.stages = self.root / f"stages-{index}"
+                with self.assertRaisesRegex(RuntimeError, "stage cache is incomplete for: "
+                                            + ", ".join(v for v in ("1.7", "1.5") if v in missing)):
+                    self.run_execute(entries, reusable=lambda cache, entry: entry["id"] not in missing)
+        self.args.stage_only, self.args.output = True, None
+        self.args.stages = self.root / "stages-only"
+        with self.assertRaisesRegex(RuntimeError, "incomplete for: 1.7"):
+            self.run_execute([LATEST, archived("1.7")], reusable=False)
+
+    def test_complete_stage_cache_is_checked_with_planned_keys(self):
+        seen = []
+
+        def reusable(cache, entry):
+            seen.append((cache, entry["id"], entry["stageKey"]))
+            return True
+
+        _, _, run = self.run_execute([LATEST, archived("1.7")], reusable=reusable)
+        self.assertEqual(self.commands(run), ["build", "validate"])
+        # Checked after staging and again after the site validated.
+        self.assertEqual(seen, [(self.args.cache_dir, "1.7", "b" * 64)] * 2)
+
+    def test_real_cache_receipts_gate_success(self):
+        """An empty cache directory can never pass the completeness check."""
+        entry = dict(archived("1.7"), stageKey="b" * 64)
+        with self.assertRaisesRegex(RuntimeError, "incomplete for: 1.7"):
+            build_versions.require_reusable_cache(self.args, [dict(LATEST), entry])
+        build_versions.require_reusable_cache(self.args, [dict(LATEST)])
 
     def test_bounded_workers_collect_failures_and_finish_other_versions(self):
         entries = [LATEST] + [archived(f"1.{i}") for i in range(4)]

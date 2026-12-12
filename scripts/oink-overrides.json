@@ -239,5 +239,35 @@
     "layouts/index.html": "2beed9a14c6cca6da64396f6d49839cfd100d74db9e67cb9ad16c3adc2d16b0a",
     "layouts/landing.html": "073148bdbea02e8d4e5bd3cfc61c1efdc9213de73345a6027ba242eff014d8a7",
     "layouts/landing.print.html": "073148bdbea02e8d4e5bd3cfc61c1efdc9213de73345a6027ba242eff014d8a7"
-  }
+  },
+  "overrides": [
+    "i18n/en.yaml",
+    "i18n/zh-cn.yaml",
+    "layouts/404.html",
+    "layouts/_partials/actions/manifest.html",
+    "layouts/_partials/backlinks-sources.html",
+    "layouts/_partials/backlinks.html",
+    "layouts/_partials/code/register-id.html",
+    "layouts/_partials/content/field-anchor.html",
+    "layouts/_partials/content/image-zoom-config.html",
+    "layouts/_partials/content/render.html",
+    "layouts/_partials/css/bundle.html",
+    "layouts/_partials/footer.html",
+    "layouts/_partials/hooks/body-end.html",
+    "layouts/_partials/hooks/head-end.html",
+    "layouts/_partials/navbar.html",
+    "layouts/_partials/print/page-content.html",
+    "layouts/_partials/search/index-array.txt",
+    "layouts/_partials/section-index.html",
+    "layouts/_partials/shell/config.html",
+    "layouts/_partials/shell/docs-nav-sections.html",
+    "layouts/_partials/shell/docs-sidebar-tree.html",
+    "layouts/_partials/shell/search-enabled.html",
+    "layouts/_partials/shell/sidebar-panel.html",
+    "layouts/_partials/shell/toc.html",
+    "layouts/_shortcodes/tabs.html",
+    "layouts/index.html",
+    "layouts/landing.html",
+    "layouts/landing.print.html"
+  ]
 }

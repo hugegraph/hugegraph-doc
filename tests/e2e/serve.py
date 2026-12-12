@@ -39,9 +39,12 @@ def redirect_rules(directory):
 
 class ArtifactHandler(SimpleHTTPRequestHandler):
     rules = ()
+    # Apache serves SVG as an image whatever the host's mime.types says.
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".svg": "image/svg+xml"}
 
     def send_head(self):
         path = urlsplit(self.path).path
+        # Apache applies RedirectMatch rules in file order; the first match wins.
         for status, pattern, target in self.rules:
             match = pattern.search(path)
             if not match:

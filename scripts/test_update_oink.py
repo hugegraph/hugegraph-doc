@@ -60,7 +60,7 @@ class UpgradeInventoryTest(unittest.TestCase):
     def test_baseline_check_never_requires_toolchain_or_compiles(self):
         with tempfile.TemporaryDirectory() as directory:
             baseline = Path(directory) / "baseline.json"
-            baseline.write_text(json.dumps({"version": "v1.2.0", "files": {}}))
+            baseline.write_text(json.dumps({"version": "v1.2.0", "files": {}, "overrides": []}))
             with patch.object(update_oink, "BASELINE", baseline), \
                  patch.object(update_oink, "download_locked", return_value={"Version": "v1.2.0", "Dir": directory}), \
                  patch.object(update_oink, "verify_hugo_graph"), \
@@ -618,6 +618,85 @@ class CollisionAndToolTest(unittest.TestCase):
                              {"assets/js/language-preference.js", "layouts/_partials/navbar.html", "i18n/zh-cn.toml"})
             self.assertEqual(update_oink.new_collisions(root, prior, target), ["assets/js/language-preference.js"])
             self.assertEqual(update_oink.new_collisions(root, target, target), [])
+
+    def check_baseline(self, root, upstream, baseline):
+        path = root / "baseline.json"
+        path.write_text(json.dumps(baseline))
+        with patch.object(update_oink, "ROOT", root), patch.object(update_oink, "BASELINE", path), \
+             patch.object(update_oink, "download_locked", return_value={"Version": baseline["version"], "Dir": str(upstream)}), \
+             patch.object(update_oink, "verify_hugo_graph"), \
+             patch("sys.argv", ["update", "--check-baseline"]):
+            update_oink.main()
+
+    def watched_fixture(self, base):
+        """A site whose only override shadows a non-watched partial."""
+        root, upstream = base / "site", base / "theme"
+        watched = "assets/js/language-preference.js"
+        self.assertIn(watched, update_oink.WATCH)
+        for tree, paths in ((upstream, (watched, "layouts/_partials/navbar.html")),
+                            (root, ("layouts/_partials/navbar.html", "assets/js/hg-language-preference.js"))):
+            for path in paths:
+                (tree / path).parent.mkdir(parents=True, exist_ok=True)
+                (tree / path).write_text(f"{tree.name} {path}")
+        files = update_oink.snapshot(root, upstream)
+        overrides = update_oink.same_name_overrides(root, upstream)
+        baseline = json.loads(update_oink.baseline_document("v1.9.0", files, overrides))
+        return root, upstream, watched, baseline
+
+    def test_check_baseline_rejects_new_shadow_of_already_watched_upstream_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, upstream, watched, baseline = self.watched_fixture(Path(directory))
+            self.assertIn(watched, baseline["files"])
+            self.assertEqual(baseline["overrides"], ["layouts/_partials/navbar.html"])
+            self.check_baseline(root, upstream, baseline)
+            # The watched hash is unchanged by a local shadow, so only the
+            # separate override set can notice that Hugo now ignores upstream.
+            (root / watched).parent.mkdir(parents=True, exist_ok=True)
+            (root / watched).write_text("local controller")
+            self.assertEqual(update_oink.snapshot(root, upstream), baseline["files"])
+            with self.assertRaisesRegex(ValueError, f"unreviewed same-name override: {watched}"):
+                self.check_baseline(root, upstream, baseline)
+
+    def test_check_baseline_requires_exact_override_set(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, upstream, watched, baseline = self.watched_fixture(Path(directory))
+            stale = {**baseline, "overrides": baseline["overrides"] + [watched]}
+            with self.assertRaisesRegex(ValueError, f"removed same-name override: {watched}"):
+                self.check_baseline(root, upstream, stale)
+            legacy = {key: value for key, value in baseline.items() if key != "overrides"}
+            with self.assertRaisesRegex(ValueError, "no reviewed \"overrides\" list"):
+                self.check_baseline(root, upstream, legacy)
+
+    def test_full_acceptance_writes_sorted_override_set(self):
+        with tempfile.TemporaryDirectory() as directory:
+            base = Path(directory)
+            root, upstream, watched, baseline = self.watched_fixture(base)
+            for name in ("go.mod", "go.sum"):
+                (root / name).write_text(name)
+            (root / watched).write_text("local controller")
+            path = root / "baseline.json"
+            path.write_text(json.dumps(baseline))
+            with patch.object(update_oink, "ROOT", root), patch.object(update_oink, "BASELINE", path), \
+                 patch.object(update_oink, "check_toolchain", return_value={}), patch.object(update_oink, "preflight"), \
+                 patch.object(update_oink, "locked_version", return_value="v1.9.0"), patch.object(update_oink, "resume_checksums"), \
+                 patch.object(update_oink, "download_locked", return_value={"Dir": str(upstream)}), \
+                 patch.object(update_oink, "verify_hugo_graph", return_value="verified"), \
+                 patch.object(update_oink, "capture_before"), patch.object(update_oink, "validate"), \
+                 patch.object(update_oink, "performance_comparison", return_value={}), \
+                 patch.object(update_oink.tempfile, "mkdtemp", return_value=str(base / "artifacts")):
+                # An added override needs the same explicit review as a hash change.
+                with patch("sys.argv", ["update", "v1.9.0"]), self.assertRaisesRegex(ValueError, "review required"):
+                    update_oink.main()
+                self.assertEqual(json.loads(path.read_text()), baseline)
+                report = json.loads((base / "artifacts/review.json").read_text())
+                self.assertEqual(report["overrideChanges"], [f"unreviewed same-name override: {watched}"])
+                with patch("sys.argv", ["update", "v1.9.0", "--resume", "--accept-reviewed",
+                                        "--work-dir", str(base / "artifacts")]):
+                    update_oink.main()
+            accepted = json.loads(path.read_text())
+            self.assertEqual(accepted["overrides"], sorted([watched, "layouts/_partials/navbar.html"]))
+            self.assertEqual(accepted["files"], update_oink.snapshot(root, upstream))
+            self.check_baseline(root, upstream, accepted)
 
     def test_python_bin_selects_the_validation_interpreter(self):
         with patch.dict(os.environ, {"PYTHON_BIN": "/opt/python3.13"}):

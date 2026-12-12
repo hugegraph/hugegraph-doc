@@ -266,6 +266,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends webp
       - name: Cache Hugo resources
+        # Manual candidates start from an empty /tmp/hugo-resources and never
+        # read or write the shared resource cache.
+        if: github.event_name != 'workflow_dispatch'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ env.HUGO_CACHEDIR }}
@@ -302,15 +305,26 @@ jobs:
       - name: Build and validate all selected versions
         env:
           OINK_PYTHON: python3
+          EVENT_NAME: ${{ github.event_name }}
           PREFIX: ${{ needs.prepare.outputs.artifact_prefix }}
           SITE_ORIGIN: ${{ needs.prepare.outputs.site_origin }}
           HISTORICAL_ORIGIN: ${{ needs.prepare.outputs.historical_origin }}
         run: |
+          # Pull requests and pushes must reproduce the stage keys prepared by
+          # the trusted planner, which also select the shared cache. A manual
+          # candidate may change stage inputs (go.mod, versions.json, staging
+          # code, navigation) relative to master's planner, never uses that
+          # cache and therefore plans its own keys. Source SHA, toolchain,
+          # selection, origins and publication target still come from prepare.
+          expected=()
+          if [[ "$EVENT_NAME" != workflow_dispatch ]]; then
+            expected=(--expected-plan resolved/cache-plan.json)
+          fi
           python3 scripts/version_cache.py plan \
             --resolved-manifest resolved/resolved-versions.json \
             --webp-version "$(cwebp -version)" \
             --cache-dir "$RUNNER_TEMP/stage-cache" --output "$RUNNER_TEMP/cache-plan.json" \
-            --expected-plan resolved/cache-plan.json
+            "${expected[@]}"
           extra=()
           if [[ "$PREFIX" == staging ]]; then
             extra+=(--asf-profile oink --asf-whoami asf-staging-oink)

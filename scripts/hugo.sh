@@ -7,9 +7,10 @@ usage() {
     "       scripts/hugo.sh build [--all-versions | --versions <csv>] [Hugo arguments...]" \
     "" \
     "Without a version option only latest is rendered, which keeps previews fast." \
-    "Archived versions are staged from versions.json (cached under" \
-    "\${HG_DOC_STAGE_DIR:-\${XDG_CACHE_HOME:-\$HOME/.cache}/hugegraph-doc}) and" \
-    "rendered with latest in one Hugo process."
+    "Archived versions are staged from versions.json and rendered with latest in" \
+    "one Hugo process. Reusable stages are cached under" \
+    "\${HG_DOC_STAGE_DIR:-\${XDG_CACHE_HOME:-\$HOME/.cache}/hugegraph-doc}/cache;" \
+    "each invocation mounts its own copy in a temporary directory removed on exit."
 }
 
 if [ "$#" -eq 0 ]; then
@@ -101,17 +102,19 @@ python_bin=${PYTHON_BIN:-python3}
 hugo_bin=${HUGO_BIN:-hugo}
 temp_dir=$(mktemp -d "${TMPDIR:-/tmp}/hugegraph-hugo.XXXXXX")
 config_file=$temp_dir/version-config.json
+# Mounted stages belong to this invocation only, so a concurrent build cannot
+# replace the stages a running server reads. The persistent cache is shared.
+stages=$temp_dir/stages
 cleanup() {
+  # find does not follow symbolic links, so only this directory is removed.
   if [ -d "$temp_dir" ]; then
-    rm -f -- "$config_file" "$temp_dir/resolved.json" "$temp_dir/plan.json"
-    if [ -d "$temp_dir/docs_nav_versions" ]; then
-      rm -f -- "$temp_dir"/docs_nav_versions/*.json
-      rmdir -- "$temp_dir/docs_nav_versions"
-    fi
-    rmdir -- "$temp_dir"
+    find "$temp_dir" -depth -delete
   fi
 }
-trap cleanup 0 HUP INT TERM
+trap cleanup 0
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if [ -n "$versions" ]; then
   if [ "$versions" = all ]; then
@@ -133,7 +136,7 @@ if [ -n "$versions" ]; then
     --resolved-manifest "$temp_dir/resolved.json" \
     --plan "$temp_dir/plan.json" \
     --cache-dir "$stage_root/cache" \
-    --stages "$stage_root/stages"
+    --stages "$stages"
 fi
 
 (
@@ -141,7 +144,7 @@ fi
     --site-origin "$site_origin" \
     --output "$config_file"
   if [ -n "$versions" ]; then
-    set -- "$@" --select "$versions" --stages "$stage_root/stages"
+    set -- "$@" --select "$versions" --stages "$stages"
   fi
   if [ -n "${HG_DOC_HISTORICAL_ORIGIN:-}" ]; then
     set -- "$@" --historical-origin "$HG_DOC_HISTORICAL_ORIGIN"

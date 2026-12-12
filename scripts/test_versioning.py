@@ -34,6 +34,22 @@ def _write_page(root: Path, relative: str, body: str = "<html></html>") -> Path:
     return target
 
 
+def _write_build_metadata(site: Path, manifest: dict, origin: str, versions=None) -> None:
+    """Write the build-metadata/versions.json a native build publishes."""
+    items = []
+    for entry in manifest["versions"]:
+        if versions is not None and entry["id"] not in versions:
+            continue
+        item = dict(entry, sha="a" * 40)
+        item["baseURL"] = versioning.base_url(origin, entry["publishPath"])
+        items.append(item)
+    _write_page(
+        site,
+        "build-metadata/versions.json",
+        json.dumps({"schemaVersion": 2, "hugoProcesses": 1, "versions": items}),
+    )
+
+
 class VersionUrlTest(unittest.TestCase):
     def test_version_urls_preserve_language_and_order(self) -> None:
         manifest = {
@@ -1224,7 +1240,8 @@ class VersionUrlTest(unittest.TestCase):
                 + "[d](/docs/missing/)\n"
                 # Front-matter aliases count as published routes.
                 + "[e](/docs/old-config/)\n"
-                + '<a href="/cn/docs/config/">cn</a>\n'
+                # Raw HTML bypasses Hugo's link hook, so it names the release.
+                + '<a href="/1.3/cn/docs/config/">cn</a>\n'
                 # Only Docs destinations are rewritten.
                 + "[f](https://hugegraph.apache.org/blog/)\n",
             )
@@ -2235,7 +2252,7 @@ class VersionUrlTest(unittest.TestCase):
         ]
 
         def write_index(site, key, refs, *, digest=None):
-            body = json.dumps([{"ref": ref} for ref in refs]).encode()
+            body = json.dumps([{"ref": ref, "title": "Page"} for ref in refs]).encode()
             name = f"offline-search-index.{key}.{digest or hashlib.md5(body).hexdigest()}.json"
             (site / name).write_bytes(body)
             return site / name
@@ -2303,6 +2320,7 @@ class VersionUrlTest(unittest.TestCase):
         manifest = versioning.load_manifest(versioning.ROOT / "versions.json")
         with tempfile.TemporaryDirectory() as temp_name:
             site = Path(temp_name) / "site"
+            _write_build_metadata(site, manifest, ORIGIN)
             for entry in manifest["versions"]:
                 root = site / entry["publishPath"]
                 for relative in ("docs", "cn/docs"):
@@ -2327,6 +2345,979 @@ class VersionUrlTest(unittest.TestCase):
             routes["pages"]["en:archived-only"],
             {"latest": None, "1.7": "docs/archived-only/", "1.5": None, "1.3": None, "1.0": None},
         )
+
+
+BOM = chr(0xFEFF)
+HISTORY_INDEX = (
+    "\n---\n"
+    'title: "Documentation"\n'
+    'linkTitle: "Documentation"\n'
+    "menu:\n"
+    "  main:\n"
+    "    weight: 20\n"
+    "---\n\n"
+    "Welcome to HugeGraph docs\n"
+)
+
+
+def _manifest() -> dict:
+    return versioning.load_manifest(versioning.ROOT / "versions.json")
+
+
+def _option(entry, url, *, active=False, equivalent=False, fallback=False):
+    return {
+        "active": active, "available": True, "disabledReason": "",
+        "equivalent": equivalent, "fallback": fallback,
+        "id": entry["id"], "title": entry["name"], "url": url,
+    }
+
+
+def _shell_page(actions: list[dict], *, notice: str = "", links: str = "") -> str:
+    image = ORIGIN + "img/social.png"
+    manifest = json.dumps({"actions": actions}, ensure_ascii=False)
+    return (
+        "<html><head>"
+        f'<meta property="og:image" content="{image}">'
+        f'<meta name="twitter:image" content="{image}">'
+        "</head><body>"
+        + notice
+        + links
+        + f'<script type="application/json" id="td-action-manifest">{manifest}</script>'
+        "</body></html>"
+    )
+
+
+def _language_switch(en_url: str, cn_url: str, current: str) -> dict:
+    return {
+        "id": "switch_language",
+        "available": True,
+        "options": [
+            {"id": "en-US", "title": "English", "url": en_url,
+             "active": current == "en-US", "available": True, "disabledReason": ""},
+            {"id": "zh-CN", "title": "简体中文", "url": cn_url,
+             "active": current == "zh-CN", "available": True, "disabledReason": ""},
+        ],
+    }
+
+
+def _version_links(options: list[dict]) -> str:
+    return "".join(
+        f'<a data-hg-version-id="{option["id"]}" href="{option["url"]}"'
+        f' data-hg-version-equivalent="{str(option["equivalent"]).lower()}"'
+        f' data-hg-version-fallback="{str(option["fallback"]).lower()}"'
+        + (' aria-current="page"' if option["active"] else "")
+        + f'>{option["title"]}</a>'
+        for option in options
+    )
+
+
+ARCHIVE_NOTICE = (
+    '<div class="td-page-notice td-page-notice--primary" role=note><p>'
+    '<i class="fa-solid fa-box-archive td-page-notice__icon" aria-hidden=true></i> '
+    "This page is an archived copy from version 1.7. For up-to-date documentation, "
+    'see the <a href=/tags/ data-td-link=latest>latest version (latest)</a>.</p></div>'
+)
+
+
+class FrontMatterTest(unittest.TestCase):
+    def test_yaml_frontmatter_accepts_bom_blank_lines_and_complete_delimiters(self) -> None:
+        cases = {
+            "plain": ("---\ntitle: A\n---\nbody", 0),
+            "blank lines": ("\n\n---\ntitle: A\n---\nbody", 2),
+            "bom": (BOM + "---\ntitle: A\n---\nbody", 1),
+            "bom and blank": (BOM + " \n---\r\ntitle: A\r\n---\r\nbody", 3),
+            "closing at end of file": ("---\ntitle: A\n---", 0),
+            "trailing spaces": ("---  \ntitle: A\n---\t\nbody", 0),
+        }
+        for name, (source, start) in cases.items():
+            with self.subTest(name):
+                bounds = versioning.yaml_frontmatter(source)
+                self.assertIsNotNone(bounds)
+                self.assertEqual(bounds.start, start)
+                self.assertIn("title: A", source[bounds.body_start : bounds.body_end])
+                self.assertEqual(versioning.frontmatter_bounds(source), (bounds.body_start, bounds.body_end))
+        for source in ("# Title\n---\nx\n---\n", "----\ntitle: A\n----\n", "+++\ntitle = 'A'\n+++\n", "---"):
+            with self.subTest(source=source):
+                self.assertIsNone(versioning.yaml_frontmatter(source))
+        # A partial delimiter line such as ``---x`` never closes the block.
+        with self.assertRaisesRegex(SystemExit, "unterminated YAML front matter"):
+            versioning.yaml_frontmatter("---\ntitle: A\n---x\nbody\n")
+
+    def test_historical_index_with_leading_blank_line_keeps_one_block(self) -> None:
+        """release-1.0.0 content/{en,cn}/docs/_index.md start with a blank line."""
+        with tempfile.TemporaryDirectory() as temp_name:
+            assembly = Path(temp_name)
+            for language in ("en", "cn"):
+                with self.subTest(language=language):
+                    page = _write_page(
+                        assembly, f"content/{language}/docs/_index.md", HISTORY_INDEX
+                    )
+                    versioning.strip_menu_frontmatter(page)
+                    self.assertNotIn("menu:", page.read_text(encoding="utf-8"))
+                    self.assertEqual(
+                        versioning.ensure_frontmatter(page, title="X", link_title="X", weight=1), 0
+                    )
+                    versioning.add_frontmatter_alias(page, "/docs/old/")
+                    versioning.ensure_search_excluded(page)
+                    changed = versioning.inject_source_provenance(
+                        assembly,
+                        {f"content/{language}/docs/_index.md": f"content/{language}/docs/_index.md"},
+                        "release-1.0.0",
+                    )
+                    self.assertGreaterEqual(changed, 1)
+                    text = page.read_text(encoding="utf-8")
+                    self.assertTrue(text.startswith('---\ntitle: "Documentation"\n'), text)
+                    self.assertEqual(text.count("\n---\n"), 1)
+                    bounds = versioning.yaml_frontmatter(text)
+                    frontmatter = text[bounds.body_start : bounds.body_end]
+                    for expected in (
+                        'title: "Documentation"', "aliases:\n  - /docs/old/",
+                        "search_exclude: true", "  branch: release-1.0.0\n",
+                        f"    to: content/{language}/docs/_index.md\n",
+                    ):
+                        self.assertIn(expected, frontmatter)
+                    self.assertEqual(text[bounds.end :], "\nWelcome to HugeGraph docs\n")
+                    page.unlink()
+
+    def test_frontmatter_writers_append_to_a_block_without_final_newline(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            page = _write_page(Path(temp_name), "page.md", "---\ntitle: A\n---")
+            versioning.add_frontmatter_alias(page, "/docs/a/")
+            versioning.ensure_search_metadata(page, keywords=("k",), boost=1.5)
+            self.assertEqual(
+                page.read_text(encoding="utf-8"),
+                "---\ntitle: A\naliases:\n  - /docs/a/\n"
+                "search_keywords:\n  - k\nsearch_boost: 1.5\n---",
+            )
+
+    def _stage_fixture(self, root: Path, version: str = "1.0") -> tuple[dict, dict]:
+        entry = next(item for item in _manifest()["versions"] if item["id"] == version)
+        files = {}
+        for language in ("en", "cn"):
+            for relative in ("_index.md", "guide.md"):
+                path = f"content/{language}/docs/{relative}"
+                files[path] = path
+                _write_page(
+                    root,
+                    path,
+                    f'---\ntitle: "{relative}"\nrepo:\n  branch: {entry["githubBranch"]}\n'
+                    f"  path_base:\n    from: '^.*$'\n    to: {path}\n---\nBody\n",
+                )
+            _write_page(
+                root,
+                f"content/{language}/docs/_nav/start.md",
+                f'---\ntitle: "Start"\nrepo:\n  branch: {entry["githubBranch"]}\n  urls:\n'
+                "    edit: false\n    history: false\n    create_child: false\n---\n",
+            )
+        return entry, files
+
+    def test_stage_markdown_requires_one_titled_block_and_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = Path(temp_name)
+            entry, files = self._stage_fixture(root, "1.7")
+            versioning.validate_stage_markdown(root, entry, files)
+            index = root / "content/cn/docs/_index.md"
+            good = index.read_text(encoding="utf-8")
+            failures = {
+                # The pre-fix 1.0 shape: provenance before the release's own block.
+                "duplicate block": (
+                    "---\nrepo:\n  branch: release-1.7.0\n  path_base:\n    from: '^.*$'\n"
+                    "    to: content/cn/docs/_index.md\n---\n\n---\ntitle: \"Documentation\"\n---\n",
+                    "second front matter block",
+                ),
+                "no title": (good.replace('title: "_index.md"', 'title: ""'), "no title"),
+                "headless": ("Body only\n", "must start with YAML front matter"),
+                "leading blank": ("\n" + good, "must start with YAML front matter"),
+                "wrong source": (good.replace("to: content/cn", "to: content/en"), "lost its release source"),
+                "wrong branch": (good.replace("release-1.7.0", "master"), "provenance block"),
+            }
+            for name, (body, message) in failures.items():
+                with self.subTest(name):
+                    index.write_text(body, encoding="utf-8")
+                    with self.assertRaisesRegex(SystemExit, message):
+                        versioning.validate_stage_markdown(root, entry, files)
+            index.write_text(good, encoding="utf-8")
+            nav = root / "content/en/docs/_nav/start.md"
+            nav.write_text(nav.read_text(encoding="utf-8").replace("edit: false", "edit: true"), encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "synthetic staged page exposes"):
+                versioning.validate_stage_markdown(root, entry, files)
+
+    def test_stage_markdown_requires_every_legacy_alias(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = Path(temp_name)
+            entry, files = self._stage_fixture(root, "1.3")
+            for language, _old, new_relative, old_route in versioning.legacy_route_aliases():
+                path = f"content/{language}/docs/{new_relative}"
+                files[path] = path
+                _write_page(
+                    root,
+                    path,
+                    f'---\ntitle: "Moved"\nrepo:\n  branch: release-1.3.0\n'
+                    f"  path_base:\n    from: '^.*$'\n    to: {path}\n"
+                    f"aliases:\n  - /{old_route}\n---\n",
+                )
+            versioning.validate_stage_markdown(root, entry, files)
+            moved = root / "content/cn/docs/quickstart/toolchain/hugegraph-tools.md"
+            moved.write_text(
+                moved.read_text(encoding="utf-8").replace("aliases:\n  - /docs/quickstart/hugegraph-tools/\n", ""),
+                encoding="utf-8",
+            )
+            with self.assertRaisesRegex(SystemExit, "lacks legacy alias /docs/quickstart/hugegraph-tools/"):
+                versioning.validate_stage_markdown(root, entry, files)
+
+
+class LegacyAliasStageTest(unittest.TestCase):
+    def _assembly(self, root: Path) -> None:
+        for language, _old, new_relative, _route in versioning.legacy_route_aliases():
+            _write_page(root, f"content/{language}/docs/{new_relative}", "---\ntitle: Page\n---\n")
+
+    def test_adds_fourteen_aliases_per_legacy_release(self) -> None:
+        self.assertEqual(versioning.LEGACY_IA_ALIASES_PER_VERSION, 14)
+        for version in ("1.3", "1.0"):
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as temp_name:
+                root = Path(temp_name)
+                self._assembly(root)
+                self.assertEqual(versioning.add_legacy_route_aliases(root, version), 14)
+                text = (root / "content/cn/docs/quickstart/hugegraph/hugegraph-server.md").read_text(encoding="utf-8")
+                self.assertIn("aliases:\n  - /docs/quickstart/hugegraph-server/\n", text)
+                readme = (root / "content/en/docs/introduction/readme.md").read_text(encoding="utf-8")
+                self.assertIn("aliases:\n  - /docs/introduction/\n", readme)
+        with tempfile.TemporaryDirectory() as temp_name:
+            self.assertEqual(versioning.add_legacy_route_aliases(Path(temp_name), "1.7"), 0)
+
+    def test_missing_target_fails_instead_of_skipping(self) -> None:
+        for version, language in (("1.3", "en"), ("1.0", "cn")):
+            with self.subTest(version=version, language=language), tempfile.TemporaryDirectory() as temp_name:
+                root = Path(temp_name)
+                self._assembly(root)
+                (root / f"content/{language}/docs/quickstart/client/hugegraph-client.md").unlink()
+                with self.assertRaisesRegex(
+                    SystemExit,
+                    f"legacy route alias target is missing for {version} {language}: "
+                    "docs/quickstart/client/hugegraph-client.md",
+                ):
+                    versioning.add_legacy_route_aliases(root, version)
+
+
+class HistoricalLinkProtectionTest(unittest.TestCase):
+    def _assembly(self, root: Path) -> None:
+        for relative in (
+            "content/en/docs/_index.md", "content/en/docs/config.md",
+            "content/cn/docs/_index.md", "content/cn/docs/config.md",
+        ):
+            _write_page(root, relative, "---\ntitle: fixture\n---\n")
+
+    def test_frontmatter_fences_and_inline_code_are_not_rewritten(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = Path(temp_name)
+            self._assembly(root)
+            source = (
+                "---\ntitle: x\nlink: https://hugegraph.apache.org/docs/config/\n"
+                "image: <img src=\"/docs/images/a.png\">\n---\n"
+                "```html\n<a href=\"/docs/config/\">in fence</a>\n"
+                "[fenced](https://hugegraph.apache.org/docs/config/)\n```\n"
+                "~~~~\n<img src=\"/docs/images/b.png\">\n```\nstill fenced\n~~~~\n"
+                "- item\n\n    ```\n    <a href=\"/cn/docs/config/\">list fence</a>\n    ```\n"
+                "Use `<a href=\"/docs/config/\">` or ``[x](https://hugegraph.apache.org/docs/config/)``.\n"
+                "[outside](https://hugegraph.apache.org/docs/config/)\n"
+            )
+            page = _write_page(root, "content/en/docs/page.md", source)
+            self.assertEqual(versioning.normalize_historical_links(root, "1.7"), 1)
+            self.assertEqual(
+                page.read_text(encoding="utf-8"),
+                source.replace(
+                    "[outside](https://hugegraph.apache.org/docs/config/)",
+                    "[outside](/docs/config/)",
+                ),
+            )
+
+    def test_unterminated_fence_protects_the_rest(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = Path(temp_name)
+            self._assembly(root)
+            source = "---\ntitle: x\n---\n```\n<a href=\"/docs/config/\">x</a>\n"
+            page = _write_page(root, "content/en/docs/page.md", source)
+            self.assertEqual(versioning.normalize_historical_links(root, "1.7"), 0)
+            self.assertEqual(page.read_text(encoding="utf-8"), source)
+
+    def test_raw_html_attributes_gain_the_release_prefix(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = Path(temp_name)
+            self._assembly(root)
+            source = (
+                "---\ntitle: x\n---\n"
+                # release-1.7.0 Server page shape.
+                '<img src="/docs/images/images-server/31docker-option.jpg" alt="x" style="width:33%;">\n'
+                "<a href='/cn/docs/config/'>cn</a> <a href=/docs/config/#backend>en</a>\n"
+                '<a href="https://hugegraph.apache.org/docs/config/">abs</a>\n'
+                "[markdown](/docs/config/) ![image](/docs/images/c.png)\n"
+                '<a href="/blog/">shared</a> <a href="/1.7/docs/config/">done</a>\n'
+            )
+            page = _write_page(root, "content/en/docs/page.md", source)
+            self.assertEqual(versioning.normalize_historical_links(root, "1.7"), 4)
+            self.assertEqual(
+                page.read_text(encoding="utf-8"),
+                "---\ntitle: x\n---\n"
+                '<img src="/1.7/docs/images/images-server/31docker-option.jpg" alt="x" style="width:33%;">\n'
+                "<a href='/1.7/cn/docs/config/'>cn</a> <a href=/1.7/docs/config/#backend>en</a>\n"
+                '<a href="/1.7/docs/config/">abs</a>\n'
+                # Markdown stays root-relative for Hugo's version-aware link hook.
+                "[markdown](/docs/config/) ![image](/docs/images/c.png)\n"
+                '<a href="/blog/">shared</a> <a href="/1.7/docs/config/">done</a>\n',
+            )
+            self.assertEqual(versioning.normalize_historical_links(root, "1.7"), 0)
+            with self.assertRaisesRegex(SystemExit, "archived publish path"):
+                versioning.normalize_historical_links(root, "latest", "")
+
+    def test_segments_concatenate_to_the_source(self) -> None:
+        source = "---\na: 1\n---\nx `y` and ```z```\n``a`b``\n```\nfenced\n"
+        pieces = versioning.markdown_rewrite_segments(source)
+        self.assertEqual("".join(text for text, _ in pieces), source)
+        for protected in ("---\na: 1\n---\n", "`y`", "```z```", "``a`b``", "```\n", "fenced\n"):
+            self.assertIn((protected, False), pieces)
+
+
+class LegacyRedirectTest(unittest.TestCase):
+    def test_shared_static_assets_redirect_to_the_root_copy(self) -> None:
+        manifest = _manifest()
+        for text in (
+            versioning.htaccess_contract(manifest),
+            (versioning.ROOT / ".htaccess").read_text(encoding="utf-8"),
+        ):
+            rules = versioning.htaccess_redirects(text)
+            cases = {
+                "/versions/1.7/img/logo.svg": (302, "/img/logo.svg"),
+                "/versions/1.5/img/logo.svg": (302, "/img/logo.svg"),
+                "/versions/1.3/favicon.svg": (302, "/favicon.svg"),
+                "/versions/1.0/img/social/card.png": (302, "/img/social/card.png"),
+                "/versions/1.7/docs/": (302, "/1.7/docs/"),
+                "/versions/1.7/img/": (302, "/1.7/img/"),
+                "/versions/1.7/docs/img/logo.svg": (302, "/1.7/docs/img/logo.svg"),
+                "/versions/1.5": (302, "/1.5"),
+                "/a/.git/config": (404, None),
+            }
+            for path, expected in cases.items():
+                with self.subTest(path=path):
+                    self.assertEqual(versioning.apply_htaccess_redirects(rules, path), expected)
+            self.assertIsNone(versioning.apply_htaccess_redirects(rules, "/versions/2.0/img/logo.svg"))
+        self.assertEqual(versioning.validate_legacy_redirects(manifest, versioning.htaccess_contract(manifest)), 28)
+        # The general rule first would send images to an absent /<id>/img/.
+        swapped = versioning.htaccess_contract(manifest).splitlines()
+        swapped[1], swapped[2] = swapped[2], swapped[1]
+        with self.assertRaisesRegex(SystemExit, "does not map /versions/1.7/img/logo.svg"):
+            versioning.validate_legacy_redirects(manifest, "\n".join(swapped))
+
+    def test_url_contract_covers_legacy_static_redirects(self) -> None:
+        manifest = _manifest()
+        contract = json.loads(versioning.URL_CONTRACT.read_text(encoding="utf-8"))
+        legacy = {item["path"]: item["location"] for item in contract["legacyRedirects"]}
+        self.assertEqual(legacy["/versions/1.7/img/logo.svg"], "/img/logo.svg")
+        self.assertEqual(legacy["/versions/1.5/img/logo.svg"], "/img/logo.svg")
+        self.assertEqual(legacy["/versions/1.3/favicon.svg"], "/favicon.svg")
+        docs = next(item for item in contract["routes"] if item["path"] == "/docs/")
+        self.assertEqual(docs["versions"], ["latest", "1.7", "1.5", "1.3", "1.0"])
+        entries = [manifest["versions"][0]]
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            _write_page(site, "img/logo.svg", "<svg></svg>")
+            _write_page(site, "favicon.svg", "<svg></svg>")
+            htaccess = versioning.htaccess_contract(manifest)
+            # Latest-only: shared images are checked, unbuilt archive pages are not.
+            self.assertEqual(
+                versioning.validate_legacy_redirect_contract(
+                    site, entries, contract["legacyRedirects"], htaccess, manifest
+                ),
+                4,
+            )
+            (site / "favicon.svg").unlink()
+            with self.assertRaisesRegex(SystemExit, "legacy redirect target is missing for /versions/1.3/favicon.svg"):
+                versioning.validate_legacy_redirect_contract(
+                    site, entries, contract["legacyRedirects"], htaccess, manifest
+                )
+            _write_page(site, "favicon.svg", "<svg></svg>")
+            general_only = "\n".join(
+                line for line in htaccess.splitlines() if "img/" not in line
+            )
+            with self.assertRaisesRegex(SystemExit, "legacy redirect mismatch for /versions/1.7/img/logo.svg"):
+                versioning.validate_legacy_redirect_contract(
+                    site, entries, contract["legacyRedirects"], general_only, manifest
+                )
+
+
+class VersionSwitchModesTest(unittest.TestCase):
+    SITE = "https://hugegraph-oink.staged.apache.org/"
+    HISTORY = "https://hugegraph.apache.org/"
+
+    def setUp(self) -> None:
+        self.manifest = _manifest()
+        self.by_id = {entry["id"]: entry for entry in self.manifest["versions"]}
+        self.routes = json.loads((versioning.ROOT / "data/version_routes.json").read_text(encoding="utf-8"))
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.site = Path(self.temporary.name)
+
+    def options(self, selected, current, target, local_path):
+        return versioning.native_version_switch_options(
+            [self.by_id[version] for version in selected],
+            self.routes,
+            self.by_id[current],
+            target,
+            local_path,
+            self.site,
+            manifest=self.manifest,
+            site_origin=self.SITE,
+            historical_origin=self.HISTORY,
+        )
+
+    def summary(self, options):
+        return [(o["id"], o["url"], o["active"], o["equivalent"], o["fallback"]) for o in options]
+
+    def test_latest_only_lists_every_version_as_external(self) -> None:
+        self.assertEqual(
+            self.summary(self.options(["latest"], "latest", "docs/quickstart/", "docs/quickstart/")),
+            [
+                ("latest", self.SITE + "docs/quickstart/", True, True, False),
+                ("1.7", self.HISTORY + "1.7/docs/quickstart/", False, True, False),
+                ("1.5", self.HISTORY + "1.5/docs/quickstart/", False, True, False),
+                ("1.3", self.HISTORY + "1.3/docs/quickstart/", False, True, False),
+                ("1.0", self.HISTORY + "1.0/docs/quickstart/", False, True, False),
+            ],
+        )
+        self.assertEqual(
+            self.summary(self.options(["latest"], "latest", None, "cn/blog/")),
+            [
+                ("latest", self.SITE + "cn/docs/", True, False, False),
+                ("1.7", self.HISTORY + "1.7/cn/docs/", False, False, False),
+                ("1.5", self.HISTORY + "1.5/cn/docs/", False, False, False),
+                ("1.3", self.HISTORY + "1.3/cn/docs/", False, False, False),
+                ("1.0", self.HISTORY + "1.0/cn/docs/", False, False, False),
+            ],
+        )
+        # The historical origin defaults to the site origin.
+        options = versioning.native_version_switch_options(
+            [self.by_id["latest"]], self.routes, self.by_id["latest"], None, "404.html",
+            self.site, manifest=self.manifest, site_origin=self.SITE,
+        )
+        self.assertEqual(options[1]["url"], self.SITE + "1.7/docs/")
+        # Configured menus agree with the external entries.
+        menu = versioning.version_menu_entries(self.manifest, self.SITE, "en", self.HISTORY, {"latest"})
+        self.assertEqual([item["url"] for item in menu], [o["url"] for o in options[:1]] + [
+            self.HISTORY + f"{v}/docs/" for v in ("1.7", "1.5", "1.3", "1.0")])
+
+    def test_latest_only_docs_fallback_and_equivalents_are_absolute(self) -> None:
+        latest_only = next(
+            logical for logical, targets in self.routes["pages"].items()
+            if logical.startswith("en:") and targets["latest"] and not any(
+                targets[v] for v in ("1.7", "1.5", "1.3", "1.0"))
+            and not any(logical in group for group in self.routes["equivalents"])
+        )
+        target = self.routes["pages"][latest_only]["latest"]
+        options = self.options(["latest"], "latest", target, target)
+        self.assertEqual(options[0]["url"], self.SITE + target)
+        for option in options[1:]:
+            self.assertEqual(option["url"], f"{self.HISTORY}{option['id']}/docs/#hg-version-fallback")
+            self.assertTrue(option["fallback"])
+
+    def test_partial_build_mixes_native_and_external_versions(self) -> None:
+        self.assertEqual(
+            self.summary(self.options(["latest", "1.7"], "1.7", "docs/quickstart/", "docs/quickstart/")),
+            [
+                ("latest", "/docs/quickstart/", False, True, False),
+                ("1.7", "/1.7/docs/quickstart/", True, True, False),
+                ("1.5", self.HISTORY + "1.5/docs/quickstart/", False, True, False),
+                ("1.3", self.HISTORY + "1.3/docs/quickstart/", False, True, False),
+                ("1.0", self.HISTORY + "1.0/docs/quickstart/", False, True, False),
+            ],
+        )
+        _write_page(self.site, "1.7/cn/404.html")
+        self.assertEqual(
+            self.summary(self.options(["latest", "1.7"], "latest", None, "cn/404.html")),
+            [
+                ("latest", "/cn/", True, False, False),
+                ("1.7", "/1.7/cn/", False, False, False),
+                ("1.5", self.HISTORY + "1.5/cn/docs/", False, False, False),
+                ("1.3", self.HISTORY + "1.3/cn/docs/", False, False, False),
+                ("1.0", self.HISTORY + "1.0/cn/docs/", False, False, False),
+            ],
+        )
+
+    def test_full_build_has_only_native_versions(self) -> None:
+        selected = ["latest", "1.7", "1.5", "1.3", "1.0"]
+        self.assertEqual(
+            self.summary(self.options(selected, "latest", "docs/", "docs/")),
+            [
+                ("latest", "/docs/", True, True, False),
+                ("1.7", "/1.7/docs/", False, True, False),
+                ("1.5", "/1.5/docs/", False, True, False),
+                ("1.3", "/1.3/docs/", False, True, False),
+                ("1.0", "/1.0/docs/", False, True, False),
+            ],
+        )
+
+
+class SwitchPageTest(unittest.TestCase):
+    def setUp(self) -> None:
+        self.manifest = _manifest()
+        self.by_id = {entry["id"]: entry for entry in self.manifest["versions"]}
+        self.entries = [self.by_id["latest"], self.by_id["1.7"]]
+        self.routes = {"pages": {"en:x": {v: None for v in self.by_id}}, "equivalents": []}
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.site = Path(self.temporary.name)
+        _write_page(self.site, "img/social.png", "png")
+        for relative in ("tags/index.html", "cn/tags/index.html", "1.7/cn/tags/index.html"):
+            _write_page(self.site, relative)
+
+    def page(self, relative, current, local, *, language=None, notice=True, links=True):
+        options = versioning.native_version_switch_options(
+            self.entries, self.routes, self.by_id[current], None, local, self.site,
+            manifest=self.manifest,
+        )
+        root = versioning.native_version_root(self.by_id[current])
+        actions = [
+            {"id": "switch_version", "options": options},
+            language or _language_switch(f"{root}/tags/", f"{root}/cn/tags/",
+                                         "zh-CN" if local.startswith("cn/") else "en-US"),
+        ]
+        body = _shell_page(
+            actions,
+            notice=ARCHIVE_NOTICE if notice and current != "latest" else "",
+            links=_version_links(options) if links else "",
+        )
+        return _write_page(self.site, relative, body)
+
+    def check(self, path):
+        return versioning.validate_switch_page(
+            path, self.site, self.entries, self.routes, manifest=self.manifest,
+        )
+
+    def test_archived_shell_page_passes_and_names_externals(self) -> None:
+        self.assertEqual(self.check(self.page("1.7/tags/index.html", "1.7", "tags/")), 1)
+        self.assertEqual(self.check(self.page("tags/index.html", "latest", "tags/")), 1)
+
+    def test_every_shell_page_needs_an_action_manifest(self) -> None:
+        page = _write_page(self.site, "1.7/docs/x/index.html", "<html><body><main>x</main></body></html>")
+        with self.assertRaisesRegex(SystemExit, "has no action manifest: 1.7/docs/x/index.html"):
+            self.check(page)
+        exempt = {
+            "1.7/index.html": '<meta http-equiv="refresh" content="0; url=/1.7/docs/">',
+            "client-go/index.html": "<html></html>",
+            "1.7/cn/404.html": "<html></html>",
+        }
+        for relative, body in exempt.items():
+            with self.subTest(relative):
+                self.assertEqual(self.check(_write_page(self.site, relative, body)), 0)
+
+    def test_language_switch_must_stay_in_the_same_edition(self) -> None:
+        failures = {
+            "archived to latest": (
+                _language_switch("/tags/", "/1.7/cn/tags/", "en-US"), "language switch leaves edition 1.7"),
+            "archived to other release": (
+                _language_switch("/1.7/tags/", "/1.5/cn/tags/", "en-US"), "language switch leaves edition 1.7"),
+            "english option into chinese": (
+                _language_switch("/1.7/cn/tags/", "/1.7/cn/tags/", "en-US"), "language switch leaves edition 1.7"),
+            "absolute url": (
+                _language_switch(ORIGIN + "1.7/tags/", "/1.7/cn/tags/", "en-US"), "not edition-relative"),
+            "wrong active": (
+                _language_switch("/1.7/tags/", "/1.7/cn/tags/", "zh-CN"), "metadata mismatch"),
+            "missing peer is not the home": (
+                _language_switch("/1.7/tags/", "/1.7/cn/tags/missing/", "en-US"), "URL mismatch"),
+        }
+        for name, (switch, message) in failures.items():
+            with self.subTest(name):
+                page = self.page("1.7/tags/index.html", "1.7", "tags/", language=switch)
+                with self.assertRaisesRegex(SystemExit, message):
+                    self.check(page)
+        (self.site / "1.7/cn/tags/index.html").unlink()
+        home = _language_switch("/1.7/tags/", "/1.7/cn/", "en-US")
+        self.assertEqual(self.check(self.page("1.7/tags/index.html", "1.7", "tags/", language=home)), 1)
+        latest = _language_switch("/tags/", "/1.7/cn/tags/", "en-US")
+        with self.assertRaisesRegex(SystemExit, "language switch leaves edition latest"):
+            self.check(self.page("tags/index.html", "latest", "tags/", language=latest))
+        with self.assertRaisesRegex(SystemExit, "language switch contract missing"):
+            path = self.page("tags/index.html", "latest", "tags/", language={"id": "other"})
+            self.check(path)
+
+    def test_archived_pages_need_one_archive_notice(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "exactly one archive notice"):
+            self.check(self.page("1.7/tags/index.html", "1.7", "tags/", notice=False))
+        page = self.page("tags/index.html", "latest", "tags/")
+        page.write_text(page.read_text(encoding="utf-8").replace("<body>", "<body>" + ARCHIVE_NOTICE), encoding="utf-8")
+        with self.assertRaisesRegex(SystemExit, "latest page carries an archive notice"):
+            self.check(page)
+        page = self.page("1.7/tags/index.html", "1.7", "tags/")
+        page.write_text(
+            page.read_text(encoding="utf-8").replace("href=/tags/ data-td-link", "href=/1.7/tags/ data-td-link"),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(SystemExit, "does not link to latest"):
+            self.check(page)
+
+    def test_version_switch_compares_against_every_configured_version(self) -> None:
+        page = self.page("1.7/tags/index.html", "1.7", "tags/")
+        text = page.read_text(encoding="utf-8")
+        # Dropping the external 1.0 entry is a contract violation.
+        data = json.loads(versioning.ACTION_MANIFEST_RE.search(text)["body"])
+        data["actions"][0]["options"] = data["actions"][0]["options"][:-1]
+        page.write_text(
+            versioning.ACTION_MANIFEST_RE.sub(
+                lambda m: m["open"] + json.dumps(data, ensure_ascii=False) + m["close"], text
+            ),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(SystemExit, "version switch contract mismatch"):
+            self.check(page)
+
+
+class SiteContractTest(unittest.TestCase):
+    def test_archived_homes_refresh_to_their_own_docs(self) -> None:
+        manifest = _manifest()
+        entries = manifest["versions"]
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            for entry in entries[1:]:
+                for prefix in ("", "cn/"):
+                    target = f"/{entry['id']}/{prefix}docs/"
+                    if entry["id"] == "1.0":
+                        target = ORIGIN.rstrip("/") + target
+                    _write_page(
+                        site, f"{entry['id']}/{prefix}index.html",
+                        f'<meta http-equiv="refresh" content="0; url={target}">',
+                    )
+            self.assertEqual(versioning.validate_archived_home_aliases(site, entries, ORIGIN), 8)
+            _write_page(site, "1.5/index.html", '<meta http-equiv="refresh" content="0; url=/docs/">')
+            with self.assertRaisesRegex(SystemExit, "1.5/index.html must refresh to /1.5/docs/"):
+                versioning.validate_archived_home_aliases(site, entries, ORIGIN)
+            _write_page(site, "1.5/index.html", '<meta http-equiv="refresh" content="0; url=/1.5/cn/docs/">')
+            with self.assertRaisesRegex(SystemExit, "must refresh to /1.5/docs/"):
+                versioning.validate_archived_home_aliases(site, entries, ORIGIN)
+
+    def test_latest_docs_navigation_fingerprint_is_pinned(self) -> None:
+        self.assertEqual(
+            versioning.validate_latest_docs_navigation()["treeSha256"],
+            versioning.DOCS_NAV_EXPECTED_STATS["latest"]["treeSha256"],
+        )
+        data = json.loads((versioning.ROOT / "data/docs_nav.json").read_text(encoding="utf-8"))
+        data["sections"][0]["children"].reverse()
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = Path(temp_name)
+            _write_page(root, "data/docs_nav.json", json.dumps(data))
+            with self.assertRaisesRegex(SystemExit, "latest Docs navigation drifted"):
+                versioning.validate_latest_docs_navigation(root)
+
+    def _legacy_site(self, site: Path, version: str) -> dict:
+        manifest = _manifest()
+        entry = next(item for item in manifest["versions"] if item["id"] == version)
+        branch = entry["githubBranch"]
+        files = {}
+        base = versioning.base_url(ORIGIN, version)
+        repository = manifest["repository"].removesuffix(".git")
+        for language, old_relative, new_relative, old_route in versioning.legacy_route_aliases():
+            prefix = "cn/" if language == "cn" else ""
+            route = "docs/" + new_relative.removesuffix(".md") + "/"
+            url = base + prefix + route
+            _write_page(
+                site, f"{version}/{prefix}{old_route}index.html",
+                f'<link rel="canonical" href="{url}"><meta http-equiv="refresh" content="0; url={url}">',
+            )
+            original = f"content/{language}/docs/{old_relative}"
+            files[f"content/{language}/docs/{new_relative}"] = original
+            actions = [
+                {"id": "edit_page", "available": True, "url": f"{repository}/edit/{branch}/{original}"},
+                {"id": "view_history", "available": True, "url": f"{repository}/commits/{branch}/{original}"},
+            ]
+            _write_page(
+                site, f"{version}/{prefix}{route}index.html",
+                f'<link rel="canonical" href="{url}">' + _shell_page(actions),
+            )
+        for section in versioning.LEGACY_IA_SECTIONS:
+            for prefix in ("", "cn/"):
+                actions = [
+                    {"id": action, "available": False, "url": ""}
+                    for action in ("edit_page", "view_history", "create_child_page")
+                ]
+                _write_page(site, f"{version}/{prefix}docs/{section}/index.html", _shell_page(actions))
+        _write_page(
+            site, f"build-metadata/version-source-map-{version}.json",
+            json.dumps({"files": files}),
+        )
+        return entry
+
+    def test_legacy_route_aliases_stay_in_edition_and_keep_provenance(self) -> None:
+        manifest = _manifest()
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            entries = [manifest["versions"][0]] + [
+                self._legacy_site(site, version) for version in ("1.3", "1.0")
+            ]
+            self.assertEqual(versioning.validate_legacy_route_aliases(site, entries, manifest, ORIGIN), 28)
+
+            def mutate(relative, old, new):
+                path = site / relative
+                text = path.read_text(encoding="utf-8")
+                path.write_text(text.replace(old, new), encoding="utf-8")
+                return lambda: path.write_text(text, encoding="utf-8")
+
+            failures = {
+                "alias leaves the edition": (
+                    "1.3/docs/quickstart/hugegraph-loader/index.html",
+                    "url=" + ORIGIN + "1.3/", "url=" + ORIGIN, "must refresh and canonicalize",
+                ),
+                "alias changes language": (
+                    "1.0/cn/docs/quickstart/hugegraph-tools/index.html",
+                    "1.0/cn/docs/quickstart/toolchain/hugegraph-tools/\">",
+                    "1.0/docs/quickstart/toolchain/hugegraph-tools/\">",
+                    "must refresh and canonicalize",
+                ),
+                "moved page history uses the new path": (
+                    "1.3/docs/quickstart/hugegraph/hugegraph-server/index.html",
+                    "commits/release-1.3.0/content/en/docs/quickstart/hugegraph-server.md",
+                    "commits/release-1.3.0/content/en/docs/quickstart/hugegraph/hugegraph-server.md",
+                    "view_history must name",
+                ),
+                "moved page edit on another branch": (
+                    "1.0/cn/docs/introduction/readme/index.html",
+                    "edit/release-1.0.0", "edit/master", "edit_page must name",
+                ),
+                "synthetic page is editable": (
+                    "1.3/cn/docs/quickstart/toolchain/index.html",
+                    '"id": "edit_page", "available": false', '"id": "edit_page", "available": true',
+                    "synthetic page .* exposes edit_page",
+                ),
+            }
+            for name, (relative, old, new, message) in failures.items():
+                with self.subTest(name):
+                    restore = mutate(relative, old, new)
+                    with self.assertRaisesRegex(SystemExit, message):
+                        versioning.validate_legacy_route_aliases(site, entries, manifest, ORIGIN)
+                    restore()
+            (site / "1.0/cn/docs/quickstart/hugegraph-client/index.html").unlink()
+            with self.assertRaisesRegex(SystemExit, "legacy alias is missing: /1.0/cn/docs/quickstart/hugegraph-client/"):
+                versioning.validate_legacy_route_aliases(site, entries, manifest, ORIGIN)
+
+
+class NativeSearchContractTest(unittest.TestCase):
+    ENTRIES = [
+        {"id": "latest", "name": "latest", "publishPath": "", "archived": False},
+        {"id": "1.7", "name": "1.7", "publishPath": "1.7", "archived": True},
+    ]
+
+    def write(self, site, kind, key, rows):
+        body = json.dumps(rows).encode()
+        path = site / f"offline-search-{kind}.{key}.{hashlib.md5(body).hexdigest()}.json"
+        path.write_bytes(body)
+        return path
+
+    def fixture(self, site, *, body=False):
+        refs = {"en": "/docs/", "cn": "/cn/docs/", "1.7.en": "/1.7/docs/", "1.7.cn": "/1.7/cn/docs/"}
+        names = {}
+        for key, ref in refs.items():
+            _write_page(site, ref.lstrip("/") + "index.html")
+            names[key] = self.write(site, "index", key, [{"ref": ref, "title": "Docs"}])
+            if body and key == "1.7.cn":
+                names["body"] = self.write(site, "body", key, [{"ref": ref, "body": "text"}])
+        return names
+
+    def bind(self, site, relative, index, body=None):
+        attributes = f'data-td-index-src="/{index.name}"'
+        if body is not None:
+            attributes += f' data-td-body-src="/{body.name}"'
+        return _write_page(site, relative, f"<div id=td-shell-search {attributes}></div>")
+
+    def test_one_index_per_cell_with_titles_and_language_refs(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            names = self.fixture(site, body=True)
+            self.bind(site, "1.7/cn/docs/index.html", names["1.7.cn"], names["body"])
+            self.bind(site, "docs/index.html", names["en"])
+            self.assertEqual(versioning.validate_native_search(site, self.ENTRIES), 4)
+
+        failures = {
+            "wrong-language ref in archived index": (
+                lambda site, names: (names["1.7.cn"].unlink(), self.write(
+                    site, "index", "1.7.cn", [{"ref": "/1.7/docs/", "title": "Docs"}])),
+                "search ref leaves language cn",
+            ),
+            "chinese ref in latest english index": (
+                lambda site, names: (names["en"].unlink(), self.write(
+                    site, "index", "en", [{"ref": "/cn/docs/", "title": "Docs"}])),
+                "search ref leaves language en",
+            ),
+            "duplicate index files": (
+                lambda site, names: self.write(site, "index", "1.7.en", [{"ref": "/1.7/docs/", "title": "Other"}]),
+                "missing or duplicated for 1.7 en: expected one, found 2",
+            ),
+            "missing index": (
+                lambda site, names: names["cn"].unlink(),
+                "missing or duplicated for latest cn: expected one, found 0",
+            ),
+            "empty title": (
+                lambda site, names: (names["1.7.en"].unlink(), self.write(
+                    site, "index", "1.7.en", [{"ref": "/1.7/docs/", "title": " "}])),
+                "search entry has no title",
+            ),
+            "missing ref": (
+                lambda site, names: (names["1.7.en"].unlink(), self.write(
+                    site, "index", "1.7.en", [{"title": "Docs"}])),
+                "invalid search entry",
+            ),
+            "unpaired body": (
+                lambda site, names: self.write(site, "body", "en", [{"ref": "/docs/other/", "body": "x"}]),
+                "search body has no paired index entry",
+            ),
+            "duplicate bodies": (
+                lambda site, names: (self.write(site, "body", "en", [{"ref": "/docs/", "body": "x"}]),
+                                     self.write(site, "body", "en", [{"ref": "/docs/", "body": "y"}])),
+                "duplicate search bodies for latest en",
+            ),
+            "stale body digest": (
+                lambda site, names: (site / f"offline-search-body.en.{'0' * 32}.json").write_text("[]"),
+                "stale search resource fingerprint",
+            ),
+            "page loads another language": (
+                lambda site, names: self.bind(site, "1.7/cn/docs/index.html", names["1.7.en"]),
+                "search index binding mismatch in 1.7/cn/docs/index.html",
+            ),
+            "page loads latest from an archive": (
+                lambda site, names: self.bind(site, "1.7/docs/index.html", names["en"]),
+                "search index binding mismatch in 1.7/docs/index.html",
+            ),
+            "page omits the paired body": (
+                lambda site, names: (
+                    names.update(body=self.write(site, "body", "en", [{"ref": "/docs/", "body": "x"}])),
+                    self.bind(site, "docs/index.html", names["en"]),
+                ),
+                "search body binding mismatch in docs/index.html",
+            ),
+        }
+        for name, (change, message) in failures.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp_name:
+                site = Path(temp_name)
+                change(site, self.fixture(site))
+                with self.assertRaisesRegex(SystemExit, message):
+                    versioning.validate_native_search(site, self.ENTRIES)
+
+
+class LatestCheckoutTest(unittest.TestCase):
+    SHA = "a" * 40
+
+    def run_check(self, head, status="", environment=None):
+        outputs = {"rev-parse": head, "status": status}
+        calls = []
+
+        def run(command, **_kwargs):
+            calls.append(command)
+            return outputs[command[1]]
+
+        with mock.patch.object(versioning, "run", side_effect=run), \
+             mock.patch.dict(versioning.os.environ, environment or {}, clear=False):
+            if environment is None:
+                versioning.os.environ.pop("CI", None)
+            versioning.require_latest_checkout(self.SHA)
+        return calls
+
+    def test_head_must_match_resolved_latest(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "is not the resolved latest commit"):
+            self.run_check("b" * 40)
+        with self.assertRaisesRegex(SystemExit, "resolved latest SHA is invalid"):
+            versioning.require_latest_checkout("HEAD")
+
+    def test_local_builds_accept_a_dirty_tree(self) -> None:
+        calls = self.run_check(self.SHA, " M content/en/docs/x.md")
+        self.assertEqual([command[1] for command in calls], ["rev-parse"])
+
+    def test_ci_requires_clean_content_and_static(self) -> None:
+        with self.assertRaisesRegex(SystemExit, "require clean latest content and static"):
+            self.run_check(self.SHA, "?? static/new.svg", {"CI": "true"})
+        calls = self.run_check(self.SHA, "", {"CI": "true"})
+        self.assertEqual(calls[1][-3:], ["--", "content", "static"])
+
+    def test_build_site_checks_the_checkout_before_any_output(self) -> None:
+        manifest = {
+            "versions": [{"id": "latest", "sha": self.SHA, "archived": False}],
+            "include": [{"id": "latest"}],
+        }
+        args = argparse.Namespace(resolved_manifest=Path("unused"))
+        with mock.patch.object(versioning, "load_resolved_manifest", return_value=manifest), \
+             mock.patch.object(versioning, "resolved_go", return_value="go"), \
+             mock.patch.object(versioning, "download_locked", return_value={"Version": "v1.9.0"}), \
+             mock.patch.object(versioning, "require_latest_checkout",
+                               side_effect=SystemExit("checkout HEAD mismatch")) as check, \
+             mock.patch.object(versioning, "prepare_output_directory") as prepare:
+            with self.assertRaisesRegex(SystemExit, "checkout HEAD mismatch"):
+                versioning.build_site(args)
+        check.assert_called_once_with(self.SHA)
+        prepare.assert_not_called()
+
+    def test_local_prepare_resolves_latest_to_head(self) -> None:
+        head = versioning.run(["git", "rev-parse", "HEAD"])
+        with tempfile.TemporaryDirectory() as temp_name:
+            output = Path(temp_name) / "resolved.json"
+            with mock.patch("builtins.print"):
+                versioning.prepare(argparse.Namespace(
+                    manifest=versioning.ROOT / "versions.json", select="latest",
+                    latest_sha="HEAD", local=True, output=output,
+                ))
+            resolved = json.loads(output.read_text(encoding="utf-8"))
+        self.assertEqual(resolved["versions"][0]["sha"], head)
+        # The same checkout therefore satisfies the build-time check locally.
+        with mock.patch.dict(versioning.os.environ, {}, clear=False):
+            versioning.os.environ.pop("CI", None)
+            versioning.require_latest_checkout(head)
+
+
+class RouteGenerationBaseUrlTest(unittest.TestCase):
+    def test_absolute_hugo_aliases_resolve_with_each_version_base(self) -> None:
+        manifest = _manifest()
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name) / "site"
+            _write_build_metadata(site, manifest, ORIGIN)
+            for entry in manifest["versions"]:
+                root = site / entry["publishPath"]
+                for relative in ("docs", "cn/docs"):
+                    _write_page(root, f"{relative}/index.html")
+                _write_page(root, "docs/introduction/readme/index.html")
+                _write_page(root, "cn/docs/introduction/readme/index.html")
+            for entry in manifest["versions"][1:]:
+                base = versioning.base_url(ORIGIN, entry["publishPath"])
+                for prefix in ("", "cn/"):
+                    url = f"{base}{prefix}docs/introduction/readme/"
+                    # Hugo's alias template: absolute refresh plus canonical.
+                    _write_page(
+                        site / entry["publishPath"], f"{prefix}docs/introduction/index.html",
+                        f'<!doctype html><html><head><title>{url}</title>'
+                        f'<link rel=canonical href={url}><meta name=robots content="noindex">'
+                        f'<meta charset=utf-8><meta http-equiv=refresh content="0; url={url}">'
+                        "</head></html>",
+                    )
+            _write_page(site, "docs/introduction/index.html")
+            _write_page(site, "cn/docs/introduction/index.html")
+            output = Path(temp_name) / "routes.json"
+            with mock.patch("builtins.print"):
+                versioning.generate_routes(argparse.Namespace(
+                    manifest=versioning.ROOT / "versions.json", site=site, output=output,
+                ))
+            routes = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(
+                routes["equivalents"],
+                [["cn:introduction", "cn:introduction/readme"],
+                 ["en:introduction", "en:introduction/readme"]],
+            )
+            # Without the build's baseURL the absolute aliases cannot resolve.
+            roots = {entry["id"]: site / entry["publishPath"] for entry in manifest["versions"]}
+            with self.assertRaisesRegex(SystemExit, "leaves the configured origin"):
+                versioning.generate_version_routes(roots, manifest)
+            # A different origin in the metadata is rejected the same way.
+            _write_build_metadata(site, manifest, "https://staging.example.org/")
+            with self.assertRaisesRegex(SystemExit, "leaves the configured origin"):
+                versioning.generate_routes(argparse.Namespace(
+                    manifest=versioning.ROOT / "versions.json", site=site, output=output,
+                ))
+            _write_build_metadata(site, manifest, ORIGIN, versions={"latest", "1.7"})
+            with self.assertRaisesRegex(SystemExit, "needs a complete build"):
+                versioning.generate_routes(argparse.Namespace(
+                    manifest=versioning.ROOT / "versions.json", site=site, output=output,
+                ))
 
 
 if __name__ == "__main__":

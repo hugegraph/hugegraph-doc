@@ -1,7 +1,7 @@
 {{- /* HugeGraph override (OINK v1.9.0): the mobile Docs drawer owns global controls that
        disappear from the compact header and no longer repeat in the footer. */ -}}
 {{- $home := partialCached "content/reader-home.html" .Site .Site -}}
-{{- $config := partialCached "shell/config.html" . .Site.Language.Lang -}}
+{{- $config := partialCached "shell/config.html" . .Site.BaseURL .Site.Language.Lang .Site.Version.Name .Site.Role.Name -}}
 {{- $hasAlgolia := partialCached "search/algolia-enabled.html" . .Site.Language.Lang .Site.BaseURL -}}
 {{- $hasOnlineSearch := or .Site.Params.gcs_engine_id $hasAlgolia -}}
 {{- $localSearch := partial "shell/search-enabled.html" . -}}

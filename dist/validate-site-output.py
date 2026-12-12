@@ -602,31 +602,82 @@ def error_document_paths(root: pathlib.Path | None = None) -> set[str]:
     return paths
 
 
+REPOSITORY_MANIFEST = pathlib.Path(__file__).resolve().parents[1] / "versions.json"
+SITE_TITLE = "Apache HugeGraph"
+LANGUAGE_OPTION_TITLES = {"en-US": "English", "zh-CN": "简体中文"}
+PRIMARY_JSON_LD_TYPES = {
+    "BlogPosting",
+    "CollectionPage",
+    "TechArticle",
+    "WebPage",
+    "WebSite",
+}
+SITEMAP_NAMESPACE = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+
+
+def manifest_archived_paths(manifest_path: pathlib.Path) -> tuple[str, ...]:
+    """Return archived publish paths, failing closed on a malformed manifest."""
+
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"cannot parse version manifest {manifest_path}: {exc}") from exc
+    versions = manifest.get("versions") if isinstance(manifest, dict) else None
+    if not isinstance(versions, list) or not versions:
+        raise ValueError(f"version manifest {manifest_path} has no versions list")
+    paths = []
+    for entry in versions:
+        publish_path = entry.get("publishPath") if isinstance(entry, dict) else None
+        if not isinstance(publish_path, str) or (
+            publish_path
+            and not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", publish_path)
+        ) or publish_path in {".", ".."}:
+            raise ValueError(
+                f"version manifest {manifest_path} has invalid publishPath "
+                f"{publish_path!r}"
+            )
+        if publish_path:
+            if publish_path in paths:
+                raise ValueError(
+                    f"version manifest {manifest_path} repeats publishPath "
+                    f"{publish_path!r}"
+                )
+            paths.append(publish_path)
+    return tuple(paths)
+
+
 def archived_version_roots(root: pathlib.Path | None = None) -> tuple[str, ...]:
-    """Return native archived version directories present in a built site."""
+    """Return native archived version directories present in a built site.
+
+    Build metadata is authoritative when present; a direct Hugo build falls
+    back to the repository manifest. A malformed manifest raises ValueError.
+    """
 
     manifest_paths = []
     if root is not None:
         manifest_paths.append(root / "build-metadata/versions.json")
-    manifest_paths.append(pathlib.Path(__file__).resolve().parents[1] / "versions.json")
+    manifest_paths.append(REPOSITORY_MANIFEST)
     for manifest_path in manifest_paths:
         if not manifest_path.is_file():
             continue
-        try:
-            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeError, json.JSONDecodeError):
-            return ()
-        prefixes = []
-        for entry in manifest.get("versions", []):
-            publish_path = entry.get("publishPath") if isinstance(entry, dict) else None
-            if (
-                isinstance(publish_path, str)
-                and re.fullmatch(r"[0-9]+\.[0-9]+", publish_path)
-                and (root is None or (root / publish_path).is_dir())
-            ):
-                prefixes.append(publish_path)
-        return tuple(prefixes)
+        return tuple(
+            publish_path
+            for publish_path in manifest_archived_paths(manifest_path)
+            if root is None or (root / publish_path).is_dir()
+        )
     return ()
+
+
+def unbuilt_version_roots(versions: tuple[str, ...]) -> tuple[str, ...]:
+    """Configured archived publish paths that this build did not render."""
+
+    if not REPOSITORY_MANIFEST.is_file():
+        return ()
+    return tuple(
+        path
+        for path in manifest_archived_paths(REPOSITORY_MANIFEST)
+        if path not in versions
+    )
 
 
 def split_version_path(
@@ -818,6 +869,12 @@ class DocumentParser(html.parser.HTMLParser):
         self.inline_css_http_resources: list[str] = []
         self.inline_css_sources: list[str] = []
         self.toc_nav_labels: list[list[str]] = []
+        # Document titles exclude SVG accessibility titles; h1 texts are
+        # collected whole, including nested inline elements.
+        self.titles: list[str] = []
+        self.h1_texts: list[str] = []
+        self._in_title = False
+        self._h1_depth = 0
         self.action_manifest = ""
         self._in_action_manifest = False
         self._component_source = ""
@@ -1077,8 +1134,19 @@ class DocumentParser(html.parser.HTMLParser):
                     self._component_json = ""
         if tag == "style":
             self._in_style = True
+        if tag == "title" and not in_svg:
+            self._in_title = True
+            self.titles.append("")
+        if tag == "h1":
+            if not self._h1_depth:
+                self.h1_texts.append("")
+            self._h1_depth += 1
 
     def handle_data(self, data: str) -> None:
+        if self._in_title:
+            self.titles[-1] += data
+        if self._h1_depth:
+            self.h1_texts[-1] += data
         for pre in self._pre_sources:
             pre["source"] += data
         for container in self._markmap_containers:
@@ -1111,6 +1179,10 @@ class DocumentParser(html.parser.HTMLParser):
             self._in_action_manifest = False
         if tag == "style":
             self._in_style = False
+        if tag == "title":
+            self._in_title = False
+        if tag == "h1" and self._h1_depth:
+            self._h1_depth -= 1
         if tag == "svg" and self._svg_depth:
             self._svg_depth -= 1
         if tag in {"audio", "video"}:
@@ -1580,15 +1652,40 @@ def full_page_errors(
     base_parts: urllib.parse.SplitResult,
     error_paths: set[str],
     versions: tuple[str, ...],
+    unbuilt_versions: tuple[str, ...] | None = None,
 ) -> list[str]:
     """Return every full-mode finding for one generated HTML page."""
+    return full_page_result(
+        page,
+        root=root,
+        base=base,
+        base_parts=base_parts,
+        error_paths=error_paths,
+        versions=versions,
+        unbuilt_versions=unbuilt_versions,
+    )[0]
+
+
+def full_page_result(
+    page: pathlib.Path,
+    *,
+    root: pathlib.Path,
+    base: str,
+    base_parts: urllib.parse.SplitResult,
+    error_paths: set[str],
+    versions: tuple[str, ...],
+    unbuilt_versions: tuple[str, ...] | None = None,
+) -> tuple[list[str], str | None]:
+    """Return full-mode findings and the page's sitemap URL, if indexable."""
+    if unbuilt_versions is None:
+        unbuilt_versions = unbuilt_version_roots(versions)
     errors: list[str] = []
     parser, page_errors = parse_and_check_page_security(
         page, root, base_parts, error_paths
     )
     errors.extend(page_errors)
     if parser is None:
-        return errors
+        return errors, None
     page_name = page.relative_to(root).as_posix()
     version, version_page = split_version_path(page_name, versions)
     errors.extend(toc_accessibility_errors(parser, page_name, versions))
@@ -1635,10 +1732,12 @@ def full_page_errors(
         except ValueError as exc:
             errors.append(f"{page_name}: unsafe alias target {alias_target}: {exc}")
 
+    is_print = "_print/" in page_name
+    is_client_go = page_name == "client-go/index.html"
     is_regular_page = (
-        "_print/" not in page_name
+        not is_print
         and not is_error_document
-        and page_name != "client-go/index.html"
+        and not is_client_go
         and not alias_target
     )
     robots = [
@@ -1646,20 +1745,25 @@ def full_page_errors(
         for meta in parser.meta
         if meta.get("name", "").strip().lower() == "robots"
     ]
-    if version and not is_error_document and not alias_target:
+
+    # SEO contracts apply to every eligible page of every edition.
+    if not is_error_document and not alias_target and not is_client_go:
         expected_robots = (
-            ["noindex,nofollow"] if "_print/" in page_name else ["noindex,follow"]
+            ["noindex,nofollow"]
+            if is_print
+            else ["noindex,follow"] if version else ["index,follow"]
         )
         if robots != expected_robots:
+            label = "archived page" if version else "latest page"
             errors.append(
-                f"{page_name}: archived page robots {robots!r} != {expected_robots!r}"
+                f"{page_name}: {label} robots {robots!r} != {expected_robots!r}"
             )
-        if parser.hreflang:
-            errors.append(f"{page_name}: archived page must not declare hreflang")
-    if not alias_target and page_name != "client-go/index.html":
+    if version and parser.hreflang and not is_error_document and not alias_target:
+        errors.append(f"{page_name}: archived page must not declare hreflang")
+    if not alias_target and not is_client_go:
         page_text = page.read_text(encoding="utf-8")
         json_ld = [match["body"] for match in JSON_LD_RE.finditer(page_text)]
-        if is_error_document or "_print/" in page_name:
+        if is_error_document or is_print:
             if json_ld:
                 errors.append(f"{page_name}: 404 and Print pages must not emit JSON-LD")
         elif len(json_ld) != 1:
@@ -1672,6 +1776,17 @@ def full_page_errors(
             else:
                 if not isinstance(graph, list) or not graph:
                     errors.append(f"{page_name}: JSON-LD has no @graph")
+                else:
+                    errors.extend(
+                        json_ld_graph_errors(
+                            graph,
+                            page_name,
+                            urllib.parse.urljoin(
+                                base, page_url_path(root, page).lstrip("/")
+                            ),
+                            version_page in {"index.html", "cn/index.html"},
+                        )
+                    )
     if is_regular_page and not version:
         actual_hreflang = dict(parser.hreflang)
         if len(actual_hreflang) != len(parser.hreflang):
@@ -1696,6 +1811,17 @@ def full_page_errors(
                 f"{page_name}: hreflang {actual_hreflang} != {expected_hreflang}"
             )
 
+    # Docs pages need their own title and heading, including Print views.
+    docs_local = version_page.replace("_print/", "", 1) if is_print else version_page
+    if (
+        not alias_target
+        and not is_error_document
+        and docs_local.startswith(("docs/", "cn/docs/"))
+    ):
+        errors.extend(docs_heading_errors(parser, page_name))
+
+    # Shell contracts apply to every regular page of every edition.
+    if is_regular_page:
         if not parser.action_manifest:
             errors.append(f"{page_name}: missing action manifest")
         else:
@@ -1704,9 +1830,15 @@ def full_page_errors(
             except json.JSONDecodeError as exc:
                 errors.append(f"{page_name}: malformed action manifest: {exc}")
             else:
+                action_list = (
+                    manifest.get("actions") if isinstance(manifest, dict) else None
+                )
+                if not isinstance(action_list, list):
+                    action_list = []
+                    errors.append(f"{page_name}: action manifest has no actions array")
                 actions = {
                     action.get("id"): action
-                    for action in manifest.get("actions", [])
+                    for action in action_list
                     if isinstance(action, dict)
                 }
                 for action_id in ("open_chatgpt", "open_claude"):
@@ -1724,6 +1856,17 @@ def full_page_errors(
                         errors.append(
                             f"{page_name}: {action_id} is externally enabled"
                         )
+                errors.extend(
+                    language_switch_errors(
+                        action_list,
+                        page_name,
+                        version,
+                        version_page,
+                        root,
+                        base_parts,
+                        tuple(versions) + tuple(unbuilt_versions),
+                    )
+                )
 
         for _attribute, link_url in parser.urls:
             hostname = (urllib.parse.urlsplit(link_url).hostname or "").lower()
@@ -1770,12 +1913,8 @@ def full_page_errors(
             errors.append(f"{page_name}: legacy /versions/ URL: {url}")
             continue
         version_head = resolved_path.lstrip("/").partition("/")[0]
-        if (
-            parts.netloc
-            and re.fullmatch(r"[0-9]+\.[0-9]+", version_head)
-            and version_head not in versions
-        ):
-            # A latest-only build links to archived versions it did not render.
+        if parts.netloc and version_head in unbuilt_versions:
+            # A partial build links to configured versions it did not render.
             continue
 
         try:
@@ -1788,6 +1927,247 @@ def full_page_errors(
                 f"{page_name}: broken internal {attribute} {url} -> "
                 f"{target.relative_to(root)}"
             )
+    sitemap_url = None
+    if is_regular_page and not version and robots == ["index,follow"]:
+        sitemap_url = urllib.parse.urljoin(base, page_url_path(root, page).lstrip("/"))
+    return errors, sitemap_url
+
+
+def json_ld_graph_errors(
+    graph: list, page_name: str, page_url: str, is_home: bool
+) -> list[str]:
+    """Require one typed primary node naming the page's own URL."""
+
+    errors = []
+    if not all(
+        isinstance(node, dict)
+        and isinstance(node.get("@type"), str)
+        and node["@type"]
+        for node in graph
+    ):
+        return [f"{page_name}: JSON-LD @graph node lacks a @type"]
+    primary = [node for node in graph if node.get("url") == page_url]
+    if len(primary) != 1:
+        return [
+            f"{page_name}: JSON-LD @graph needs one node with url {page_url}, "
+            f"found {len(primary)}"
+        ]
+    node_type = primary[0]["@type"]
+    if node_type not in PRIMARY_JSON_LD_TYPES:
+        errors.append(f"{page_name}: JSON-LD primary @type {node_type!r} is unexpected")
+    elif (node_type == "WebSite") != is_home:
+        errors.append(
+            f"{page_name}: JSON-LD primary @type {node_type!r} does not match "
+            f"{'a home' if is_home else 'a content'} page"
+        )
+    return errors
+
+
+def docs_heading_errors(parser: DocumentParser, page_name: str) -> list[str]:
+    """Require a page-specific document title and non-empty h1 headings."""
+
+    errors = []
+    titles = [" ".join(title.split()) for title in parser.titles]
+    if len(titles) != 1 or not titles[0] or titles[0] == SITE_TITLE:
+        errors.append(
+            f"{page_name}: Docs page needs one page-specific <title>, found {titles!r}"
+        )
+    headings = [" ".join(text.split()) for text in parser.h1_texts]
+    if not headings or not all(headings):
+        empty = sum(1 for heading in headings if not heading)
+        errors.append(
+            f"{page_name}: Docs page needs non-empty <h1> headings, found "
+            f"{len(headings)} with {empty} empty"
+        )
+    return errors
+
+
+def language_switch_errors(
+    actions: list,
+    page_name: str,
+    version: str,
+    version_page: str,
+    root: pathlib.Path,
+    base_parts: urllib.parse.SplitResult,
+    archived_versions: tuple[str, ...],
+) -> list[str]:
+    """Require one language switch whose targets stay in the page's edition."""
+
+    switches = [
+        action
+        for action in actions
+        if isinstance(action, dict) and action.get("id") == "switch_language"
+    ]
+    if (
+        len(switches) != 1
+        or switches[0].get("available") is not True
+        or not isinstance(switches[0].get("options"), list)
+    ):
+        return [f"{page_name}: language switch contract missing"]
+    options = switches[0]["options"]
+    ids = [option.get("id") if isinstance(option, dict) else None for option in options]
+    if ids != list(LANGUAGE_OPTION_TITLES):
+        return [f"{page_name}: language switch options {ids!r} != {list(LANGUAGE_OPTION_TITLES)!r}"]
+    current = "zh-CN" if version_page.startswith("cn/") else "en-US"
+    edition = f"/{version}" if version else ""
+    errors = []
+    for option in options:
+        language = option["id"]
+        url = option.get("url")
+        if option.get("active") is not (language == current):
+            errors.append(f"{page_name}: language switch active option mismatch: {language}")
+        if (
+            option.get("title") != LANGUAGE_OPTION_TITLES[language]
+            or option.get("available") is not True
+        ):
+            errors.append(f"{page_name}: language switch metadata mismatch: {language}")
+        if not isinstance(url, str) or not url:
+            errors.append(f"{page_name}: language switch URL missing: {language}")
+            continue
+        parts = urllib.parse.urlsplit(url)
+        if (
+            parts.scheme not in {"", "http", "https"}
+            or (parts.netloc and parts.netloc != base_parts.netloc)
+            or (not parts.netloc and not url.startswith("/"))
+            or url.startswith("//")
+        ):
+            errors.append(f"{page_name}: language switch leaves the site: {url}")
+            continue
+        path = parts.path
+        base_path = base_parts.path.rstrip("/")
+        if base_path and (path == base_path or path.startswith(base_path + "/")):
+            path = path[len(base_path):] or "/"
+        chinese_root = f"{edition}/cn/"
+        if language == "zh-CN":
+            inside = path.startswith(chinese_root)
+        else:
+            inside = path.startswith(edition + "/") and not path.startswith(chinese_root)
+        if not version and any(
+            path == f"/{archived}" or path.startswith(f"/{archived}/")
+            for archived in archived_versions
+        ):
+            inside = False
+        if not inside:
+            errors.append(
+                f"{page_name}: language switch {language} leaves edition "
+                f"{version or 'latest'}: {url}"
+            )
+            continue
+        try:
+            target = output_path(root, path)
+        except ValueError as exc:
+            errors.append(f"{page_name}: unsafe language switch URL {url}: {exc}")
+            continue
+        if not target.is_file():
+            errors.append(f"{page_name}: language switch target is missing: {url}")
+    return errors
+
+
+def archived_home_alias_errors(
+    root: pathlib.Path, base: str, versions: tuple[str, ...]
+) -> list[str]:
+    """Archived homes must open their own edition's Docs in each language."""
+
+    errors = []
+    for version in versions:
+        for language in ("", "cn/"):
+            page_name = f"{version}/{language}index.html"
+            page = root / page_name
+            if not page.is_file():
+                continue
+            parser = DocumentParser()
+            parser.feed(page.read_text(encoding="utf-8"))
+            try:
+                target = refresh_target(parser)
+            except ValueError as exc:
+                errors.append(f"{page_name}: {exc}")
+                continue
+            expected = urllib.parse.urljoin(base, f"{version}/{language}docs/")
+            page_url = urllib.parse.urljoin(base, f"{version}/{language}")
+            resolved = urllib.parse.urljoin(page_url, target) if target else None
+            if resolved != expected:
+                errors.append(
+                    f"{page_name}: archived home must refresh to {expected}, "
+                    f"found {target!r}"
+                )
+    return errors
+
+
+def sitemap_locations(
+    path: pathlib.Path, expected_root: str
+) -> tuple[list[str] | None, str | None]:
+    try:
+        document = ET.parse(path).getroot()
+    except (ET.ParseError, OSError) as exc:
+        return None, f"cannot parse sitemap: {exc}"
+    if document.tag != SITEMAP_NAMESPACE + expected_root:
+        return None, f"expected <{expected_root}>, found {document.tag}"
+    return [node.text or "" for node in document.iter() if node.tag.endswith("loc")], None
+
+
+def sitemap_errors(
+    root: pathlib.Path,
+    base: str,
+    base_parts: urllib.parse.SplitResult,
+    versions: tuple[str, ...],
+    indexable_urls: set[str],
+) -> list[str]:
+    """Require the latest-only sitemap index and complete language members."""
+
+    errors = []
+    index_path = root / "sitemap.xml"
+    if index_path.is_file():
+        members, error = sitemap_locations(index_path, "sitemapindex")
+        expected_members = [
+            urllib.parse.urljoin(base, "en/sitemap.xml"),
+            urllib.parse.urljoin(base, "cn/sitemap.xml"),
+        ]
+        if error:
+            errors.append(f"sitemap.xml: {error}")
+        elif sorted(members) != sorted(expected_members):
+            errors.append(f"sitemap.xml: members {members!r} != {expected_members!r}")
+    for language in ("en", "cn"):
+        sitemap_name = f"{language}/sitemap.xml"
+        sitemap = root / sitemap_name
+        if not sitemap.is_file():
+            continue
+        locations, error = sitemap_locations(sitemap, "urlset")
+        if error:
+            errors.append(f"{sitemap_name}: {error}")
+            continue
+        if not locations:
+            errors.append(f"{sitemap_name}: sitemap has no locations")
+        if len(set(locations)) != len(locations):
+            errors.append(f"{sitemap_name}: duplicate sitemap locations")
+        for location in locations:
+            if not location.startswith(base):
+                errors.append(f"{sitemap_name}: location escapes base: {location}")
+                continue
+            location_path = urllib.parse.urlsplit(location).path
+            if split_version_path(location_path.lstrip("/"), versions)[0]:
+                errors.append(f"{sitemap_name}: archived noindex location: {location}")
+            local_path = "/" + location[len(base):]
+            if language == "cn" and not local_path.startswith("/cn/"):
+                errors.append(f"{sitemap_name}: non-Chinese location: {location}")
+            if language == "en" and local_path.startswith("/cn/"):
+                errors.append(
+                    f"{sitemap_name}: Chinese location in English sitemap: {location}"
+                )
+            target = internal_output_target(root, base_parts, location)
+            if target is not None and not target.is_file():
+                errors.append(f"{sitemap_name}: missing location output: {location}")
+        expected = {
+            url
+            for url in indexable_urls
+            if ("/" + url[len(base):]).startswith("/cn/") == (language == "cn")
+        }
+        for url in sorted(expected - set(locations)):
+            errors.append(f"{sitemap_name}: indexable page is missing: {url}")
+        for url in sorted(set(locations) - expected):
+            if url.startswith(base) and not split_version_path(
+                urllib.parse.urlsplit(url).path.lstrip("/"), versions
+            )[0]:
+                errors.append(f"{sitemap_name}: location is not an indexable page: {url}")
     return errors
 
 
@@ -1826,7 +2206,12 @@ def main() -> int:
 
     if not root.is_dir():
         errors.append(f"missing output directory: {root}")
-    versions = archived_version_roots(root) if root.is_dir() else ()
+    try:
+        versions = archived_version_roots(root) if root.is_dir() else ()
+        unbuilt_versions = unbuilt_version_roots(versions)
+    except ValueError as exc:
+        errors.append(str(exc))
+        versions, unbuilt_versions = (), ()
 
     if not args.security_only:
         for relative in REQUIRED_FILES:
@@ -1838,6 +2223,7 @@ def main() -> int:
                     errors.append(f"missing required output: {version}/{relative}")
 
     html_files = sorted(root.rglob("*.html")) if root.is_dir() else []
+    indexable_urls: set[str] = set()
     if not html_files:
         errors.append("no generated HTML files found")
     if not args.security_only:
@@ -1876,16 +2262,20 @@ def main() -> int:
 
     if not args.security_only:
         check_full = partial(
-            full_page_errors, root=root, base=base, base_parts=base_parts,
+            full_page_result, root=root, base=base, base_parts=base_parts,
             error_paths=error_paths, versions=versions,
+            unbuilt_versions=unbuilt_versions,
         )
         if args.workers == 2 and html_files:
             with ProcessPoolExecutor(max_workers=args.workers) as executor:
-                for page_errors in executor.map(check_full, html_files, chunksize=16):
-                    errors.extend(page_errors)
+                results = list(executor.map(check_full, html_files, chunksize=16))
         else:
-            for page_errors in map(check_full, html_files):
-                errors.extend(page_errors)
+            results = list(map(check_full, html_files))
+        for page_errors, sitemap_url in results:
+            errors.extend(page_errors)
+            if sitemap_url:
+                indexable_urls.add(sitemap_url)
+        errors.extend(archived_home_alias_errors(root, base, versions))
 
     for stylesheet in sorted(root.rglob("*.css")) if root.is_dir() else []:
         try:
@@ -1980,41 +2370,9 @@ def main() -> int:
         if client_links != ["https://pkg.go.dev/hugegraph.apache.org/client-go"]:
             errors.append("client-go/index.html: visible redirect link changed")
 
-    for sitemap_name in ("sitemap.xml", "en/sitemap.xml", "cn/sitemap.xml"):
-        sitemap = root / sitemap_name
-        if not sitemap.is_file():
-            continue
-        try:
-            locations = [
-                node.text or ""
-                for node in ET.parse(sitemap).iter()
-                if node.tag.endswith("loc")
-            ]
-        except (ET.ParseError, OSError) as exc:
-            errors.append(f"{sitemap_name}: cannot parse sitemap: {exc}")
-            continue
-        if not locations:
-            errors.append(f"{sitemap_name}: sitemap has no locations")
-        for location in locations:
-            if not location.startswith(base):
-                errors.append(f"{sitemap_name}: location escapes base: {location}")
-                continue
-            location_path = urllib.parse.urlsplit(location).path
-            if split_version_path(location_path.lstrip("/"), versions)[0]:
-                errors.append(f"{sitemap_name}: archived noindex location: {location}")
-            if sitemap_name == "cn/sitemap.xml" and not urllib.parse.urlsplit(
-                location
-            ).path.startswith("/cn/"):
-                errors.append(f"{sitemap_name}: non-Chinese location: {location}")
-            if sitemap_name == "en/sitemap.xml" and urllib.parse.urlsplit(
-                location
-            ).path.startswith("/cn/"):
-                errors.append(
-                    f"{sitemap_name}: Chinese location in English sitemap: {location}"
-                )
-            target = internal_output_target(root, base_parts, location)
-            if target is not None and not target.is_file():
-                errors.append(f"{sitemap_name}: missing location output: {location}")
+    errors.extend(
+        sitemap_errors(root, base, base_parts, versions, indexable_urls)
+    )
 
     llms_names = [
         f"{prefix}{name}"

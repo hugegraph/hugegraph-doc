@@ -310,6 +310,21 @@ def new_collisions(root, prior, target):
     return sorted(same_name_overrides(root, target) - same_name_overrides(root, prior))
 
 
+def override_changes(reviewed, current):
+    """Exact differences between the reviewed and actual same-name override sets.
+
+    WATCH already hashes some upstream files, so a new local shadow of one of
+    them does not change ``files``; the separate set catches it.
+    """
+    reviewed, current = set(reviewed), set(current)
+    return ([f"unreviewed same-name override: {path}" for path in sorted(current - reviewed)]
+            + [f"removed same-name override: {path}" for path in sorted(reviewed - current)])
+
+
+def baseline_document(version, files, overrides):
+    return json.dumps({"version": version, "files": files, "overrides": sorted(overrides)}, indent=2) + "\n"
+
+
 def changes(previous, current):
     return [p for p in sorted(previous.keys() | current.keys()) if previous.get(p) != current.get(p)]
 
@@ -760,9 +775,10 @@ def _main():
         module = download_locked(ROOT)
         verify_hugo_graph(ROOT, module["Version"])
         baseline = json.loads(BASELINE.read_text())
+        if not isinstance(baseline.get("overrides"), list):
+            raise ValueError("OINK baseline has no reviewed \"overrides\" list; follow scripts/oink-upgrade.md")
         changed = describe_changes(baseline["files"], snapshot(ROOT, Path(module["Dir"])))
-        changed += [f"unreviewed same-name override: {path}"
-                    for path in sorted(same_name_overrides(ROOT, Path(module["Dir"])) - baseline["files"].keys())]
+        changed += override_changes(baseline["overrides"], same_name_overrides(ROOT, Path(module["Dir"])))
         if baseline["version"] != module["Version"] or changed:
             detail = "; ".join(changed) or "no file changes"
             raise ValueError(f"OINK baseline differs (reviewed {baseline['version']}, pinned {module['Version']}): "
@@ -796,12 +812,16 @@ def _main():
     graph = verify_hugo_graph(ROOT, args.version)
     current = snapshot(ROOT, Path(module["Dir"]))
     changed = changes(previous["files"], current)
+    overrides = same_name_overrides(ROOT, Path(module["Dir"]))
+    # Inventories written before the separate list existed have nothing to
+    # compare; newCollisions still reports overrides the target introduced.
+    changed_overrides = override_changes(previous["overrides"], overrides) if "overrides" in previous else []
     collisions = new_collisions(ROOT, Path((prior_module or module)["Dir"]), Path(module["Dir"]))
     if collisions:
         print("New same-name collisions (local files now replace new upstream files): "
               + ", ".join(collisions), flush=True)
     report = {**json.loads((work / "review.json").read_text()), "from": previous["version"], "reviewRequired": changed,
-              "newCollisions": collisions,
+              "newCollisions": collisions, "overrideChanges": changed_overrides,
               "priorModuleDir": (prior_module or module)["Dir"], "targetModuleDir": module["Dir"],
               "hugoModuleGraph": graph,
               "changes": [{"path": p, "kind": change_kind(previous["files"], current, p),
@@ -813,15 +833,16 @@ def _main():
     update_report(work, status="validating", error=None)
     validate(work, args.mode)
     update_report(work, performance=performance_comparison(work), validationCompleted=args.mode)
-    if changed and not args.accept_reviewed:
+    if (changed or changed_overrides) and not args.accept_reviewed:
         update_report(work, status="review-required")
         clash = f" including {len(collisions)} new same-name collisions ({', '.join(collisions)})" if collisions else ""
+        clash += f" and {len(changed_overrides)} same-name override changes" if changed_overrides else ""
         raise ValueError(f"{args.mode} checks passed; review required for {len(changed)} upstream files{clash} before acceptance. "
                          f"Inspect {work / 'report.md'} and review.json, then rerun with {report['resumeCommand']}")
     update_report(work, status=args.mode + "-passed",
                   acceptance="local full validation" if args.mode == "full" else "iteration only; full validation still required")
     if args.mode == "full":
-        BASELINE.write_text(json.dumps({"version": args.version, "files": current}, indent=2) + "\n")
+        BASELINE.write_text(baseline_document(args.version, current, overrides))
     print(f"{args.mode.title()} checks passed: {args.version}. "
           f"{'Reviewed baseline updated.' if args.mode == 'full' else 'Reviewed baseline unchanged; rerun --mode full for acceptance.'} "
           f"Evidence: {work}. ASF Staging and publication remain separate release gates.")

@@ -80,6 +80,10 @@ scripts/hugo.sh build --versions 1.7       # latest plus 1.7 at /1.7/
 scripts/hugo.sh server --all-versions      # every release in versions.json
 ```
 
+`scripts/hugo.sh` keeps reusable stages in `${HG_DOC_STAGE_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/hugegraph-doc}/cache`. Each invocation mounts its
+stages in its own `${TMPDIR:-/tmp}/hugegraph-hugo.*/stages` directory and removes it on exit, so concurrent previews and builds never replace each
+other's stages.
+
 Archived pages are `noindex, follow`, self-canonical and carry no hreflang; latest pages list `en-US`, `zh-CN` and `x-default`. Per-version cascades
 (archive notice, noindex, release-branch edit links) are generated for the versions a build renders: a cascade naming an absent version would match every
 page. `client-go` remains a latest-only section.
@@ -87,6 +91,10 @@ page. `client-go` remains a latest-only section.
 Old `/versions/<id>/…` URLs redirect with `RedirectMatch 302` in `.htaccess`; each archive's `legacyPublishPath` records its old prefix. Keep 302 until
 staging and production confirm every archived route, then change it to 301 in one reviewed commit (browsers cache 301 indefinitely). The validator checks
 that the published `.htaccess` equals the repository file and that the rule maps every legacy path.
+
+Archives now share the root `img/` files and `favicon.svg`, so a separate rule placed before the general one sends `/versions/<id>/img/...` and
+`/versions/<id>/favicon.svg` to the shared root copies. Apache applies the first matching `RedirectMatch`, so keep that order, and change both rules to 301
+together. The `legacyRedirects` section of `dist/url-contract.json` lists the legacy paths the validator and the e2e server check.
 
 ### Recorded 1.9.0 reconciliations
 
@@ -100,11 +108,15 @@ that the published `.htaccess` equals the repository file and that the rule maps
   anchor rules but store one locked `Store` entry per key. Remove them when upstream stops reading shared inner maps.
 - `layouts/_shortcodes/tabs.html` (same-name override): upstream numbers peer tab groups with a page counter that every render of the shortcode
   increments. The single build can render one page's HTML content more than once, so a page with a single `java-client-example` group sometimes
-  received `java-client-example-2-*` ids and different bytes between identical builds. The override stores the suffix per shortcode instance, so
-  repeated renders reuse it. Remove it when upstream assigns the suffix per instance; compare two cold full builds before removing it.
+  received `java-client-example-2-*` ids and different bytes between identical builds. The override takes the rank from the page source instead: the
+  pure `layouts/_partials/content/tabs-group-ranks.html` helper (cached per page, no `.Store` writes) ranks each `tabs` call by its shortcode ordinal
+  key in source order, so every render and output format agrees. Shortcodes inside code blocks and comments still count, because Hugo still runs them
+  there. Remove both files when upstream assigns the suffix per instance; compare two cold full builds before removing them.
+- `layouts/_partials/shell/sidebar-panel.html`: the `shell/config.html` cache key includes the base URL, version and role, as in `navbar.html`, so
+  one version's shell config is never reused for another.
 - OINK 1.9.0 added `assets/js/language-preference.js`, which the local file of the same name silently replaced. The local controller is now
   `hg-language-preference.js`. `update_oink.py` reports such new same-name collisions (`newCollisions` in `review.json`), and `--check-baseline` names
-  any unreviewed same-name override.
+  every added or removed same-name override, including a new local shadow of an upstream file the inventory already watches.
 - The local `seo-alternates.html` and `version-target.html` overrides were removed in favor of native alternates and version targets.
 - `version-options.html` builds one ordered version list from native `content/version-targets.html` for the navbar, drawer and action manifest;
   `data/version_routes.json` supplies reviewed equivalents, otherwise the version's Docs root with `#hg-version-fallback`. Native `version_link` stays
@@ -154,8 +166,11 @@ unavailable browsers are a failed prerequisite, not a skip that counts as a pass
 | SEO and content outputs | Alternates, content/Print/Markdown hooks | Canonical/hreflang, real translations, RSS/Print/Markdown isolation and readable component fallbacks |
 | Native versions and stage cache | `versioning.py`, `version_cache.py`, `build_versions.py`, `versions.json` | All releases in one warning-free build; stage keys follow staging inputs; restored stages revalidated |
 
-The inventory stores upstream hashes, not copied sources. It watches matching local overrides, CSS selectors and the search/fields/navigation/appearance/
-comparison interfaces, plus consumed keyboard, history, rich-copy, media, Timeline and Update entry points. Additions, removals and changes require review.
+The inventory stores upstream hashes, not copied sources. Its `files` map watches matching local overrides, CSS selectors and the search/fields/
+navigation/appearance/comparison interfaces, plus consumed keyboard, history, rich-copy, media, Timeline and Update entry points. Its separate sorted
+`overrides` list records exactly which upstream `layouts/`, `assets/`, `i18n/` and `data/` files a local file of the same name replaces. A watched file can
+appear in `files` without being overridden, so `--check-baseline` compares the current override set with `overrides` exactly and names every addition or
+removal. Hash additions, removals and changes, and override additions or removals, require review; full acceptance writes both fields.
 Unchanged hashes alone do not prove interaction compatibility. Prefer deleting
 redundant overrides when the target's native implementation meets the site's requirements.
 
@@ -216,6 +231,13 @@ scope: full
 candidate_branch: <candidate branch available in the ASF repository>
 confirmation: publish asf-staging-oink
 ```
+
+This upgrade replaces the legacy per-version CLI (`versioning.py build/validate --version` matrix groups followed by `aggregate`) with the single
+native build. The `master` workflow before it cannot build such a candidate, so this one-time migration is verified by PR CI plus post-merge Staging.
+Once this workflow is on `master`, future OINK upgrade candidates use `staging-next` through `workflow_dispatch` directly. Pull requests and pushes
+must reproduce the stage keys from `prepare` (`--expected-plan`). A manual candidate may change stage inputs (`go.mod`, `versions.json`, staging code
+or navigation data), so it plans its own keys and never reads or writes the shared stage or Hugo resource caches. `prepare` still fixes the source SHA,
+toolchain, selection, origins and publication target.
 
 Staging must wait for E2E success. Record the candidate SHA and workflow run; inspect the real staged origin's bilingual/version routes, same-origin iframe
 policy, canonical/hreflang, search, native components, Kapa consent, Print/RSS/Markdown and responsive captures. Changes to the trusted workflow may need a
