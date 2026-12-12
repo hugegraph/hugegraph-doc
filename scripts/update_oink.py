@@ -658,17 +658,18 @@ def validation_snapshot(root, work):
 
     head = git("rev-parse", "HEAD")
     head_tree = git("rev-parse", "HEAD^{tree}")
-    with tempfile.TemporaryDirectory(prefix="oink-validation-index-") as directory:
-        env = dict(os.environ, GIT_INDEX_FILE=str(Path(directory) / "index"))
-        git("read-tree", head, env=env)
-        git("add", "-A", "--", "content", "static", env=env)
-        tree = git("write-tree", env=env)
-        latest = head
-        if tree != head_tree:
-            identity = dict(env, GIT_AUTHOR_NAME="OINK validation", GIT_AUTHOR_EMAIL="validation@localhost",
-                            GIT_COMMITTER_NAME="OINK validation", GIT_COMMITTER_EMAIL="validation@localhost")
-            latest = git("commit-tree", tree, "-p", head, "-m", "chore: snapshot validation sources", "-m",
-                         "- capture current content/static\n- preserve user index and refs\n- feed latest validation artifact", env=identity)
+    # The same tree versioning.require_latest_checkout recomputes before a
+    # local build accepts this snapshot in place of HEAD. Imported here so the
+    # baseline check can still run from a copy without the build modules.
+    import versioning
+
+    tree = versioning.latest_source_tree(Path(root), head)
+    latest = head
+    if tree != head_tree:
+        identity = dict(os.environ, GIT_AUTHOR_NAME="OINK validation", GIT_AUTHOR_EMAIL="validation@localhost",
+                        GIT_COMMITTER_NAME="OINK validation", GIT_COMMITTER_EMAIL="validation@localhost")
+        latest = git("commit-tree", tree, "-p", head, "-m", "chore: snapshot validation sources", "-m",
+                     "- capture current content/static\n- preserve user index and refs\n- feed latest validation artifact", env=identity)
     report = {"baseHead": head, "latestSha": latest, "tree": tree,
               "source": "working tree content/static" if latest != head else "HEAD (content/static unchanged)",
               "scope": ["content", "static"],

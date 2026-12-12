@@ -135,14 +135,21 @@ test('wrapper output keeps Palette choices and native version links identical', 
                   `${locale}docs/introduction/$`,
               ),
             );
+            // hugo.sh defaults the historical origin to production, which
+            // keeps the published /versions/<id>/ form of unmounted archives.
             const renamed = action.options.find(({ id }) => id === '1.5');
             assert.equal(renamed.equivalent, true);
             assert.equal(renamed.fallback, false);
-            assert.match(
+            assert.equal(
               renamed.url,
-              new RegExp(
-                `^https://hugegraph\\.apache\\.org/1\\.5/${locale}docs/introduction/readme/$`,
-              ),
+              `https://hugegraph.apache.org/versions/1.5/${locale}docs/introduction/readme/`,
+            );
+            const archived = action.options.find(({ id }) => id === '1.7');
+            assert.equal(
+              archived.url,
+              versions.includes('1.7')
+                ? `/1.7/${locale}docs/introduction/`
+                : `https://hugegraph.apache.org/versions/1.7/${locale}docs/introduction/`,
             );
             for (const option of action.options) {
               const anchor = native.get(option.id);

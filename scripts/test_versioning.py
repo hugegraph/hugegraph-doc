@@ -9,7 +9,9 @@ import argparse
 import hashlib
 import json
 import re
+import os
 import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -55,30 +57,44 @@ class VersionUrlTest(unittest.TestCase):
         manifest = {
             "versions": [
                 {"id": "latest", "name": "latest", "publishPath": "", "archived": False},
-                {"id": "1.7", "name": "1.7", "publishPath": "1.7", "archived": True},
-                {"id": "1.5", "name": "1.5", "publishPath": "1.5", "archived": True},
-                {"id": "1.3", "name": "1.3", "publishPath": "1.3", "archived": True},
-                {"id": "1.0", "name": "1.0", "publishPath": "1.0", "archived": True},
+                *(
+                    {"id": version, "name": version, "publishPath": version, "archived": True,
+                     "legacyPublishPath": f"versions/{version}"}
+                    for version in ("1.7", "1.5", "1.3", "1.0")
+                ),
             ]
         }
+        # Unmounted archives on production keep their published address.
         self.assertEqual(
             [item["url"] for item in versioning.version_urls(manifest, ORIGIN, "en")],
             [
                 f"{ORIGIN}docs/",
-                f"{ORIGIN}1.7/docs/",
-                f"{ORIGIN}1.5/docs/",
-                f"{ORIGIN}1.3/docs/",
-                f"{ORIGIN}1.0/docs/",
+                f"{ORIGIN}versions/1.7/docs/",
+                f"{ORIGIN}versions/1.5/docs/",
+                f"{ORIGIN}versions/1.3/docs/",
+                f"{ORIGIN}versions/1.0/docs/",
             ],
         )
         self.assertEqual(
             [item["url"] for item in versioning.version_urls(manifest, ORIGIN, "cn")],
             [
                 f"{ORIGIN}cn/docs/",
-                f"{ORIGIN}1.7/cn/docs/",
-                f"{ORIGIN}1.5/cn/docs/",
-                f"{ORIGIN}1.3/cn/docs/",
-                f"{ORIGIN}1.0/cn/docs/",
+                f"{ORIGIN}versions/1.7/cn/docs/",
+                f"{ORIGIN}versions/1.5/cn/docs/",
+                f"{ORIGIN}versions/1.3/cn/docs/",
+                f"{ORIGIN}versions/1.0/cn/docs/",
+            ],
+        )
+        # Mounted archives use their same-origin native root.
+        self.assertEqual(
+            [item["url"] for item in versioning.version_urls(
+                manifest, ORIGIN, "cn", ORIGIN, {"latest", "1.7", "1.5"})],
+            [
+                f"{ORIGIN}cn/docs/",
+                "/1.7/cn/docs/",
+                "/1.5/cn/docs/",
+                f"{ORIGIN}versions/1.3/cn/docs/",
+                f"{ORIGIN}versions/1.0/cn/docs/",
             ],
         )
         self.assertEqual(
@@ -460,7 +476,29 @@ class VersionUrlTest(unittest.TestCase):
             )
             self.assertEqual(
                 [entry["url"] for entry in rendered_config["params"]["versions"]],
-                [f"{ORIGIN}docs/", f"{ORIGIN}2.0/docs/", f"{ORIGIN}1.9/docs/"],
+                [f"{ORIGIN}docs/", f"{ORIGIN}versions/2.0/docs/", f"{ORIGIN}versions/1.9/docs/"],
+            )
+            self.assertEqual(
+                [entry["url"] for entry in rendered_config["languages"]["cn"]["params"]["versions"]],
+                [f"{ORIGIN}cn/docs/", f"{ORIGIN}versions/2.0/cn/docs/", f"{ORIGIN}versions/1.9/cn/docs/"],
+            )
+            # A non-production historical origin serves native archive roots.
+            with mock.patch("builtins.print"):
+                versioning.render_config(
+                    argparse.Namespace(
+                        manifest=manifest_path,
+                        select="latest",
+                        stages=None,
+                        site_origin="http://localhost:1313/",
+                        historical_origin="https://staging.example/",
+                        output=config_path,
+                    )
+                )
+            staged_config = json.loads(config_path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                [entry["url"] for entry in staged_config["params"]["versions"]],
+                ["http://localhost:1313/docs/", "https://staging.example/2.0/docs/",
+                 "https://staging.example/1.9/docs/"],
             )
             self.assertEqual(rendered_config["cascade"], [])
             with self.assertRaisesRegex(SystemExit, "--stages is required"):
@@ -2258,14 +2296,17 @@ class VersionUrlTest(unittest.TestCase):
             return site / name
 
         def fixture(site):
-            for relative in ("docs", "cn/docs", "1.7/docs", "1.7/cn/docs"):
-                _write_page(site, f"{relative}/index.html")
-            return {
+            files = {
                 "en": write_index(site, "en", ["/docs/"]),
                 "cn": write_index(site, "cn", ["/cn/docs/#intro"]),
                 "1.7.en": write_index(site, "1.7.en", ["/1.7/docs/"]),
                 "1.7.cn": write_index(site, "1.7.cn", ["/1.7/cn/docs/"]),
             }
+            for key, relative in (("en", "docs"), ("cn", "cn/docs"), ("1.7.en", "1.7/docs"),
+                                  ("1.7.cn", "1.7/cn/docs")):
+                _write_page(site, f"{relative}/index.html",
+                            f'<div id=td-shell-search data-td-index-src="/{files[key].name}"></div>')
+            return files
 
         with tempfile.TemporaryDirectory() as temp_name:
             site = Path(temp_name)
@@ -2772,37 +2813,97 @@ class VersionSwitchModesTest(unittest.TestCase):
     def summary(self, options):
         return [(o["id"], o["url"], o["active"], o["equivalent"], o["fallback"]) for o in options]
 
+    def legacy(self, version: str) -> str:
+        """Production's published form of an unmounted archive."""
+        return f"{self.HISTORY}versions/{version}/"
+
     def test_latest_only_lists_every_version_as_external(self) -> None:
         self.assertEqual(
             self.summary(self.options(["latest"], "latest", "docs/quickstart/", "docs/quickstart/")),
             [
                 ("latest", self.SITE + "docs/quickstart/", True, True, False),
-                ("1.7", self.HISTORY + "1.7/docs/quickstart/", False, True, False),
-                ("1.5", self.HISTORY + "1.5/docs/quickstart/", False, True, False),
-                ("1.3", self.HISTORY + "1.3/docs/quickstart/", False, True, False),
-                ("1.0", self.HISTORY + "1.0/docs/quickstart/", False, True, False),
+                ("1.7", self.legacy("1.7") + "docs/quickstart/", False, True, False),
+                ("1.5", self.legacy("1.5") + "docs/quickstart/", False, True, False),
+                ("1.3", self.legacy("1.3") + "docs/quickstart/", False, True, False),
+                ("1.0", self.legacy("1.0") + "docs/quickstart/", False, True, False),
             ],
         )
         self.assertEqual(
             self.summary(self.options(["latest"], "latest", None, "cn/blog/")),
             [
                 ("latest", self.SITE + "cn/docs/", True, False, False),
-                ("1.7", self.HISTORY + "1.7/cn/docs/", False, False, False),
-                ("1.5", self.HISTORY + "1.5/cn/docs/", False, False, False),
-                ("1.3", self.HISTORY + "1.3/cn/docs/", False, False, False),
-                ("1.0", self.HISTORY + "1.0/cn/docs/", False, False, False),
+                ("1.7", self.legacy("1.7") + "cn/docs/", False, False, False),
+                ("1.5", self.legacy("1.5") + "cn/docs/", False, False, False),
+                ("1.3", self.legacy("1.3") + "cn/docs/", False, False, False),
+                ("1.0", self.legacy("1.0") + "cn/docs/", False, False, False),
             ],
         )
-        # The historical origin defaults to the site origin.
+        # The historical origin defaults to the site origin; a non-production
+        # origin serves native /<id>/ roots.
         options = versioning.native_version_switch_options(
             [self.by_id["latest"]], self.routes, self.by_id["latest"], None, "404.html",
             self.site, manifest=self.manifest, site_origin=self.SITE,
         )
         self.assertEqual(options[1]["url"], self.SITE + "1.7/docs/")
+        # Production as the site origin keeps the published form as well.
+        options = versioning.native_version_switch_options(
+            [self.by_id["latest"]], self.routes, self.by_id["latest"], None, "cn/404.html",
+            self.site, manifest=self.manifest, site_origin=self.HISTORY,
+        )
+        self.assertEqual(
+            [option["url"] for option in options],
+            [self.HISTORY + "cn/docs/"] + [self.legacy(v) + "cn/docs/" for v in ("1.7", "1.5", "1.3", "1.0")],
+        )
         # Configured menus agree with the external entries.
+        options = self.options(["latest"], "latest", None, "404.html")
         menu = versioning.version_menu_entries(self.manifest, self.SITE, "en", self.HISTORY, {"latest"})
-        self.assertEqual([item["url"] for item in menu], [o["url"] for o in options[:1]] + [
-            self.HISTORY + f"{v}/docs/" for v in ("1.7", "1.5", "1.3", "1.0")])
+        self.assertEqual([item["url"] for item in menu], [o["url"] for o in options])
+        self.assertEqual([item["url"] for item in menu], [self.SITE + "docs/"] + [
+            self.legacy(v) + "docs/" for v in ("1.7", "1.5", "1.3", "1.0")])
+
+    def test_staging_historical_origin_uses_native_archive_roots(self) -> None:
+        staging = versioning.native_version_switch_options(
+            [self.by_id["latest"], self.by_id["1.7"]], self.routes, self.by_id["latest"],
+            "docs/quickstart/", "docs/quickstart/", self.site, manifest=self.manifest,
+            site_origin=self.SITE, historical_origin=self.SITE,
+        )
+        self.assertEqual(
+            self.summary(staging),
+            [
+                ("latest", "/docs/quickstart/", True, True, False),
+                ("1.7", "/1.7/docs/quickstart/", False, True, False),
+                ("1.5", self.SITE + "1.5/docs/quickstart/", False, True, False),
+                ("1.3", self.SITE + "1.3/docs/quickstart/", False, True, False),
+                ("1.0", self.SITE + "1.0/docs/quickstart/", False, True, False),
+            ],
+        )
+        menu = versioning.version_menu_entries(
+            self.manifest, self.SITE, "cn", self.SITE, {"latest", "1.7"}
+        )
+        self.assertEqual(
+            [(item["version"], item["url"]) for item in menu],
+            [(v, self.SITE + f"{v}/cn/docs/") for v in ("1.5", "1.3", "1.0")],
+        )
+
+    def test_version_root_policy(self) -> None:
+        entry = self.by_id["1.7"]
+        root = versioning.version_root_url
+        # Mounted archives stay same-origin and root-relative, whatever the history.
+        self.assertEqual(root(entry, self.SITE, self.HISTORY, {"latest", "1.7"}), "/1.7")
+        self.assertEqual(root(entry, self.HISTORY, None, {"1.7"}), "/1.7")
+        # Unmounted: production keeps legacyPublishPath, others are native.
+        for origin in (self.HISTORY, self.HISTORY.rstrip("/"), "HTTPS://HugeGraph.Apache.org/"):
+            with self.subTest(origin=origin):
+                self.assertEqual(
+                    root(entry, self.SITE, origin, {"latest"}),
+                    "https://" + origin.partition("://")[2].rstrip("/") + "/versions/1.7",
+                )
+        self.assertEqual(root(entry, self.HISTORY, None, ()), self.HISTORY + "versions/1.7")
+        self.assertEqual(root(entry, self.SITE, None, ()), self.SITE + "1.7")
+        self.assertEqual(root(entry, self.SITE, "http://hugegraph.apache.org/", ()), "http://hugegraph.apache.org/1.7")
+        self.assertEqual(root(self.by_id["latest"], self.SITE, self.HISTORY, ()), self.SITE.rstrip("/"))
+        with self.assertRaisesRegex(SystemExit, "has no legacyPublishPath"):
+            root({**entry, "legacyPublishPath": ""}, self.HISTORY, None, ())
 
     def test_latest_only_docs_fallback_and_equivalents_are_absolute(self) -> None:
         latest_only = next(
@@ -2815,7 +2916,7 @@ class VersionSwitchModesTest(unittest.TestCase):
         options = self.options(["latest"], "latest", target, target)
         self.assertEqual(options[0]["url"], self.SITE + target)
         for option in options[1:]:
-            self.assertEqual(option["url"], f"{self.HISTORY}{option['id']}/docs/#hg-version-fallback")
+            self.assertEqual(option["url"], f"{self.legacy(option['id'])}docs/#hg-version-fallback")
             self.assertTrue(option["fallback"])
 
     def test_partial_build_mixes_native_and_external_versions(self) -> None:
@@ -2824,9 +2925,9 @@ class VersionSwitchModesTest(unittest.TestCase):
             [
                 ("latest", "/docs/quickstart/", False, True, False),
                 ("1.7", "/1.7/docs/quickstart/", True, True, False),
-                ("1.5", self.HISTORY + "1.5/docs/quickstart/", False, True, False),
-                ("1.3", self.HISTORY + "1.3/docs/quickstart/", False, True, False),
-                ("1.0", self.HISTORY + "1.0/docs/quickstart/", False, True, False),
+                ("1.5", self.legacy("1.5") + "docs/quickstart/", False, True, False),
+                ("1.3", self.legacy("1.3") + "docs/quickstart/", False, True, False),
+                ("1.0", self.legacy("1.0") + "docs/quickstart/", False, True, False),
             ],
         )
         _write_page(self.site, "1.7/cn/404.html")
@@ -2835,9 +2936,9 @@ class VersionSwitchModesTest(unittest.TestCase):
             [
                 ("latest", "/cn/", True, False, False),
                 ("1.7", "/1.7/cn/", False, False, False),
-                ("1.5", self.HISTORY + "1.5/cn/docs/", False, False, False),
-                ("1.3", self.HISTORY + "1.3/cn/docs/", False, False, False),
-                ("1.0", self.HISTORY + "1.0/cn/docs/", False, False, False),
+                ("1.5", self.legacy("1.5") + "cn/docs/", False, False, False),
+                ("1.3", self.legacy("1.3") + "cn/docs/", False, False, False),
+                ("1.0", self.legacy("1.0") + "cn/docs/", False, False, False),
             ],
         )
 
@@ -3112,10 +3213,11 @@ class NativeSearchContractTest(unittest.TestCase):
         refs = {"en": "/docs/", "cn": "/cn/docs/", "1.7.en": "/1.7/docs/", "1.7.cn": "/1.7/cn/docs/"}
         names = {}
         for key, ref in refs.items():
-            _write_page(site, ref.lstrip("/") + "index.html")
             names[key] = self.write(site, "index", key, [{"ref": ref, "title": "Docs"}])
             if body and key == "1.7.cn":
                 names["body"] = self.write(site, "body", key, [{"ref": ref, "body": "text"}])
+            self.bind(site, ref.lstrip("/") + "index.html", names[key],
+                      names["body"] if body and key == "1.7.cn" else None)
         return names
 
     def bind(self, site, relative, index, body=None):
@@ -3198,6 +3300,53 @@ class NativeSearchContractTest(unittest.TestCase):
                     versioning.validate_native_search(site, self.ENTRIES)
 
 
+class NativeSearchBindingRequiredTest(NativeSearchContractTest):
+    """Shell pages fail instead of skipping when they omit their index."""
+
+    def test_unbound_shell_pages_fail(self) -> None:
+        cases = {
+            "docs page": ("docs/guide/index.html", "<html><body>Docs</body></html>"),
+            "archived docs page": ("1.7/cn/docs/guide/index.html", "<html></html>"),
+            "home page": ("cn/index.html", "<html></html>"),
+            "archived home": ("1.7/index.html", "<html></html>"),
+            "search control without dialog": (
+                "community/x/index.html",
+                "<button data-td-shell-search-open>Search</button>",
+            ),
+            "dialog without index": ("blog/index.html", '<div id="td-shell-search" hidden></div>'),
+            "shell chrome": ("tags/index.html", '<body class="td-section td-shell-chrome">x</body>'),
+        }
+        for name, (relative, body) in cases.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp_name:
+                site = Path(temp_name)
+                self.fixture(site)
+                _write_page(site, relative, body)
+                with self.assertRaisesRegex(
+                    SystemExit, f"HTML shell page has no native search index binding: {re.escape(relative)}"
+                ):
+                    versioning.validate_native_search(site, self.ENTRIES)
+
+    def test_pages_without_search_stay_exempt(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            site = Path(temp_name)
+            self.fixture(site)
+            exempt = {
+                "404.html": "<html><body class=td-shell-chrome></body></html>",
+                "1.7/cn/404.html": "<html></html>",
+                "client-go/index.html": "<html></html>",
+                "_print/docs/index.html": "<body class=td-shell-chrome>print</body>",
+                "1.7/cn/_print/docs/index.html": "<html></html>",
+                "docs/moved/index.html": '<meta http-equiv="refresh" content="0; url=/docs/">',
+                # OINK's search-enabled is false for non-shell content types,
+                # which render no control, dialog or shell chrome.
+                "community/maturity/index.html": "<body class=td-page>Maturity</body>",
+                "search/index.html": "<body class=td-page>Results</body>",
+            }
+            for relative, body in exempt.items():
+                _write_page(site, relative, body)
+            self.assertEqual(versioning.validate_native_search(site, self.ENTRIES), 4)
+
+
 class LatestCheckoutTest(unittest.TestCase):
     SHA = "a" * 40
 
@@ -3218,7 +3367,7 @@ class LatestCheckoutTest(unittest.TestCase):
 
     def test_head_must_match_resolved_latest(self) -> None:
         with self.assertRaisesRegex(SystemExit, "is not the resolved latest commit"):
-            self.run_check("b" * 40)
+            self.run_check("b" * 40, environment={"CI": "true"})
         with self.assertRaisesRegex(SystemExit, "resolved latest SHA is invalid"):
             versioning.require_latest_checkout("HEAD")
 
@@ -3264,6 +3413,117 @@ class LatestCheckoutTest(unittest.TestCase):
         with mock.patch.dict(versioning.os.environ, {}, clear=False):
             versioning.os.environ.pop("CI", None)
             versioning.require_latest_checkout(head)
+
+
+class LatestSnapshotCheckoutTest(unittest.TestCase):
+    """require_latest_checkout against real repositories and snapshots."""
+
+    def setUp(self) -> None:
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name) / "repo"
+        self.root.mkdir()
+        self.git("init", "-q")
+        for name in ("content/en/a.md", "content/cn/a.md", "static/s.txt", "other.txt"):
+            self.write(name, "head\n")
+        self.write(".gitignore", "content/ignored/\n")
+        self.git("add", ".")
+        self.git("commit", "-qm", "initial")
+        self.head = self.git("rev-parse", "HEAD")
+        environment = {key: value for key, value in os.environ.items() if key != "CI"}
+        patcher = mock.patch.dict(versioning.os.environ, environment, clear=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def git(self, *arguments: str) -> str:
+        return subprocess.run(
+            ["git", "-c", "user.name=Test", "-c", "user.email=test@localhost", *arguments],
+            cwd=self.root, check=True, stdout=subprocess.PIPE, text=True,
+        ).stdout.strip()
+
+    def write(self, name: str, text: str) -> None:
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def snapshot(self, tree: str | None = None, *parents: str) -> str:
+        tree = tree or versioning.latest_source_tree(self.root, self.head)
+        arguments = [item for parent in (parents or (self.head,)) for item in ("-p", parent)]
+        return self.git("commit-tree", tree, *arguments, "-m", "snapshot")
+
+    def check(self, sha: str) -> None:
+        versioning.require_latest_checkout(sha, self.root)
+
+    def dirty(self) -> None:
+        self.write("content/en/a.md", "edited\n")
+        self.write("content/en/new.md", "new\n")
+        (self.root / "static/s.txt").unlink()
+
+    def test_local_build_accepts_matching_snapshot_of_dirty_sources(self) -> None:
+        self.dirty()
+        index = (self.root / ".git/index").read_bytes()
+        latest = self.snapshot()
+        self.assertNotEqual(latest, self.head)
+        self.check(latest)
+        self.check(self.head)
+        # Ignored untracked files are outside the snapshot, as in update_oink.
+        self.write("content/ignored/x.md", "ignored\n")
+        self.check(latest)
+        self.assertEqual((self.root / ".git/index").read_bytes(), index)
+        self.assertEqual(self.git("rev-parse", "HEAD"), self.head)
+
+    def test_local_build_rejects_stale_or_unrelated_snapshots(self) -> None:
+        self.dirty()
+        latest = self.snapshot()
+        cases = {
+            "modified bytes": lambda: self.write("content/en/a.md", "edited again\n"),
+            "new untracked file": lambda: self.write("static/new.svg", "<svg/>\n"),
+            "restored deletion": lambda: self.write("static/s.txt", "head\n"),
+        }
+        for label, change in cases.items():
+            with self.subTest(label):
+                original = {
+                    name: (self.root / name).read_bytes()
+                    for name in ("content/en/a.md",)
+                }
+                change()
+                with self.assertRaisesRegex(SystemExit, "does not match the live"):
+                    self.check(latest)
+                for name, data in original.items():
+                    (self.root / name).write_bytes(data)
+                for name in ("static/new.svg", "static/s.txt"):
+                    (self.root / name).unlink(missing_ok=True)
+                self.check(latest)
+        # The tree outside content/static must stay HEAD's.
+        self.write("other.txt", "changed\n")
+        self.git("add", "other.txt")
+        widened = self.snapshot(self.git("write-tree"))
+        self.git("reset", "-q", "--", "other.txt")
+        self.write("other.txt", "head\n")
+        with self.assertRaisesRegex(SystemExit, "does not match the live"):
+            self.check(widened)
+        for label, sha in {
+            "merge": self.snapshot(None, self.head, latest),
+            "orphan": self.git("commit-tree", self.git("rev-parse", "HEAD^{tree}"), "-m", "orphan"),
+            "missing": "f" * 40,
+        }.items():
+            with self.subTest(label):
+                with self.assertRaisesRegex(SystemExit, "single parent of its validation snapshot"):
+                    self.check(sha)
+        # HEAD moved on: the old snapshot no longer names it as parent.
+        self.git("commit", "-qm", "advance", "--allow-empty")
+        with self.assertRaisesRegex(SystemExit, "single parent of its validation snapshot"):
+            self.check(latest)
+
+    def test_ci_requires_head_and_clean_sources(self) -> None:
+        versioning.os.environ["CI"] = "true"
+        self.check(self.head)
+        self.dirty()
+        latest = self.snapshot()
+        with self.assertRaisesRegex(SystemExit, "is not the resolved latest commit"):
+            self.check(latest)
+        with self.assertRaisesRegex(SystemExit, "require clean latest content and static"):
+            self.check(self.head)
 
 
 class RouteGenerationBaseUrlTest(unittest.TestCase):

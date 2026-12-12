@@ -56,8 +56,10 @@ scripts/hugo.sh build
 ```
 
 The wrapper derives the complete version menu from `versions.json` before
-starting Hugo. By default it renders latest only; archived releases link to
-their published pages. Add `--versions 1.7` (a comma-separated list) or
+starting Hugo. By default it renders latest only; archived releases it does
+not render link to their published pages on `https://hugegraph.apache.org/`
+(`/versions/<id>/`, which redirects to `/<id>/`), never to a local `/<id>/`
+route. Add `--versions 1.7` (a comma-separated list) or
 `--all-versions` to stage those releases and render them natively at `/<id>/`
 in the same Hugo process; reusable stages are cached under `cache/` in
 `HG_DOC_STAGE_DIR` (default `${XDG_CACHE_HOME:-~/.cache}/hugegraph-doc`), and each

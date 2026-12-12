@@ -92,6 +92,17 @@ Old `/versions/<id>/…` URLs redirect with `RedirectMatch 302` in `.htaccess`; 
 staging and production confirm every archived route, then change it to 301 in one reviewed commit (browsers cache 301 indefinitely). The validator checks
 that the published `.htaccess` equals the repository file and that the rule maps every legacy path.
 
+Archives a build does not mount follow one policy (`version_root_url` in `scripts/versioning.py`), shared by `params.versions`, the switch contract and
+`version-doc-link`. Mounted archives stay root-relative at `/<id>/`. An unmounted archive on the production historical origin keeps its
+`legacyPublishPath` (`https://hugegraph.apache.org/versions/<id>/...`), which production serves before the cutover and `.htaccess` redirects afterwards;
+any other historical origin uses `<origin><id>/...`. `scripts/hugo.sh` passes `--historical-origin https://hugegraph.apache.org/` unless
+`HG_DOC_HISTORICAL_ORIGIN` is set or `--all-versions` mounts every release, so local previews never link a local `/<id>/` that returns 404. The output
+validator accepts same-host `/versions/<id>/` only for versions the build did not render.
+
+Archived article bodies (`.td-content`) must not link into latest or another archive's Docs; shared `/blog/`, `/community/`, `/about/` and the security
+guide are the reviewed exceptions. Emitted Markdown pages and RSS feeds get the same destination checks: every internal target must exist, archives stay
+in their edition and Docs targets keep their language.
+
 Archives now share the root `img/` files and `favicon.svg`, so a separate rule placed before the general one sends `/versions/<id>/img/...` and
 `/versions/<id>/favicon.svg` to the shared root copies. Apache applies the first matching `RedirectMatch`, so keep that order, and change both rules to 301
 together. The `legacyRedirects` section of `dist/url-contract.json` lists the legacy paths the validator and the e2e server check.
@@ -233,7 +244,15 @@ confirmation: publish asf-staging-oink
 ```
 
 This upgrade replaces the legacy per-version CLI (`versioning.py build/validate --version` matrix groups followed by `aggregate`) with the single
-native build. The `master` workflow before it cannot build such a candidate, so this one-time migration is verified by PR CI plus post-merge Staging.
+native build. The `master` workflow before it cannot build such a candidate. A push to ASF `master` publishes `asf-site` immediately, so merging first
+and staging afterwards would put an unstaged build in production. Run this one-time migration in this order:
+
+1. Pass ORG PR CI on the candidate branch.
+2. Land a small, reviewed, backward-compatible bridge on ASF `master` that can build the candidate in Staging only (for example a temporary staging job
+   that runs the candidate's `build_versions.py` with trusted setup), without changing what a `master` push publishes.
+3. Run Staging for the candidate on `https://hugegraph-oink.staged.apache.org/` and accept the evidence listed below.
+4. Only then merge this upgrade into ASF `master`; the merge push publishes `asf-site`. Remove the bridge once this workflow is on `master`.
+
 Once this workflow is on `master`, future OINK upgrade candidates use `staging-next` through `workflow_dispatch` directly. Pull requests and pushes
 must reproduce the stage keys from `prepare` (`--expected-plan`). A manual candidate may change stage inputs (`go.mod`, `versions.json`, staging code
 or navigation data), so it plans its own keys and never reads or writes the shared stage or Hugo resource caches. `prepare` still fixes the source SHA,

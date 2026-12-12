@@ -680,6 +680,19 @@ def unbuilt_version_roots(versions: tuple[str, ...]) -> tuple[str, ...]:
     )
 
 
+def unbuilt_version_target(path: str, unbuilt_versions: tuple[str, ...]) -> bool:
+    """Whether a same-origin path names an archive this build did not render.
+
+    Both the native ``/<id>/`` root and the published ``/versions/<id>/``
+    form qualify; a rendered version's ``/versions/`` path never does.
+    """
+
+    relative = path.lstrip("/")
+    if relative.startswith("versions/"):
+        relative = relative.removeprefix("versions/")
+    return relative.partition("/")[0] in unbuilt_versions
+
+
 def split_version_path(
     page_name: str, versions: tuple[str, ...]
 ) -> tuple[str, str]:
@@ -689,6 +702,348 @@ def split_version_path(
     if head in versions:
         return head, rest
     return "", page_name
+
+
+CANONICAL_NETLOC = "hugegraph.apache.org"
+DOCS_LOCAL_RE = re.compile(r"(?:cn/)?docs(?:/|$)")
+# Reviewed latest routes an archived article may link to. Blog, community and
+# about are latest-only shared sections without archived copies; the security
+# guide is the project's single current security policy, which archived
+# releases must not freeze.
+ARCHIVE_SHARED_LATEST_ROUTES = (
+    "/blog/",
+    "/cn/blog/",
+    "/community/",
+    "/cn/community/",
+    "/about/",
+    "/cn/about/",
+    "/docs/guides/security/",
+    "/cn/docs/guides/security/",
+)
+PAGE_TARGET_SUFFIXES = {"", ".html", ".htm", ".md"}
+
+
+def is_page_target(path: str) -> bool:
+    """Whether a URL path names a page rather than a shared static asset."""
+
+    return path.endswith("/") or (
+        pathlib.PurePosixPath(path).suffix.lower() in PAGE_TARGET_SUFFIXES
+    )
+
+
+def is_shared_latest_route(path: str) -> bool:
+    normalized = path.rstrip("/") + "/"
+    return any(normalized.startswith(route) for route in ARCHIVE_SHARED_LATEST_ROUTES)
+
+
+def edition_link_error(
+    source_name: str,
+    edition: str,
+    language: str,
+    url: str,
+    path: str,
+    versions: tuple[str, ...],
+    *,
+    check_language: bool = True,
+) -> str | None:
+    """Reject a same-site page link that leaves its edition or language.
+
+    ``edition`` is the archived publish path of the source ("" for latest).
+    Archived sources stay inside their release apart from the reviewed shared
+    latest routes; latest may link archived releases (version-doc-link).
+    Docs targets keep the source language.
+    """
+
+    if not is_page_target(path):
+        return None
+    target_edition, local = split_version_path(path.lstrip("/"), versions)
+    if not DOCS_LOCAL_RE.match(local):
+        return None
+    if edition and target_edition != edition and not (
+        not target_edition and is_shared_latest_route(path)
+    ):
+        label = f"archive {target_edition}" if target_edition else "latest"
+        return (
+            f"{source_name}: archived {edition} link leaves its edition for "
+            f"{label} Docs: {url}"
+        )
+    target_language = "cn" if local.startswith("cn/") else "en"
+    if check_language and target_language != language:
+        return f"{source_name}: {language} link crosses into {target_language} Docs: {url}"
+    return None
+
+
+def archived_content_link_errors(
+    parser: "DocumentParser",
+    page_name: str,
+    page_path: str,
+    edition: str,
+    base_parts: urllib.parse.SplitResult,
+    versions: tuple[str, ...],
+    unbuilt_versions: tuple[str, ...],
+) -> list[str]:
+    """Archived article bodies must not link accidentally into latest Docs.
+
+    Only ``.td-content`` links are inspected: the shell header, navigation,
+    sidebar, footer, version switcher and archive notice live outside it.
+    A staging build also rejects absolute production latest Docs links.
+    """
+
+    errors = []
+    for _attribute, url in parser.article_links:
+        if rendered_url_shape_error(url, page_name, "href", allow_contact=True):
+            continue
+        parts = urllib.parse.urlsplit(url)
+        if parts.scheme.lower() not in {"", "http", "https"}:
+            continue
+        netloc = parts.netloc.lower()
+        path = urllib.parse.unquote(parts.path)
+        if netloc and netloc != base_parts.netloc.lower():
+            if netloc != CANONICAL_NETLOC:
+                continue
+            # Staging: production's latest Docs are another edition too.
+            if (
+                DOCS_LOCAL_RE.match(path.lstrip("/"))
+                and is_page_target(path)
+                and not is_shared_latest_route(path)
+            ):
+                errors.append(
+                    f"{page_name}: archived {edition} link leaves its edition "
+                    f"for production latest Docs: {url}"
+                )
+            continue
+        if not netloc and not path.startswith("/"):
+            if not path:
+                continue
+            path = urllib.parse.urljoin(page_path, path)
+        if netloc and unbuilt_version_target(path, unbuilt_versions):
+            continue
+        # Historical content may fall back to the other language's page
+        # (normalize_historical_links), so only the edition is enforced here.
+        error = edition_link_error(
+            page_name, edition, "", url, path, versions, check_language=False
+        )
+        if error:
+            errors.append(error)
+    return errors
+
+
+MARKDOWN_DESTINATION_RE = re.compile(
+    r"\]\(\s*<?(?P<url>[^\s)<>]+)>?(?:\s+(?:\"[^\"]*\"|'[^']*'|\([^)]*\)))?\s*\)"
+)
+# "[comment]: <> (...)" is the Markdown comment idiom: an empty destination.
+MARKDOWN_REFERENCE_RE = re.compile(
+    r"^\s{0,3}\[[^\]]+\]:\s*(?:<(?P<angle>[^<>\n]*)>|(?P<url>[^\s<>]+))"
+)
+MARKDOWN_HTML_URL_RE = re.compile(
+    r"""[\s<](?:href|src)=(?P<quote>["']?)(?P<url>[^\s"'<>`]+)(?P=quote)""",
+    re.IGNORECASE,
+)
+MARKDOWN_FENCE_RE = re.compile(r"^\s{0,3}(?:>\s?)*(?P<marker>`{3,}|~{3,})")
+MARKDOWN_CODE_SPAN_RE = re.compile(r"(?P<ticks>`+)(?:(?!(?P=ticks)).)+?(?P=ticks)")
+
+
+def markdown_link_urls(text: str) -> list[str]:
+    """Return link destinations outside fenced code and inline code spans."""
+
+    urls: list[str] = []
+    fence: str | None = None
+    for line in text.splitlines():
+        opening = MARKDOWN_FENCE_RE.match(line)
+        if fence is not None:
+            if opening and opening["marker"][0] == fence[0] and len(
+                opening["marker"]
+            ) >= len(fence) and not line.strip().lstrip(">").strip().strip(fence[0]):
+                fence = None
+            continue
+        if opening:
+            fence = opening["marker"]
+            continue
+        line = MARKDOWN_CODE_SPAN_RE.sub("", line)
+        urls.extend(match["url"] for match in MARKDOWN_DESTINATION_RE.finditer(line))
+        urls.extend(match["url"] for match in MARKDOWN_HTML_URL_RE.finditer(line))
+        reference = MARKDOWN_REFERENCE_RE.match(line)
+        if reference and (reference["url"] or reference["angle"]):
+            urls.append(reference["url"] or reference["angle"])
+    return urls
+
+
+class FeedHTMLParser(html.parser.HTMLParser):
+    """Collect link and resource URLs from an RSS description."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.urls: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        for key, value in attrs:
+            if key.lower() in {"href", "src"} and value:
+                self.urls.append(value)
+
+
+def text_output_link_errors(
+    source_name: str,
+    source_path: str,
+    url: str,
+    root: pathlib.Path,
+    base_parts: urllib.parse.SplitResult,
+    versions: tuple[str, ...],
+    unbuilt_versions: tuple[str, ...],
+    edition: str,
+    language: str,
+) -> list[str]:
+    """Destination checks for one link in an emitted Markdown page or feed."""
+
+    shape = rendered_url_shape_error(url, source_name, "link", allow_contact=True)
+    if shape:
+        return [shape]
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme.lower() in {"mailto", "tel"}:
+        return []
+    netloc = parts.netloc.lower()
+    if netloc and netloc != base_parts.netloc.lower():
+        path = urllib.parse.unquote(parts.path)
+        if (
+            netloc == CANONICAL_NETLOC
+            and edition
+            and DOCS_LOCAL_RE.match(path.lstrip("/"))
+            and is_page_target(path)
+            and not is_shared_latest_route(path)
+        ):
+            return [
+                f"{source_name}: archived {edition} link leaves its edition for "
+                f"production latest Docs: {url}"
+            ]
+        return []
+    path = parts.path
+    if not netloc and not path.startswith("/"):
+        if not path:
+            return []
+        path = urllib.parse.urljoin(source_path, path)
+    if "/_nav/" in path.lower():
+        return [f"{source_name}: private Docs navigation route: {url}"]
+    if netloc and unbuilt_version_target(path, unbuilt_versions):
+        return []
+    if path.startswith("/versions/"):
+        return [f"{source_name}: legacy /versions/ URL: {url}"]
+    try:
+        target = output_path(root, path)
+    except ValueError as exc:
+        return [f"{source_name}: unsafe internal link {url}: {exc}"]
+    errors = []
+    if not target.is_file():
+        errors.append(
+            f"{source_name}: broken internal link {url} -> {target.relative_to(root)}"
+        )
+    error = edition_link_error(
+        source_name, edition, language, url, urllib.parse.unquote(path), versions
+    )
+    if error:
+        errors.append(error)
+    return errors
+
+
+def source_edition(name: str, versions: tuple[str, ...]) -> tuple[str, str]:
+    """Return the archived edition ("" for latest) and language of an output."""
+
+    edition, local = split_version_path(name, versions)
+    return edition, "cn" if local.startswith("cn/") else "en"
+
+
+def markdown_output_errors(
+    root: pathlib.Path,
+    base_parts: urllib.parse.SplitResult,
+    versions: tuple[str, ...],
+    unbuilt_versions: tuple[str, ...],
+) -> tuple[list[str], int]:
+    """Validate link destinations of every emitted Markdown page."""
+
+    errors: list[str] = []
+    checked = 0
+    for path in sorted(root.rglob("*.md")):
+        name = path.relative_to(root).as_posix()
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError) as exc:
+            errors.append(f"{name}: cannot read: {exc}")
+            continue
+        edition, language = source_edition(name, versions)
+        for url in markdown_link_urls(text):
+            if url.startswith("#"):
+                continue
+            checked += 1
+            errors.extend(
+                text_output_link_errors(
+                    name, "/" + name, url, root, base_parts, versions,
+                    unbuilt_versions, edition, language,
+                )
+            )
+    return errors, checked
+
+
+def feed_output_errors(
+    root: pathlib.Path,
+    base_parts: urllib.parse.SplitResult,
+    versions: tuple[str, ...],
+    unbuilt_versions: tuple[str, ...],
+) -> tuple[list[str], int]:
+    """Validate links of every emitted RSS feed; sitemaps have their own check."""
+
+    errors: list[str] = []
+    checked = 0
+    for path in sorted(root.rglob("*.xml")):
+        if path.name == "sitemap.xml":
+            continue
+        name = path.relative_to(root).as_posix()
+        try:
+            document = ET.parse(path).getroot()
+        except (ET.ParseError, OSError) as exc:
+            errors.append(f"{name}: cannot parse feed: {exc}")
+            continue
+        edition, language = source_edition(name, versions)
+
+        def check(url: str, context: str) -> None:
+            nonlocal checked
+            if not url or url.startswith("#"):
+                return
+            checked += 1
+            errors.extend(
+                text_output_link_errors(
+                    name, context, url, root, base_parts, versions,
+                    unbuilt_versions, edition, language,
+                )
+            )
+
+        feed_path = "/" + name
+        for node in document.iter():
+            tag = node.tag.rpartition("}")[2]
+            if node.get("href"):
+                check(node.get("href", ""), feed_path)
+            if tag == "item" or tag == "channel":
+                link = next(
+                    (
+                        (child.text or "").strip()
+                        for child in node
+                        if child.tag.rpartition("}")[2] == "link"
+                    ),
+                    "",
+                )
+                context = urllib.parse.urlsplit(link).path or feed_path
+                for child in node:
+                    child_tag = child.tag.rpartition("}")[2]
+                    text = (child.text or "").strip()
+                    if child_tag == "link" and text:
+                        check(text, feed_path)
+                    elif child_tag == "guid" and text and child.get(
+                        "isPermaLink", "true"
+                    ).lower() != "false":
+                        check(text, feed_path)
+                    elif child_tag == "description" and text:
+                        description = FeedHTMLParser()
+                        description.feed(text)
+                        for url in description.urls:
+                            check(url, context)
+    return errors, checked
 
 
 def error_document_seo_errors(
@@ -877,6 +1232,9 @@ class DocumentParser(html.parser.HTMLParser):
         self._h1_depth = 0
         self.action_manifest = ""
         self._in_action_manifest = False
+        # Links inside the article body (.td-content), apart from the shell.
+        self.article_links: list[tuple[str, str]] = []
+        self._article_div_depth = 0
         self._component_source = ""
         self._component_json = ""
         self._content_depth = 0
@@ -953,6 +1311,13 @@ class DocumentParser(html.parser.HTMLParser):
             )
         if tag in {"main", "article"}:
             self._content_depth += 1
+        if tag == "div":
+            if self._article_div_depth:
+                self._article_div_depth += 1
+            elif "td-content" in classes:
+                self._article_div_depth = 1
+        if self._article_div_depth and tag in {"a", "area"} and values.get("href"):
+            self.article_links.append(("href", values["href"]))
         if self._content_depth or self._in_content_marker:
             if tag in UNSAFE_AUTHORED_ELEMENTS and not is_inert_oink_component_source(
                 tag, values
@@ -1198,6 +1563,8 @@ class DocumentParser(html.parser.HTMLParser):
                 )
         if tag in {"main", "article"} and self._content_depth:
             self._content_depth -= 1
+        if tag == "div" and self._article_div_depth:
+            self._article_div_depth -= 1
 
     def _check_markmap_sources(self) -> None:
         if self._markmap_checked:
@@ -1909,12 +2276,12 @@ def full_page_result(
             resolved_path = urllib.parse.urljoin(
                 page_url_path(root, page), parts.path
             )
+        if parts.netloc and unbuilt_version_target(resolved_path, unbuilt_versions):
+            # A partial build links to configured versions it did not render,
+            # on production through their published /versions/<id>/ form.
+            continue
         if resolved_path.startswith("/versions/"):
             errors.append(f"{page_name}: legacy /versions/ URL: {url}")
-            continue
-        version_head = resolved_path.lstrip("/").partition("/")[0]
-        if parts.netloc and version_head in unbuilt_versions:
-            # A partial build links to configured versions it did not render.
             continue
 
         try:
@@ -1927,6 +2294,18 @@ def full_page_result(
                 f"{page_name}: broken internal {attribute} {url} -> "
                 f"{target.relative_to(root)}"
             )
+    if version:
+        errors.extend(
+            archived_content_link_errors(
+                parser,
+                page_name,
+                page_url_path(root, page),
+                version,
+                base_parts,
+                versions,
+                unbuilt_versions,
+            )
+        )
     sitemap_url = None
     if is_regular_page and not version and robots == ["index,follow"]:
         sitemap_url = urllib.parse.urljoin(base, page_url_path(root, page).lstrip("/"))
@@ -2413,6 +2792,15 @@ def main() -> int:
             if target is not None and not target.is_file():
                 errors.append(f"{llms_name}: missing URL output: {url}")
 
+    markdown_errors, markdown_links = markdown_output_errors(
+        root, base_parts, versions, unbuilt_versions
+    )
+    errors.extend(markdown_errors)
+    feed_errors, feed_links = feed_output_errors(
+        root, base_parts, versions, unbuilt_versions
+    )
+    errors.extend(feed_errors)
+
     for nav_path in sorted(root.rglob("navigation.json")):
         nav_name = nav_path.relative_to(root).as_posix()
         parts = pathlib.PurePosixPath(nav_name).parts
@@ -2471,7 +2859,8 @@ def main() -> int:
         return 1
 
     print(
-        f"Generated site validation passed: {len(html_files)} HTML files, base {base}"
+        f"Generated site validation passed: {len(html_files)} HTML files, "
+        f"{markdown_links} Markdown links, {feed_links} feed links, base {base}"
     )
     return 0
 

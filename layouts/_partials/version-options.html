@@ -3,7 +3,11 @@
        native version, or that version's home. Where native falls back to a
        home from Docs, data/version_routes.json supplies the reviewed
        equivalent page, else the version's Docs root with #hg-version-fallback.
-       External entries (params.versions) get the same treatment. */ -}}
+       External entries (params.versions) get the same treatment; their
+       Docs roots follow version_root_url in scripts/versioning.py, so an
+       unmounted archive keeps /versions/<id>/ on production and /<id>/ on
+       any other historical origin. The root is the entry URL without its
+       language Docs suffix, which also holds for the /versions/<id>/ form. */ -}}
 {{- $p := . -}}
 {{- $cached := $p.Store.Get "hgVersionOptions" -}}
 {{- if ne $cached nil }}{{ return $cached }}{{ end -}}

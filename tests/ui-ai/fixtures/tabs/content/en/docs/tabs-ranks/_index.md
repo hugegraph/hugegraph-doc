@@ -42,3 +42,9 @@ second java
 {{< /tabs >}}
 
 {{% /steps %}}
+
+A quoted label may contain `key=value` text that is not an argument.
+
+{{< tabs label="Choose group=foo here" group="lang" >}}
+{{< tab label="Pick value=zzz" value="java" >}}quoted java{{< /tab >}}
+{{< /tabs >}}

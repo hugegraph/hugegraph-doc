@@ -110,6 +110,7 @@ exit "${HG_WRAPPER_HUGO_EXIT:-0}"
         environment["PYTHON_BIN"] = str(self.bin / "python3")
         environment["HG_WRAPPER_TEST_LOG"] = str(self.log)
         environment.pop("HG_DOC_SITE_ORIGIN", None)
+        environment.pop("HG_DOC_HISTORICAL_ORIGIN", None)
         # Never stage into the developer's real cache from a contract test.
         environment["HG_DOC_STAGE_DIR"] = str(self.root / "stage-cache")
         environment["TMPDIR"] = str(self.tmp)
@@ -343,6 +344,37 @@ exit "${HG_WRAPPER_HUGO_EXIT:-0}"
         hugo = calls[-1]["args"]
         self.assertNotIn("--all-versions", hugo)
         self.assertEqual(hugo[-2:], ["--port", "1414"])
+
+    def test_unmounted_archives_default_to_the_published_origin(self) -> None:
+        """Local previews never point an unmounted archive at a local 404."""
+        published = "https://hugegraph.apache.org/"
+        cases = (
+            (("build",), {}, published),
+            (("server", "--port", "1414"), {}, published),
+            (("server", "--versions", "1.7"), {}, published),
+            (("build", "--all-versions", "--versions=1.7"), {}, published),
+            (("server",), {"HG_DOC_HISTORICAL_ORIGIN": "https://history.example/"},
+             "https://history.example/"),
+            (("build", "--versions", "1.7"), {"HG_DOC_HISTORICAL_ORIGIN": "https://history.example/"},
+             "https://history.example/"),
+            (("server", "--all-versions"), {}, None),
+            (("build", "--all-versions"), {"HG_DOC_HISTORICAL_ORIGIN": "https://history.example/"},
+             "https://history.example/"),
+        )
+        for args, environment, expected in cases:
+            with self.subTest(args=args, environment=environment):
+                self.log.unlink(missing_ok=True)
+                config = self.python_commands(
+                    self.run_wrapper(*args, environment_overrides=environment)
+                )[-1]
+                self.assertEqual(config[0:2], ["scripts/versioning.py", "config"])
+                if expected is None:
+                    self.assertNotIn("--historical-origin", config)
+                else:
+                    self.assertEqual(config.count("--historical-origin"), 1)
+                    self.assertEqual(
+                        config[config.index("--historical-origin") + 1], expected
+                    )
 
     def test_versions_option_requires_a_list(self) -> None:
         for args in (("build", "--versions"), ("server", "--port", "1414", "--versions"), ("build", "--versions=,"), ("build", "--versions="), ("build", "--versions=,,")):

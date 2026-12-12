@@ -56,7 +56,10 @@
 {{- end -}}
 {{- /* Pass 2: ordinal keys and tab registration; a `tabs` is judged when it
        closes and ranked afterwards by the position of its opening tag. */ -}}
-{{- $param := "(?:^|\\s)%s\\s*=\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|`([^`]*)`|([^\\s\"`]+))" -}}
+{{- /* One argument per match, scanned left to right, so `key=value` text
+       inside a quoted value (label="Choose group=foo") is never read as an
+       argument. Positional arguments match without a name and are ignored. */ -}}
+{{- $argument := "(?:([A-Za-z_][A-Za-z0-9_-]*)\\s*=\\s*)?(?:\"((?:[^\"\\\\]|\\\\.)*)\"|`([^`]*)`|([^\\s\"`]+))" -}}
 {{- $counts := dict -}}
 {{- $stack := slice -}}
 {{- $state := dict -}}
@@ -82,10 +85,9 @@
   {{- $key := printf "%d" $ordinal -}}
   {{- if $parent.key }}{{ $key = printf "%s-%d" $parent.key $ordinal }}{{ end -}}
   {{- $values := dict -}}
-  {{- range $name := slice "group" "label" "value" -}}
-    {{- with findRESubmatch (printf $param $name) $token.params 1 -}}
-      {{- $match := index . 0 -}}
-      {{- $values = merge $values (dict $name (strings.TrimSpace (printf "%s%s%s" (index $match 1) (index $match 2) (index $match 3)))) -}}
+  {{- range findRESubmatch $argument $token.params -}}
+    {{- if in (slice "group" "label" "value") (index . 1) -}}
+      {{- $values = merge $values (dict (index . 1) (strings.TrimSpace (printf "%s%s%s" (index . 2) (index . 3) (index . 4)))) -}}
     {{- end -}}
   {{- end -}}
   {{- if eq $token.name "tabs" -}}

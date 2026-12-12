@@ -53,6 +53,55 @@ test('fallback targets discard the previous query and hash', () => {
   );
 });
 
+test('unmounted archives keep their absolute published target', () => {
+  const location = {
+    href: 'http://localhost:1313/cn/docs/quickstart/?q=server#install',
+    search: '?q=server',
+    hash: '#install',
+  };
+  // Production keeps /versions/<id>/ for archives the build does not mount.
+  assert.equal(
+    shell.versionTarget(
+      { url: 'https://hugegraph.apache.org/versions/1.7/cn/docs/quickstart/', equivalent: true, fallback: false },
+      location,
+    ),
+    'https://hugegraph.apache.org/versions/1.7/cn/docs/quickstart/?q=server#install',
+  );
+  assert.equal(
+    shell.versionTarget(
+      { url: 'https://hugegraph.apache.org/versions/1.0/cn/docs/#hg-version-fallback', equivalent: false, fallback: true },
+      location,
+    ),
+    'https://hugegraph.apache.org/versions/1.0/cn/docs/#hg-version-fallback',
+  );
+  // A staging historical origin serves the native /<id>/ root instead.
+  assert.equal(
+    shell.versionTarget(
+      { url: 'https://hugegraph-oink.staged.apache.org/1.5/cn/docs/quickstart/', equivalent: true, fallback: false },
+      location,
+    ),
+    'https://hugegraph-oink.staged.apache.org/1.5/cn/docs/quickstart/?q=server#install',
+  );
+});
+
+test('version-doc-link follows the configured version entries for unmounted releases', () => {
+  const shortcode = fs.readFileSync(
+    path.resolve(__dirname, '../../layouts/_shortcodes/version-doc-link.html'),
+    'utf8',
+  );
+  // Mounted releases resolve the native page; others use params.versions,
+  // which versioning.py derives from versions.json and the historical origin.
+  assert.match(shortcode, /range hugo\.Sites/);
+  assert.match(shortcode, /range \.Page\.Site\.Params\.versions/);
+  assert.match(shortcode, /errorf "version-doc-link: %s is neither rendered nor listed/);
+  // Only a direct hugo build without generated entries uses the production default.
+  assert.match(
+    shortcode,
+    /if and \(not \$href\) \(not \.Page\.Site\.Params\.versions\) -\}\}\s*\{\{- \$href = printf "https:\/\/hugegraph\.apache\.org\/versions\/%s%s\/%s"/,
+  );
+  assert.equal(shortcode.match(/https:\/\/hugegraph\.apache\.org\/versions\//g).length, 1);
+});
+
 test('version targets reject executable URL schemes', () => {
   assert.equal(
     shell.versionTarget(

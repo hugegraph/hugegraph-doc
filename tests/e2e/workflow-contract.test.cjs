@@ -287,6 +287,25 @@ function stepBody(name) {
   return workflow.split(`      - name: ${name}\n`)[1].split(/\n      - (?:name:|uses:)/)[0];
 }
 
+function realPython(env = process.env) {
+  const { execFileSync } = require("node:child_process");
+  const executable = execFileSync(env.PYTHON_BIN || "python3", ["-c", "import sys; print(sys.executable)"],
+    {encoding: "utf8", env}).trim();
+  assert.ok(path.isAbsolute(executable), executable);
+  return executable;
+}
+
+test("the planner interpreter resolves to an absolute path for every PYTHON_BIN form", () => {
+  const { execFileSync } = require("node:child_process");
+  const absolute = execFileSync("python3", ["-c", "import sys; print(sys.executable)"], {encoding: "utf8"}).trim();
+  const unset = {...process.env};
+  delete unset.PYTHON_BIN;
+  for (const env of [unset, {...process.env, PYTHON_BIN: "python3"}, {...process.env, PYTHON_BIN: absolute}]) {
+    const resolved = realPython(env);
+    assert.equal(fs.realpathSync(resolved), fs.realpathSync(absolute), env.PYTHON_BIN || "unset");
+  }
+});
+
 function stepScript(name) {
   return stepBody(name).split("        run: |\n")[1].split("\n")
     .filter(line => line.startsWith("          ")).map(line => line.slice(10)).join("\n");
@@ -341,7 +360,9 @@ test("manual candidates with changed stage inputs build while trusted events rej
   const os = require("node:os");
   const repository = path.resolve(__dirname, "../..");
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "candidate-stage-plan-"));
-  const python = process.env.PYTHON_BIN || "python3";
+  // Resolve the real interpreter before the recording wrapper named python3
+  // shadows it on PATH; a bare "python3" would exec the wrapper itself.
+  const python = realPython();
   // Copy only the planner and its stage inputs; versioning.ROOT follows the
   // copied scripts, so each tree hashes its own go.mod, navigation and manifest.
   const tree = name => {

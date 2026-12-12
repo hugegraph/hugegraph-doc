@@ -39,6 +39,7 @@ cd "$repo_dir"
 # Consume the version options; every other argument goes to Hugo unchanged.
 versions=
 versions_given=false
+all_versions=false
 expect_versions=false
 for argument do
   shift
@@ -48,9 +49,9 @@ for argument do
     continue
   fi
   case "$argument" in
-    --all-versions) versions=all; versions_given=true ;;
-    --versions) expect_versions=true; versions_given=true ;;
-    --versions=*) versions=${argument#*=}; versions_given=true ;;
+    --all-versions) versions=all; versions_given=true; all_versions=true ;;
+    --versions) expect_versions=true; versions_given=true; all_versions=false ;;
+    --versions=*) versions=${argument#*=}; versions_given=true; all_versions=false ;;
     *) set -- "$@" "$argument" ;;
   esac
 done
@@ -146,8 +147,12 @@ fi
   if [ -n "$versions" ]; then
     set -- "$@" --select "$versions" --stages "$stages"
   fi
+  # Archives this invocation does not mount link to the published site
+  # (production's /versions/<id>/ form), never to a local /<id>/ that 404s.
   if [ -n "${HG_DOC_HISTORICAL_ORIGIN:-}" ]; then
     set -- "$@" --historical-origin "$HG_DOC_HISTORICAL_ORIGIN"
+  elif [ "$all_versions" != true ]; then
+    set -- "$@" --historical-origin "https://hugegraph.apache.org/"
   fi
   exec "$python_bin" "$@"
 )

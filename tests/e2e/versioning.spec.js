@@ -2,6 +2,15 @@ const { test, expect } = require("./artifact-test");
 
 const VERSION_IDS = ["latest", "1.7", "1.5", "1.3", "1.0"];
 const EXPECTED_IDS = (process.env.EXPECTED_VERSIONS || VERSION_IDS.join(",")).split(",");
+// Unmounted archives follow versioning.version_root_url: production keeps the
+// published /versions/<id>/ form, any other historical origin is native.
+const HISTORICAL_ORIGIN = new URL(process.env.HISTORICAL_ORIGIN || "https://hugegraph.apache.org/");
+
+function archiveRoot(version) {
+  if (EXPECTED_IDS.includes(version)) return `/${version}`;
+  const legacy = HISTORICAL_ORIGIN.href === "https://hugegraph.apache.org/";
+  return new URL(legacy ? `versions/${version}` : version, HISTORICAL_ORIGIN).href;
+}
 
 async function actionManifest(page) {
   return page.locator("#td-action-manifest").evaluate((node) => JSON.parse(node.textContent));
@@ -33,6 +42,11 @@ for (const locale of ["en", "cn"]) {
     const manifest = await actionManifest(page);
     const action = manifest.actions.find((item) => item.id === "switch_version");
     expect(action.options.map((item) => item.id)).toEqual(VERSION_IDS);
+    const prefix = locale === "cn" ? "/cn" : "";
+    for (const version of VERSION_IDS.slice(1)) {
+      const option = action.options.find((item) => item.id === version);
+      expect(option.url, version).toBe(`${archiveRoot(version)}${prefix}/docs/`);
+    }
   });
 }
 
@@ -534,7 +548,7 @@ for (const version of ["1.3", "1.0"]) {
 
 // Current REST API pages point readers at the same page of older releases.
 // A full build links the mounted release and must contain the target; a build
-// without that release links its published /versions/<id>/ address instead.
+// without that release links it like the version switcher (archiveRoot).
 const REST_HISTORY_PAGES = ["", "auth/", "graphs/"];
 for (const locale of ["en", "cn"]) {
   test(`${locale} REST API history links follow the releases in this build`, async ({ page, request }) => {
@@ -542,13 +556,12 @@ for (const locale of ["en", "cn"]) {
     let count = 0;
     for (const relative of REST_HISTORY_PAGES) {
       const route = `${prefix}/docs/clients/restful-api/${relative}`;
-      const expected = ["1.7", "1.5"].map(version => EXPECTED_IDS.includes(version)
-        ? `/${version}${prefix}/docs/clients/restful-api/${relative}`
-        : `https://hugegraph.apache.org/versions/${version}${prefix}/docs/clients/restful-api/${relative}`);
+      const expected = ["1.7", "1.5"].map(version =>
+        `${archiveRoot(version)}${prefix}/docs/clients/restful-api/${relative}`);
       await page.goto(route);
       const hrefs = await page.locator(".td-content a[href]").evaluateAll(links => links
         .map(link => link.getAttribute("href"))
-        .filter(href => /^(?:https:\/\/hugegraph\.apache\.org(?:\/versions)?)?\/1\.[0-9]+\//.test(href)));
+        .filter(href => /^(?:https:\/\/[^/]+)?(?:\/versions)?\/1\.[0-9]+\//.test(href)));
       expect(hrefs, route).toEqual(expected);
       count += hrefs.length;
       const markdown = await (await request.get(`${route}index.md`)).text();

@@ -1791,36 +1791,70 @@ def apply_known_legacy_fixes(assembly: pathlib.Path, version: str) -> int:
     return fixed
 
 
+def is_canonical_origin(origin: str) -> bool:
+    """Return whether ``origin`` is the production site origin."""
+    parts = urllib.parse.urlsplit(origin.rstrip("/") + "/")
+    canonical = urllib.parse.urlsplit(CANONICAL_ORIGIN)
+    return (parts.scheme.lower(), parts.netloc.lower(), parts.path) == (
+        canonical.scheme,
+        canonical.netloc,
+        canonical.path,
+    )
+
+
+def version_root_url(
+    entry: dict,
+    origin: str,
+    historical_origin: str | None,
+    mounted: frozenset[str] | set[str] | tuple[str, ...],
+) -> str:
+    """Return the URL prefix (no trailing slash) of one version's routes.
+
+    One policy serves the version menu, the switch contract and
+    ``version-doc-link``. Latest lives on ``origin``; it is listed as an
+    absolute entry only when it is the single rendered version. A mounted
+    archive is same-origin and root-relative (``/<publishPath>``). An
+    unmounted archive uses ``historical_origin`` (default ``origin``): on
+    production it keeps the ``legacyPublishPath`` form, which the
+    pre-cutover site serves and the post-cutover ``.htaccess`` redirects to
+    the native root; any other origin serves the native ``/<id>/`` root.
+    """
+    if not entry["archived"]:
+        return origin.rstrip("/")
+    if entry["id"] in mounted:
+        return "/" + entry["publishPath"]
+    entry_origin = historical_origin if historical_origin is not None else origin
+    path = entry["publishPath"]
+    if is_canonical_origin(entry_origin):
+        path = entry.get("legacyPublishPath") or ""
+        if not path:
+            fail(f"unmounted archive {entry['id']} has no legacyPublishPath")
+    return base_url(entry_origin, path).rstrip("/")
+
+
 def version_urls(
     manifest: dict,
     origin: str,
     language: str = "en",
     historical_origin: str | None = None,
+    mounted: frozenset[str] | set[str] | tuple[str, ...] = (),
 ) -> list[dict]:
+    """Language Docs-root URL of every configured version, in manifest order."""
     if language not in {"en", "cn"}:
         fail(f"unsupported version-menu language: {language}")
     language_prefix = "cn/" if language == "cn" else ""
-    urls = []
-    for entry in manifest["versions"]:
-        entry_origin = (
-            historical_origin
-            if entry["archived"] and historical_origin is not None
-            else origin
-        )
-        path = (
-            f"{entry['publishPath']}/{language_prefix}docs/"
-            if entry["publishPath"]
-            else f"{language_prefix}docs/"
-        )
-        urls.append(
-            {
-                "version": entry["id"],
-                "name": entry["name"],
-                "url": urllib.parse.urljoin(entry_origin.rstrip("/") + "/", path),
-                "pagelinks": False,
-            }
-        )
-    return urls
+    return [
+        {
+            "version": entry["id"],
+            "name": entry["name"],
+            "url": (
+                version_root_url(entry, origin, historical_origin, mounted)
+                + f"/{language_prefix}docs/"
+            ),
+            "pagelinks": False,
+        }
+        for entry in manifest["versions"]
+    ]
 
 
 def language_version_params(
@@ -1828,13 +1862,14 @@ def language_version_params(
     origin: str,
     language: str,
     historical_origin: str | None = None,
+    mounted: frozenset[str] | set[str] | tuple[str, ...] = (),
 ) -> dict:
     """Build language-preserving version selector and archive-banner params."""
     if language not in {"en", "cn"}:
         fail(f"unsupported version-menu language: {language}")
     return {
         "version_menu": "Releases" if language == "en" else "版本",
-        "versions": version_urls(manifest, origin, language, historical_origin),
+        "versions": version_urls(manifest, origin, language, historical_origin, mounted),
         "url_latest_version": urllib.parse.urljoin(
             origin.rstrip("/") + "/",
             "cn/docs/" if language == "cn" else "docs/",
@@ -2543,14 +2578,15 @@ def version_menu_entries(
     """External version-menu entries for releases outside this Hugo build.
 
     Native versions come from OINK's own version targets; listing them again
-    in params.versions would duplicate menu items.
+    in params.versions would duplicate menu items. A single rendered version
+    is not native in OINK, so every version is then listed; unmounted
+    archives follow ``version_root_url``.
     """
-    if len(native) == 1:
-        native = set()
+    listed = set() if len(native) == 1 else native
     return [
         item
-        for item in version_urls(manifest, origin, language, historical_origin)
-        if item["version"] not in native
+        for item in version_urls(manifest, origin, language, historical_origin, native)
+        if item["version"] not in listed
     ]
 
 
@@ -2624,7 +2660,7 @@ def matrix_config(
             language: {
                 "params": {
                     **language_version_params(
-                        manifest, site_origin, language, historical_origin
+                        manifest, site_origin, language, historical_origin, native
                     ),
                     "versions": version_menu_entries(
                         manifest, site_origin, language, historical_origin, native
@@ -2691,27 +2727,80 @@ def resolved_go() -> str:
 LATEST_SOURCE_PATHS = ("content", "static")
 
 
-def require_latest_checkout(latest_sha: str) -> None:
+def latest_source_tree(root: pathlib.Path, head: str) -> str:
+    """Tree of ``head`` with the live latest sources, as validation snapshots it.
+
+    A temporary index starts from ``head`` and ``git add -A`` takes
+    ``content`` and ``static`` from the working tree, so tracked edits and
+    deletions and untracked unignored files count while ignored untracked
+    files do not. The real index, HEAD and refs are untouched.
+    ``update_oink.validation_snapshot`` commits exactly this tree.
+    """
+    with tempfile.TemporaryDirectory(prefix="hg-latest-index-") as directory:
+        environment = dict(os.environ, GIT_INDEX_FILE=str(pathlib.Path(directory) / "index"))
+
+        def git(*arguments: str) -> str:
+            return subprocess.run(
+                ["git", *arguments],
+                cwd=root,
+                env=environment,
+                check=True,
+                stdout=subprocess.PIPE,
+                text=True,
+            ).stdout.strip()
+
+        git("read-tree", head)
+        git("add", "-A", "--", *LATEST_SOURCE_PATHS)
+        return git("write-tree")
+
+
+def require_latest_checkout(latest_sha: str, root: pathlib.Path = ROOT) -> None:
     """Hugo compiles latest from this checkout; it must be the resolved commit.
 
-    CI additionally requires clean latest content and static trees, so build
-    metadata naming the commit cannot describe different bytes. Local
-    previews keep working on uncommitted edits.
+    CI requires HEAD to be the resolved commit and clean latest content and
+    static trees, so build metadata naming the commit cannot describe
+    different bytes. Local previews keep working on uncommitted edits, and a
+    local build may name the unreferenced validation snapshot that
+    ``update_oink.py`` commits for them: its single parent must be HEAD and
+    its tree must equal HEAD with the live content and static trees.
     """
     if not SHA_RE.fullmatch(latest_sha or ""):
         fail(f"resolved latest SHA is invalid: {latest_sha!r}")
-    head = run(["git", "rev-parse", "--verify", "HEAD^{commit}"])
-    if head != latest_sha:
-        fail(f"checkout HEAD {head} is not the resolved latest commit {latest_sha}")
+    head = run(["git", "rev-parse", "--verify", "HEAD^{commit}"], cwd=root)
     if os.environ.get("CI") == "true":
+        if head != latest_sha:
+            fail(f"checkout HEAD {head} is not the resolved latest commit {latest_sha}")
         dirty = run([
             "git", "status", "--porcelain=v1", "--untracked-files=all",
             "--", *LATEST_SOURCE_PATHS,
-        ])
+        ], cwd=root)
         if dirty:
             fail(
                 "CI builds require clean latest content and static trees:\n" + dirty
             )
+        return
+    if head == latest_sha:
+        return
+    lineage = subprocess.run(
+        ["git", "rev-list", "--parents", "-n", "1", f"{latest_sha}^{{commit}}", "--"],
+        cwd=root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+    ).stdout.split()
+    if lineage != [latest_sha, head]:
+        fail(
+            f"checkout HEAD {head} is not the resolved latest commit {latest_sha} "
+            "or the single parent of its validation snapshot"
+        )
+    snapshot_tree = run(["git", "rev-parse", f"{latest_sha}^{{tree}}"], cwd=root)
+    live_tree = latest_source_tree(root, head)
+    if snapshot_tree != live_tree:
+        fail(
+            f"validation snapshot {latest_sha} does not match the live "
+            f"{' and '.join(LATEST_SOURCE_PATHS)} trees on HEAD {head}; "
+            "take a new snapshot"
+        )
 
 
 def build_site(args: argparse.Namespace) -> None:
@@ -3578,9 +3667,10 @@ def native_version_switch_options(
     #hg-version-fallback; homes map to homes; other pages use the same path
     when the target version publishes it, else that version's home; error
     documents offer every version's home. External options are absolute
-    Docs-root URLs on ``site_origin`` (latest) or ``historical_origin`` (an
-    archive, defaulting to ``site_origin``); on Docs pages they follow the
-    same route map and fallback.
+    Docs-root URLs from ``version_root_url``: latest on ``site_origin``, an
+    unmounted archive on ``historical_origin`` (default ``site_origin``),
+    in its ``legacyPublishPath`` form on production. On Docs pages they
+    follow the same route map and fallback.
     """
     language = "cn" if local_path.startswith("cn/") else "en"
     docs_prefix = "cn/docs/" if language == "cn" else "docs/"
@@ -3631,7 +3721,9 @@ def native_version_switch_options(
         )
     menu = {
         item["version"]: item["url"]
-        for item in version_urls(manifest, site_origin, language, historical_origin)
+        for item in version_urls(
+            manifest, site_origin, language, historical_origin, native_ids
+        )
     }
     for entry in manifest["versions"]:
         if entry["id"] in native_ids:
@@ -3686,6 +3778,44 @@ def page_edition(
     if current is None:
         current, rest = entries[0], relative
     return current, "cn" if rest.startswith("cn/") else "en"
+
+
+SEARCH_SURFACE_RE = re.compile(
+    r"\bdata-td-shell-search-open\b|\bid=[\"']?td-shell-search[\"'\s>]"
+    r"|<body\b[^>]*\btd-shell-chrome\b"
+)
+
+
+def search_binding_required(
+    relative: str, text: str, entries: list[dict]
+) -> bool:
+    """Whether a rendered HTML page must load its edition's search index.
+
+    Redirects, error documents, Print views and the client-go vanity page
+    carry no search. OINK also disables search on non-shell content types
+    (``shell/search-enabled.html``), which then render no search control,
+    dialog or shell chrome; any page that offers one of them, every Docs
+    page and every home page must bind the index.
+    """
+    head, _, rest = relative.partition("/")
+    local = rest if any(
+        entry["archived"] and entry["publishPath"] == head for entry in entries
+    ) else relative
+    if (
+        local == "client-go/index.html"
+        or local.endswith("404.html")
+        or local.startswith(("_print/", "cn/_print/"))
+    ):
+        return False
+    document = DocumentParser()
+    document.feed(text)
+    if refresh_target(document) is not None:
+        return False
+    if local in {"index.html", "cn/index.html"} or local.startswith(
+        ("docs/", "cn/docs/")
+    ):
+        return True
+    return SEARCH_SURFACE_RE.search(text) is not None
 
 
 def validate_native_search(site: pathlib.Path, entries: list[dict]) -> int:
@@ -3768,9 +3898,11 @@ def validate_native_search(site: pathlib.Path, entries: list[dict]) -> int:
             kind: [match["url"] for match in SEARCH_SOURCE_ATTRIBUTE_RE.finditer(text) if match["kind"] == kind]
             for kind in ("index", "body")
         }
-        if not attributes["index"] and not attributes["body"]:
-            continue
         relative = page.relative_to(site).as_posix()
+        if not attributes["index"] and not attributes["body"]:
+            if not search_binding_required(relative, text, entries):
+                continue
+            fail(f"HTML shell page has no native search index binding: {relative}")
         current, language = page_edition(relative, entries)
         for kind in ("index", "body"):
             expected_url = bound.get((kind, current["id"], language))

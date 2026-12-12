@@ -91,7 +91,10 @@ class SiteOutputSecurityTest(unittest.TestCase):
             [],
         )
 
-    def full_errors(self, files: dict[str, str], page: str, versions=("1.7",)) -> str:
+    def full_errors(
+        self, files: dict[str, str], page: str, versions=("1.7",),
+        base: str = "https://hugegraph.apache.org/",
+    ) -> str:
         """Run the full-mode page checks against a tiny native site tree."""
         with tempfile.TemporaryDirectory() as temp_name:
             root = pathlib.Path(temp_name).resolve()
@@ -99,7 +102,6 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 target = root / name
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text(body, encoding="utf-8")
-            base = "https://hugegraph.apache.org/"
             return "\n".join(
                 VALIDATOR.full_page_errors(
                     root / page,
@@ -376,6 +378,268 @@ class SiteOutputSecurityTest(unittest.TestCase):
         self.assertIn("broken internal href https://hugegraph.apache.org/9.9/docs/", errors)
         self.assertEqual(VALIDATOR.unbuilt_version_roots(("1.7",)), ("1.5", "1.3", "1.0"))
         self.assertEqual(VALIDATOR.unbuilt_version_roots(("1.7", "1.5", "1.3", "1.0")), ())
+
+    def test_unbuilt_archives_may_use_the_published_versions_form(self) -> None:
+        """Partial builds link unmounted archives on production as /versions/<id>/."""
+        self.assertTrue(VALIDATOR.unbuilt_version_target("/versions/1.5/docs/", ("1.5",)))
+        self.assertTrue(VALIDATOR.unbuilt_version_target("/1.5/cn/docs/", ("1.5",)))
+        self.assertFalse(VALIDATOR.unbuilt_version_target("/versions/1.7/docs/", ("1.5",)))
+        self.assertFalse(VALIDATOR.unbuilt_version_target("/versions/", ("1.5",)))
+        files = self.shell_site("docs/x/index.html")
+        files["docs/x/index.html"] = self.shell_page("docs/x/index.html") + (
+            '<a href="https://hugegraph.apache.org/versions/1.5/docs/x/">1.5</a>'
+            '<a href="https://hugegraph.apache.org/versions/1.0/cn/docs/">1.0</a>'
+            '<a href="https://hugegraph.apache.org/versions/1.7/docs/x/">built</a>'
+            '<a href="/versions/1.3/docs/">root-relative</a>'
+            '<a href="https://hugegraph.apache.org/versions/9.9/docs/">unknown</a>'
+        )
+        errors = self.full_errors(files, "docs/x/index.html")
+        self.assertNotIn("versions/1.5/docs/x/", errors)
+        self.assertNotIn("versions/1.0/cn/docs/", errors)
+        for url in (
+            "https://hugegraph.apache.org/versions/1.7/docs/x/",
+            "/versions/1.3/docs/",
+            "https://hugegraph.apache.org/versions/9.9/docs/",
+        ):
+            self.assertIn(f"legacy /versions/ URL: {url}", errors)
+        # A complete build renders every archive: /versions/ is always legacy.
+        full = ("1.7", "1.5", "1.3", "1.0")
+        files = self.shell_site("docs/x/index.html", versions=full)
+        files["docs/x/index.html"] = self.shell_page("docs/x/index.html", full) + (
+            '<a href="https://hugegraph.apache.org/versions/1.5/docs/x/">1.5</a>'
+        )
+        self.assertIn(
+            "legacy /versions/ URL: https://hugegraph.apache.org/versions/1.5/docs/x/",
+            self.full_errors(files, "docs/x/index.html", versions=full),
+        )
+
+    def archived_article(self, links: str, *, shell: str = "", versions=("1.7",)) -> dict[str, str]:
+        files = self.shell_site("docs/x/index.html", "1.7/docs/x/index.html", versions=versions)
+        for name in ("docs/quickstart/index.html", "blog/post/index.html",
+                     "docs/guides/security/index.html", "cn/docs/guides/security/index.html",
+                     "1.7/docs/y/index.html", "1.5/docs/index.html", "docs/images/a.png",
+                     "docs/index.html", "index.html"):
+            files[name] = "<html></html>"
+        files["1.7/docs/x/index.html"] = self.shell_page("1.7/docs/x/index.html", versions) + (
+            shell + f'<div class="td-content"><div class=lead><p>{links}</div></div>'
+        )
+        return files
+
+    def test_archived_article_links_stay_in_their_edition(self) -> None:
+        page = "1.7/docs/x/index.html"
+        errors = self.full_errors(self.archived_article('<a href="/docs/quickstart/">latest</a>'), page)
+        self.assertIn(
+            "1.7/docs/x/index.html: archived 1.7 link leaves its edition for latest Docs: "
+            "/docs/quickstart/",
+            errors,
+        )
+        for href in ("/cn/docs/", "../../../docs/quickstart/", "/docs"):
+            with self.subTest(href=href):
+                self.assertIn(
+                    f"leaves its edition for latest Docs: {href}",
+                    self.full_errors(self.archived_article(f'<a href="{href}">x</a>'), page),
+                )
+        allowed = (
+            '<a href="/blog/post/">blog</a><a href="/docs/guides/security/">security</a>'
+            '<a href="/cn/docs/guides/security/">security</a><a href="/1.7/docs/y/">same</a>'
+            '<a href="../y/">relative</a><a href="/docs/images/a.png">asset</a>'
+            '<a href="https://hugegraph.apache.org/1.5/docs/">unbuilt</a>'
+            '<a href="https://hugegraph.apache.org/">home</a><a href="#top">anchor</a>'
+        )
+        # Shell links outside the article (switcher, notice, footer) are exempt.
+        shell = '<nav><a href="/docs/">latest</a></nav><div class=td-page-notice><a href="/docs/">latest</a></div>'
+        errors = self.full_errors(self.archived_article(allowed, shell=shell), page)
+        self.assertNotIn("leaves its edition", errors)
+        self.assertNotIn("broken internal", errors)
+        # Links after the article body closes are not article links.
+        files = self.archived_article("<a href=\"/1.7/docs/y/\">ok</a>")
+        files[page] += '<footer><a href="/docs/quickstart/">latest</a></footer>'
+        self.assertNotIn("leaves its edition", self.full_errors(files, page))
+        # Another rendered archive is another edition as well.
+        versions = ("1.7", "1.5")
+        errors = self.full_errors(
+            self.archived_article('<a href="/1.5/docs/">1.5</a>', versions=versions), page, versions
+        )
+        self.assertIn("archived 1.7 link leaves its edition for archive 1.5 Docs: /1.5/docs/", errors)
+        # Latest may link archived releases (version-doc-link).
+        files = self.archived_article("")
+        files["docs/x/index.html"] = self.shell_page("docs/x/index.html") + (
+            '<div class="td-content"><a href="/1.7/docs/y/">1.7</a></div>'
+        )
+        self.assertNotIn("leaves its edition", self.full_errors(files, "docs/x/index.html"))
+
+    def test_staging_archives_reject_production_latest_docs(self) -> None:
+        page = "1.7/docs/x/index.html"
+        links = (
+            '<a href="https://hugegraph.apache.org/docs/quickstart/">prod</a>'
+            '<a href="https://hugegraph.apache.org/blog/post/">blog</a>'
+            '<a href="https://hugegraph.apache.org/">home</a>'
+            '<a href="https://hugegraph.apache.org/docs/guides/security/">security</a>'
+        )
+        errors = self.full_errors(
+            self.archived_article(links), page, base="https://hugegraph-oink.staged.apache.org/"
+        )
+        self.assertIn(
+            "archived 1.7 link leaves its edition for production latest Docs: "
+            "https://hugegraph.apache.org/docs/quickstart/",
+            errors,
+        )
+        self.assertEqual(errors.count("leaves its edition"), 1)
+
+    def write_tree(self, root: pathlib.Path, files: dict[str, str]) -> None:
+        for name, body in files.items():
+            target = root / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body, encoding="utf-8")
+
+    def test_markdown_outputs_validate_link_destinations(self) -> None:
+        base = urllib.parse.urlsplit("https://hugegraph.apache.org/")
+        pages = {
+            name: "<html></html>"
+            for name in ("docs/quickstart/index.html", "docs/b/index.html", "cn/docs/quickstart/index.html",
+                         "1.7/docs/a/index.html", "1.7/docs/b/index.html")
+        }
+        pages.update({"docs/images/x.png": "png", "1.7/llms.txt": "llms"})
+        good = {
+            "1.7/docs/a/index.md": (
+                "[rel](../b/) [img](/docs/images/x.png) [llms](/1.7/llms.txt) [blog](/blog/)\n"
+                "[comment]: <> (- [Schema]&#40;restful-api/schema.md&#41;)\n"
+                "```text\n[fenced](/docs/quickstart/)\n```\n"
+                "Use `[code](/docs/missing/)` literally. [mail](mailto:dev@hugegraph.apache.org)\n"
+            ),
+            "docs/a/index.md": (
+                "[history](/1.7/docs/a/) [rel](../b/) "
+                "[unbuilt](https://hugegraph.apache.org/versions/1.5/docs/) "
+                "[external](https://example.org/docs/missing/)\n"
+            ),
+        }
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name).resolve()
+            self.write_tree(root, {**pages, "blog/index.html": "<html></html>", **good})
+            errors, checked = VALIDATOR.markdown_output_errors(root, base, ("1.7",), ("1.5", "1.3", "1.0"))
+            self.assertEqual(errors, [])
+            self.assertEqual(checked, 9)
+        bad = {
+            "archived links latest": (
+                "1.7/docs/a/index.md", "[q](/docs/quickstart/)",
+                "1.7/docs/a/index.md: archived 1.7 link leaves its edition for latest Docs: /docs/quickstart/",
+            ),
+            "broken": (
+                "docs/a/index.md", "[q](/docs/missing/)",
+                "docs/a/index.md: broken internal link /docs/missing/ -> docs/missing/index.html",
+            ),
+            "broken relative": (
+                "docs/a/index.md", "[q](../gone/)",
+                "docs/a/index.md: broken internal link ../gone/ -> docs/gone/index.html",
+            ),
+            "cross language": (
+                "docs/a/index.md", "[q](/cn/docs/quickstart/)",
+                "docs/a/index.md: en link crosses into cn Docs: /cn/docs/quickstart/",
+            ),
+            "absolute cross language": (
+                "cn/docs/a/index.md", "[q](https://hugegraph.apache.org/docs/quickstart/)",
+                "cn/docs/a/index.md: cn link crosses into en Docs: https://hugegraph.apache.org/docs/quickstart/",
+            ),
+            "reference definition": (
+                "docs/a/index.md", "[q]: /docs/missing/",
+                "docs/a/index.md: broken internal link /docs/missing/",
+            ),
+            "raw html": (
+                "docs/a/index.md", '<a href="/docs/missing/">q</a>',
+                "docs/a/index.md: broken internal link /docs/missing/",
+            ),
+            "built legacy": (
+                "docs/a/index.md", "[q](/versions/1.7/docs/a/)",
+                "docs/a/index.md: legacy /versions/ URL: /versions/1.7/docs/a/",
+            ),
+        }
+        for name, (page, text, message) in bad.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp_name:
+                root = pathlib.Path(temp_name).resolve()
+                self.write_tree(root, {**pages, page: text + "\n"})
+                errors, _ = VALIDATOR.markdown_output_errors(root, base, ("1.7",), ("1.5", "1.3", "1.0"))
+                self.assertTrue(any(message in error for error in errors), errors)
+
+    def test_rss_feeds_validate_link_destinations(self) -> None:
+        base = urllib.parse.urlsplit("https://hugegraph.apache.org/")
+
+        def feed(*items: tuple[str, str]) -> str:
+            rows = "".join(
+                f"<item><title>t</title><link>{link}</link><guid>{link}</guid>"
+                f"<description>{description}</description></item>"
+                for link, description in items
+            )
+            return (
+                '<?xml version="1.0"?><rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">'
+                "<channel><title>Docs</title><link>https://hugegraph.apache.org/1.7/docs/</link>"
+                '<atom:link href="https://hugegraph.apache.org/1.7/docs/index.xml" rel="self"/>'
+                f"{rows}</channel></rss>"
+            )
+
+        pages = {
+            name: "<html></html>"
+            for name in ("1.7/docs/index.html", "1.7/docs/a/index.html", "1.7/docs/b/index.html",
+                         "docs/quickstart/index.html", "1.7/cn/docs/a/index.html")
+        }
+        good_description = "&lt;a href=&quot;../b/&quot;&gt;b&lt;/a&gt; &lt;img src=&quot;/docs/images/x.png&quot;&gt;"
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name).resolve()
+            self.write_tree(root, {
+                **pages, "docs/images/x.png": "png",
+                "1.7/docs/index.xml": feed(("https://hugegraph.apache.org/1.7/docs/a/", good_description)),
+                # Sitemaps keep their own checks.
+                "1.7/en/sitemap.xml": "<urlset><loc>/nowhere/</loc></urlset>",
+            })
+            errors, checked = VALIDATOR.feed_output_errors(root, base, ("1.7",), ())
+            self.assertEqual(errors, [])
+            self.assertEqual(checked, 6)
+        bad = {
+            "archived item links latest": (
+                ("https://hugegraph.apache.org/docs/quickstart/", ""),
+                "1.7/docs/index.xml: archived 1.7 link leaves its edition for latest Docs: "
+                "https://hugegraph.apache.org/docs/quickstart/",
+            ),
+            "broken item": (
+                ("https://hugegraph.apache.org/1.7/docs/gone/", ""),
+                "1.7/docs/index.xml: broken internal link https://hugegraph.apache.org/1.7/docs/gone/",
+            ),
+            "description crosses language": (
+                ("https://hugegraph.apache.org/1.7/docs/a/",
+                 "&lt;a href=&quot;/1.7/cn/docs/a/&quot;&gt;cn&lt;/a&gt;"),
+                "1.7/docs/index.xml: en link crosses into cn Docs: /1.7/cn/docs/a/",
+            ),
+            "description broken relative": (
+                ("https://hugegraph.apache.org/1.7/docs/a/", "&lt;a href=&quot;../gone/&quot;&gt;x&lt;/a&gt;"),
+                "1.7/docs/index.xml: broken internal link ../gone/ -> 1.7/docs/gone/index.html",
+            ),
+        }
+        for name, (item, message) in bad.items():
+            with self.subTest(name), tempfile.TemporaryDirectory() as temp_name:
+                root = pathlib.Path(temp_name).resolve()
+                self.write_tree(root, {**pages, "1.7/docs/index.xml": feed(item)})
+                errors, _ = VALIDATOR.feed_output_errors(root, base, ("1.7",), ())
+                self.assertTrue(any(message in error for error in errors), errors)
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name).resolve()
+            self.write_tree(root, {"index.xml": "<rss><channel>"})
+            errors, _ = VALIDATOR.feed_output_errors(root, base, (), ())
+            self.assertIn("index.xml: cannot parse feed", "\n".join(errors))
+
+    def test_cli_fails_on_markdown_and_feed_destinations(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name)
+            self.write_tree(root, {
+                "index.html": "<main>home</main>",
+                "docs/a/index.md": "[x](/docs/missing/)\n",
+                "index.xml": '<rss><channel><item><link>https://hugegraph.apache.org/gone/</link></item></channel></rss>',
+            })
+            result = subprocess.run(
+                [sys.executable, str(VALIDATOR_PATH), str(root), "https://hugegraph.apache.org/"],
+                check=False, capture_output=True, text=True,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("docs/a/index.md: broken internal link /docs/missing/", result.stdout)
+            self.assertIn("index.xml: broken internal link https://hugegraph.apache.org/gone/", result.stdout)
 
     def test_archived_version_roots_fail_on_malformed_metadata(self) -> None:
         malformed = {

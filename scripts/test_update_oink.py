@@ -17,6 +17,7 @@ import sys
 from unittest.mock import patch
 
 import update_oink
+import versioning
 
 from oink_module import MODULE, SITE_MODULE
 from update_oink import describe_changes, prune_checksums, snapshot
@@ -478,6 +479,43 @@ class UpgradeInventoryTest(unittest.TestCase):
             # Ignored untracked assets remain and must still not produce a snapshot.
             self.assertEqual(update_oink.validation_snapshot(root, work), head)
             self.assertEqual(commits(), before_commits)
+
+    def test_local_build_accepts_only_the_matching_validation_snapshot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / "repo"
+            root.mkdir()
+            work = Path(directory) / "report"
+            work.mkdir()
+
+            def git(*args):
+                return subprocess.check_output(["git", "-c", "user.name=Test", "-c", "user.email=test@localhost", *args],
+                                               cwd=root, text=True).strip()
+
+            for name in ("content/en/page.md", "static/logo.svg"):
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text("head\n")
+            git("init", "-q")
+            git("add", ".")
+            git("commit", "-qm", "initial")
+            head = git("rev-parse", "HEAD")
+            (root / "content/en/page.md").write_text("dirty\n")
+            (root / "static/new.svg").write_text("<svg/>\n")
+            environment = {key: value for key, value in os.environ.items() if key != "CI"}
+            with patch.dict(os.environ, environment, clear=True):
+                latest = update_oink.validation_snapshot(root, work)
+                self.assertNotEqual(latest, head)
+                self.assertEqual(git("rev-list", "--parents", "-n", "1", latest).split(), [latest, head])
+                versioning.require_latest_checkout(latest, root)
+                (root / "content/en/page.md").write_text("dirty again\n")
+                with self.assertRaisesRegex(SystemExit, "does not match the live"):
+                    versioning.require_latest_checkout(latest, root)
+                (root / "content/en/page.md").write_text("dirty\n")
+                versioning.require_latest_checkout(latest, root)
+                os.environ["CI"] = "true"
+                with self.assertRaisesRegex(SystemExit, "is not the resolved latest commit"):
+                    versioning.require_latest_checkout(latest, root)
+                with self.assertRaisesRegex(SystemExit, "require clean latest content and static"):
+                    versioning.require_latest_checkout(head, root)
 
     def test_resume_cleans_interrupted_upgrade_before_validation(self):
         with tempfile.TemporaryDirectory() as directory:

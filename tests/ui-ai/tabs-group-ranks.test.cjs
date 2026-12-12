@@ -44,6 +44,9 @@ const docsGroups = [
   ['5-0-0', ['lang-3-java']],
   ['6', ['td-tabs-PAGE-6-tab1']],
   ['7-0', ['lang-4-java']],
+  // label="Choose group=foo here" group="lang": the real group is lang, and
+  // the tab's value=zzz inside its label is not its value.
+  ['8', ['lang-5-java']],
 ];
 
 test('tab group ranks follow the source in HTML, Print, Book Print and Markdown', () => {
@@ -68,7 +71,7 @@ test('tab group ranks follow the source in HTML, Print, Book Print and Markdown'
     assert.deepEqual(groups(read('manual/index.html')), [['0', ['lang-java']], ['1', ['lang-2-java']]]);
 
     const markdown = read('docs/tabs-ranks/index.md');
-    for (const text of ['**Java**', '**Go**', 'first java', 'nested java', 'stepped java', 'ungrouped']) {
+    for (const text of ['**Java**', '**Go**', 'first java', 'nested java', 'stepped java', 'ungrouped', 'quoted java']) {
       assert.ok(markdown.includes(text), text);
     }
     assert.doesNotMatch(markdown, /td-tabs|lang-2-java/);
