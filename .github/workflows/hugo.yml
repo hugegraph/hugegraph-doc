@@ -312,10 +312,12 @@ jobs:
         run: |
           # Pull requests and pushes must reproduce the stage keys prepared by
           # the trusted planner, which also select the shared cache. A manual
-          # candidate may change stage inputs (go.mod, versions.json, staging
-          # code, navigation) relative to master's planner, never uses that
-          # cache and therefore plans its own keys. Source SHA, toolchain,
-          # selection, origins and publication target still come from prepare.
+          # candidate may change stage inputs (go.mod, staging code, navigation)
+          # relative to master's planner, never uses that cache and therefore
+          # plans its own keys. Source SHA, toolchain, selection, manifest
+          # entries (versions.json entry changes require updating master or a
+          # staging bridge first), origins and publication target still come
+          # from prepare.
           expected=()
           if [[ "$EVENT_NAME" != workflow_dispatch ]]; then
             expected=(--expected-plan resolved/cache-plan.json)

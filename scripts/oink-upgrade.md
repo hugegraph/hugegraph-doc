@@ -254,9 +254,9 @@ and staging afterwards would put an unstaged build in production. Run this one-t
 4. Only then merge this upgrade into ASF `master`; the merge push publishes `asf-site`. Remove the bridge once this workflow is on `master`.
 
 Once this workflow is on `master`, future OINK upgrade candidates use `staging-next` through `workflow_dispatch` directly. Pull requests and pushes
-must reproduce the stage keys from `prepare` (`--expected-plan`). A manual candidate may change stage inputs (`go.mod`, `versions.json`, staging code
-or navigation data), so it plans its own keys and never reads or writes the shared stage or Hugo resource caches. `prepare` still fixes the source SHA,
-toolchain, selection, origins and publication target.
+must reproduce the stage keys from `prepare` (`--expected-plan`). A manual candidate may change stage inputs (`go.mod`, staging code or navigation
+data), so it plans its own keys and never reads or writes the shared stage or Hugo resource caches. `prepare` still fixes the source SHA, toolchain,
+selection, manifest entries (`versions.json` entry changes require updating `master` or a staging bridge first), origins and publication target.
 
 Staging must wait for E2E success. Record the candidate SHA and workflow run; inspect the real staged origin's bilingual/version routes, same-origin iframe
 policy, canonical/hreflang, search, native components, Kapa consent, Print/RSS/Markdown and responsive captures. Changes to the trusted workflow may need a

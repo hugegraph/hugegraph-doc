@@ -260,8 +260,8 @@ class BuildVersionsTest(unittest.TestCase):
                     self.run_execute(entries, reusable=lambda cache, entry: entry["id"] not in missing)
         self.args.stage_only, self.args.output = True, None
         self.args.stages = self.root / "stages-only"
-        with self.assertRaisesRegex(RuntimeError, "incomplete for: 1.7"):
-            self.run_execute([LATEST, archived("1.7")], reusable=False)
+        _, _, run = self.run_execute([LATEST, archived("1.7")], reusable=False)
+        run.assert_not_called()
 
     def test_complete_stage_cache_is_checked_with_planned_keys(self):
         seen = []

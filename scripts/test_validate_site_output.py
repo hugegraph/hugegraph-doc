@@ -497,12 +497,12 @@ class SiteOutputSecurityTest(unittest.TestCase):
         pages = {
             name: "<html></html>"
             for name in ("docs/quickstart/index.html", "docs/b/index.html", "cn/docs/quickstart/index.html",
-                         "1.7/docs/a/index.html", "1.7/docs/b/index.html")
+                         "1.7/docs/a/index.html", "1.7/docs/b/index.html", "1.7/cn/docs/a/index.html")
         }
         pages.update({"docs/images/x.png": "png", "1.7/llms.txt": "llms"})
         good = {
             "1.7/docs/a/index.md": (
-                "[rel](../b/) [img](/docs/images/x.png) [llms](/1.7/llms.txt) [blog](/blog/)\n"
+                "[rel](../b/) [img](/docs/images/x.png) [llms](/1.7/llms.txt) [blog](/blog/) [cn](/1.7/cn/docs/a/)\n"
                 "[comment]: <> (- [Schema]&#40;restful-api/schema.md&#41;)\n"
                 "```text\n[fenced](/docs/quickstart/)\n```\n"
                 "Use `[code](/docs/missing/)` literally. [mail](mailto:dev@hugegraph.apache.org)\n"
@@ -518,7 +518,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
             self.write_tree(root, {**pages, "blog/index.html": "<html></html>", **good})
             errors, checked = VALIDATOR.markdown_output_errors(root, base, ("1.7",), ("1.5", "1.3", "1.0"))
             self.assertEqual(errors, [])
-            self.assertEqual(checked, 9)
+            self.assertEqual(checked, 10)
         bad = {
             "archived links latest": (
                 "1.7/docs/a/index.md", "[q](/docs/quickstart/)",
@@ -581,7 +581,11 @@ class SiteOutputSecurityTest(unittest.TestCase):
             for name in ("1.7/docs/index.html", "1.7/docs/a/index.html", "1.7/docs/b/index.html",
                          "docs/quickstart/index.html", "1.7/cn/docs/a/index.html")
         }
-        good_description = "&lt;a href=&quot;../b/&quot;&gt;b&lt;/a&gt; &lt;img src=&quot;/docs/images/x.png&quot;&gt;"
+        good_description = (
+            "&lt;a href=&quot;../b/&quot;&gt;b&lt;/a&gt; "
+            "&lt;a href=&quot;/1.7/cn/docs/a/&quot;&gt;cn&lt;/a&gt; "
+            "&lt;img src=&quot;/docs/images/x.png&quot;&gt;"
+        )
         with tempfile.TemporaryDirectory() as temp_name:
             root = pathlib.Path(temp_name).resolve()
             self.write_tree(root, {
@@ -592,7 +596,7 @@ class SiteOutputSecurityTest(unittest.TestCase):
             })
             errors, checked = VALIDATOR.feed_output_errors(root, base, ("1.7",), ())
             self.assertEqual(errors, [])
-            self.assertEqual(checked, 6)
+            self.assertEqual(checked, 7)
         bad = {
             "archived item links latest": (
                 ("https://hugegraph.apache.org/docs/quickstart/", ""),
@@ -603,10 +607,9 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 ("https://hugegraph.apache.org/1.7/docs/gone/", ""),
                 "1.7/docs/index.xml: broken internal link https://hugegraph.apache.org/1.7/docs/gone/",
             ),
-            "description crosses language": (
-                ("https://hugegraph.apache.org/1.7/docs/a/",
-                 "&lt;a href=&quot;/1.7/cn/docs/a/&quot;&gt;cn&lt;/a&gt;"),
-                "1.7/docs/index.xml: en link crosses into cn Docs: /1.7/cn/docs/a/",
+            "item crosses language": (
+                ("https://hugegraph.apache.org/1.7/cn/docs/a/", ""),
+                "1.7/docs/index.xml: en link crosses into cn Docs: https://hugegraph.apache.org/1.7/cn/docs/a/",
             ),
             "description broken relative": (
                 ("https://hugegraph.apache.org/1.7/docs/a/", "&lt;a href=&quot;../gone/&quot;&gt;x&lt;/a&gt;"),
@@ -619,6 +622,20 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 self.write_tree(root, {**pages, "1.7/docs/index.xml": feed(item)})
                 errors, _ = VALIDATOR.feed_output_errors(root, base, ("1.7",), ())
                 self.assertTrue(any(message in error for error in errors), errors)
+        with tempfile.TemporaryDirectory() as temp_name:
+            root = pathlib.Path(temp_name).resolve()
+            self.write_tree(root, {
+                "docs/a/index.html": "<html></html>",
+                "cn/docs/a/index.html": "<html></html>",
+                "docs/index.xml": (
+                    '<?xml version="1.0"?><rss version="2.0"><channel>'
+                    "<item><link>https://hugegraph.apache.org/docs/a/</link>"
+                    "<description>&lt;a href=&quot;/cn/docs/a/&quot;&gt;cn&lt;/a&gt;</description>"
+                    "</item></channel></rss>"
+                ),
+            })
+            errors, _ = VALIDATOR.feed_output_errors(root, base, ("1.7",), ())
+            self.assertIn("docs/index.xml: en link crosses into cn Docs: /cn/docs/a/", errors)
         with tempfile.TemporaryDirectory() as temp_name:
             root = pathlib.Path(temp_name).resolve()
             self.write_tree(root, {"index.xml": "<rss><channel>"})
@@ -766,6 +783,8 @@ class SiteOutputSecurityTest(unittest.TestCase):
                 {"id": "1.5", "publishPath": "1.5"},
             ]}), encoding="utf-8")
             (root / "1.7").mkdir()
+            self.assertEqual(VALIDATOR.archived_version_roots(root), ("1.7", "1.5"))
+            (root / "build-metadata/versions.json").unlink()
             self.assertEqual(VALIDATOR.archived_version_roots(root), ("1.7",))
 
     def test_toc_accessibility_rejects_missing_wrong_and_duplicate_labels(self) -> None:

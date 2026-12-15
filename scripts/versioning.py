@@ -2772,7 +2772,7 @@ def require_latest_checkout(latest_sha: str, root: pathlib.Path = ROOT) -> None:
             fail(f"checkout HEAD {head} is not the resolved latest commit {latest_sha}")
         dirty = run([
             "git", "status", "--porcelain=v1", "--untracked-files=all",
-            "--", *LATEST_SOURCE_PATHS,
+            "--ignored=matching", "--", *LATEST_SOURCE_PATHS,
         ], cwd=root)
         if dirty:
             fail(
@@ -3066,10 +3066,10 @@ def stage_shared_links(assembly: pathlib.Path) -> int:
 
 
 HISTORICAL_DOCS_LINK_RE = re.compile(
-    r"(?:(?P<markdown>\]\(\s*<?)|(?P<attribute>\b(?:href|src)=[\"']?))"
+    r"(?:(?P<markdown>\]\(\s*<?)|(?P<attribute>(?<![\w-])(?:href|src)=[\"']?))"
     r"(?P<origin>https?://hugegraph\.apache\.org)?"
     r"(?P<path>/(?:cn/)?docs(?:/[^\s)\"'<>#?]*)?)"
-    r"(?P<rest>[#?][^\s)\"'<>]*)?(?=[\s)>\"'])"
+    r"(?P<rest>[#?][^\s)\"'<>]*)?(?=[\s)>\"']|$)"
 )
 HISTORICAL_ALIAS_RE = re.compile(r"(?m)^\s*-\s*['\"]?(/(?:cn/)?docs/[^'\"\s]*)")
 HISTORICAL_CHANGELOG_RE = re.compile(

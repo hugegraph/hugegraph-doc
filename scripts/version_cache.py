@@ -95,19 +95,28 @@ def version_directory(cache_dir, version):
     return safe_path(pathlib.Path(cache_dir) / version)
 
 
-def reusable(cache_dir, entry):
+def reusable_digest(cache_dir, entry):
     if not entry["archived"]:
-        return False
+        return None
     try:
         directory = version_directory(cache_dir, entry["id"])
         receipt = json.loads(safe_path(directory / "receipt.json").read_text())
         stage = safe_path(directory / "stage")
-        return (stage.is_dir() and (stage / versioning.STAGE_METADATA).is_file()
+        tree_digest = receipt["treeDigest"]
+        if (stage.is_dir() and (stage / versioning.STAGE_METADATA).is_file()
                 and receipt["schemaVersion"] == SCHEMA
                 and receipt["stageKey"] == entry["stageKey"]
-                and receipt["treeDigest"] == digest_json(snapshot(stage)))
+                and isinstance(tree_digest, str)
+                and tree_digest == digest_json(snapshot(stage))):
+            return tree_digest
     except (OSError, ValueError, KeyError, TypeError):
-        return False
+        return None
+    return None
+
+
+def reusable(cache_dir, entry, *, expected_digest=None):
+    digest = reusable_digest(cache_dir, entry)
+    return digest is not None and (expected_digest is None or digest == expected_digest)
 
 
 def make_plan(root, manifest, cache_dir, *, webp_version):
@@ -152,6 +161,8 @@ def record(cache_dir, entry, stage):
         raise ValueError("stage metadata does not match planned version")
     tree_digest = digest_json(snapshot(stage))
     destination = version_directory(cache_dir, entry["id"])
+    if reusable(cache_dir, entry, expected_digest=tree_digest):
+        return
     destination.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="record-", dir=destination.parent) as temporary:
         staging = pathlib.Path(temporary) / "version"
@@ -159,19 +170,37 @@ def record(cache_dir, entry, stage):
         shutil.copytree(stage, staging / "stage")
         (staging / "receipt.json").write_text(json.dumps({"schemaVersion": SCHEMA,
             "stageKey": entry["stageKey"], "treeDigest": tree_digest}))
-        if destination.exists():
-            shutil.rmtree(destination)
-        staging.rename(destination)
+        if reusable(cache_dir, entry, expected_digest=tree_digest):
+            return
+        try:
+            destination.rename(pathlib.Path(temporary) / "replaced")
+        except FileNotFoundError:
+            pass
+        try:
+            staging.rename(destination)
+        except OSError:
+            if reusable(cache_dir, entry, expected_digest=tree_digest):
+                return
+            raise
 
 
 def restore(cache_dir, entry, output):
-    if not reusable(cache_dir, entry):
+    expected_digest = reusable_digest(cache_dir, entry)
+    if expected_digest is None:
         return False
     output = safe_path(output)
     if output.exists():
         raise ValueError("restore output must not exist")
-    shutil.copytree(version_directory(cache_dir, entry["id"]) / "stage", output)
-    return True
+    try:
+        source = safe_path(version_directory(cache_dir, entry["id"]) / "stage")
+        shutil.copytree(source, output)
+        if ((output / versioning.STAGE_METADATA).is_file()
+                and digest_json(snapshot(output)) == expected_digest):
+            return True
+    except (OSError, shutil.Error, ValueError):
+        pass
+    shutil.rmtree(output, ignore_errors=True)
+    return False
 
 
 def main():

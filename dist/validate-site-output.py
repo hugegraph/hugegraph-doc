@@ -647,22 +647,21 @@ def manifest_archived_paths(manifest_path: pathlib.Path) -> tuple[str, ...]:
 
 
 def archived_version_roots(root: pathlib.Path | None = None) -> tuple[str, ...]:
-    """Return native archived version directories present in a built site.
+    """Return native archived version directories expected in a built site.
 
     Build metadata is authoritative when present; a direct Hugo build falls
-    back to the repository manifest. A malformed manifest raises ValueError.
+    back to the repository manifest filtered to rendered directories. A
+    malformed manifest raises ValueError.
     """
 
-    manifest_paths = []
     if root is not None:
-        manifest_paths.append(root / "build-metadata/versions.json")
-    manifest_paths.append(REPOSITORY_MANIFEST)
-    for manifest_path in manifest_paths:
-        if not manifest_path.is_file():
-            continue
+        metadata_path = root / "build-metadata/versions.json"
+        if metadata_path.is_file():
+            return manifest_archived_paths(metadata_path)
+    if REPOSITORY_MANIFEST.is_file():
         return tuple(
             publish_path
-            for publish_path in manifest_archived_paths(manifest_path)
+            for publish_path in manifest_archived_paths(REPOSITORY_MANIFEST)
             if root is None or (root / publish_path).is_dir()
         )
     return ()
@@ -891,6 +890,8 @@ def text_output_link_errors(
     unbuilt_versions: tuple[str, ...],
     edition: str,
     language: str,
+    *,
+    check_language: bool = True,
 ) -> list[str]:
     """Destination checks for one link in an emitted Markdown page or feed."""
 
@@ -936,7 +937,8 @@ def text_output_link_errors(
             f"{source_name}: broken internal link {url} -> {target.relative_to(root)}"
         )
     error = edition_link_error(
-        source_name, edition, language, url, urllib.parse.unquote(path), versions
+        source_name, edition, language, url, urllib.parse.unquote(path), versions,
+        check_language=check_language,
     )
     if error:
         errors.append(error)
@@ -976,6 +978,7 @@ def markdown_output_errors(
                 text_output_link_errors(
                     name, "/" + name, url, root, base_parts, versions,
                     unbuilt_versions, edition, language,
+                    check_language=not edition,
                 )
             )
     return errors, checked
@@ -1002,7 +1005,7 @@ def feed_output_errors(
             continue
         edition, language = source_edition(name, versions)
 
-        def check(url: str, context: str) -> None:
+        def check(url: str, context: str, *, check_language: bool = True) -> None:
             nonlocal checked
             if not url or url.startswith("#"):
                 return
@@ -1011,6 +1014,7 @@ def feed_output_errors(
                 text_output_link_errors(
                     name, context, url, root, base_parts, versions,
                     unbuilt_versions, edition, language,
+                    check_language=check_language,
                 )
             )
 
@@ -1042,7 +1046,7 @@ def feed_output_errors(
                         description = FeedHTMLParser()
                         description.feed(text)
                         for url in description.urls:
-                            check(url, context)
+                            check(url, context, check_language=not edition)
     return errors, checked
 
 

@@ -242,6 +242,77 @@ class VersionCacheTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.plan()
 
+    def test_record_skips_reusable_and_tolerates_concurrent_peer(self):
+        entry = self.save()
+        stage = self.stage()
+        with mock.patch.object(cache.shutil, "copytree") as copytree:
+            cache.record(self.bundle, entry, stage)
+        copytree.assert_not_called()
+
+        # Replacing a corrupt slot moves it aside instead of deleting destination in place.
+        destination = self.bundle / "1.7"
+        (destination / "receipt.json").write_text("corrupt")
+        removed = []
+        real_rmtree = cache.shutil.rmtree
+
+        def track_rmtree(path, *args, **kwargs):
+            removed.append(pathlib.Path(path))
+            return real_rmtree(path, *args, **kwargs)
+
+        with mock.patch.object(cache.shutil, "rmtree", side_effect=track_rmtree):
+            cache.record(self.bundle, entry, stage)
+        self.assertNotIn(destination, removed)
+        self.assertTrue(cache.reusable(self.bundle, entry))
+
+        # A peer populating destination concurrently during final rename is tolerated.
+        (destination / "receipt.json").write_text("corrupt")
+        real_rename = pathlib.Path.rename
+
+        def raced_rename(path_self, target):
+            if target == destination:
+                real_rename(path_self, target)
+                raise FileExistsError("peer already populated destination")
+            return real_rename(path_self, target)
+
+        with mock.patch.object(pathlib.Path, "rename", raced_rename):
+            cache.record(self.bundle, entry, stage)
+        self.assertTrue(cache.reusable(self.bundle, entry))
+
+    def test_record_replaces_self_consistent_receipt_with_different_digest(self):
+        entry = self.save()
+        refreshed = self.stage("stage-refreshed")
+        (refreshed / "content/en/docs/index.md").write_text("refreshed page")
+        cache.record(self.bundle, entry, refreshed)
+        self.assertTrue(cache.reusable(self.bundle, entry))
+        self.assertEqual(
+            (self.bundle / "1.7/stage/content/en/docs/index.md").read_text(),
+            "refreshed page",
+        )
+
+    def test_restore_rejects_concurrent_swap_and_cleans_output(self):
+        entry = self.save()
+        other_stage = self.stage("other-stage")
+        (other_stage / "content/en/docs/index.md").write_text("other worktree")
+        output = self.root / "restored-raced"
+        real_copytree = cache.shutil.copytree
+
+        def swapped_copytree(_src, dst, *args, **kwargs):
+            with mock.patch.object(cache.shutil, "copytree", real_copytree):
+                return real_copytree(other_stage, dst, *args, **kwargs)
+
+        with mock.patch.object(cache.shutil, "copytree", side_effect=swapped_copytree):
+            self.assertFalse(cache.restore(self.bundle, entry, output))
+        self.assertFalse(output.exists())
+
+        # OSError during copytree also cleans up any partial output and returns False.
+        def failing_copytree(_src, dst, *args, **kwargs):
+            pathlib.Path(dst).mkdir(parents=True, exist_ok=True)
+            raise FileNotFoundError("slot replaced mid-copy")
+
+        with mock.patch.object(cache.shutil, "copytree", side_effect=failing_copytree):
+            self.assertFalse(cache.restore(self.bundle, entry, output))
+        self.assertFalse(output.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

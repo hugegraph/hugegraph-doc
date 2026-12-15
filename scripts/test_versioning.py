@@ -1286,6 +1286,36 @@ class VersionUrlTest(unittest.TestCase):
             # The repair is idempotent.
             self.assertEqual(versioning.normalize_historical_links(assembly, "1.3"), 0)
 
+    def test_historical_links_ignore_data_attributes_and_match_eof(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_name:
+            assembly = Path(temp_name)
+            front = "---\ntitle: fixture\n---\n"
+            for relative in (
+                "content/en/docs/_index.md",
+                "content/en/docs/config.md",
+                "content/cn/docs/_index.md",
+            ):
+                _write_page(assembly, relative, front)
+            page = _write_page(
+                assembly,
+                "content/en/docs/raw.md",
+                front
+                + '<div data-href="/docs/config/" data-src="/docs/img.png"></div>\n'
+                + '<a href="/docs/config/">cfg</a>\n'
+                + '<img src="/docs/img.png">\n'
+                + "href=/docs/config/",
+            )
+            self.assertEqual(versioning.normalize_historical_links(assembly, "1.3"), 3)
+            self.assertEqual(
+                page.read_text(encoding="utf-8"),
+                front
+                + '<div data-href="/docs/config/" data-src="/docs/img.png"></div>\n'
+                + '<a href="/1.3/docs/config/">cfg</a>\n'
+                + '<img src="/1.3/docs/img.png">\n'
+                + "href=/1.3/docs/config/",
+            )
+            self.assertEqual(versioning.normalize_historical_links(assembly, "1.3"), 0)
+
     def test_rejects_artifact_from_unexpected_sha(self) -> None:
         expected = {
             "id": "1.7",
@@ -3379,6 +3409,7 @@ class LatestCheckoutTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "require clean latest content and static"):
             self.run_check(self.SHA, "?? static/new.svg", {"CI": "true"})
         calls = self.run_check(self.SHA, "", {"CI": "true"})
+        self.assertIn("--ignored=matching", calls[1])
         self.assertEqual(calls[1][-3:], ["--", "content", "static"])
 
     def test_build_site_checks_the_checkout_before_any_output(self) -> None:
@@ -3524,6 +3555,17 @@ class LatestSnapshotCheckoutTest(unittest.TestCase):
             self.check(latest)
         with self.assertRaisesRegex(SystemExit, "require clean latest content and static"):
             self.check(self.head)
+
+    def test_ci_rejects_gitignored_files_in_content_and_static(self) -> None:
+        self.write(".gitignore", "content/ignored/\nresources/\n")
+        self.git("add", ".gitignore")
+        self.git("commit", "-qm", "ignore resources")
+        head = self.git("rev-parse", "HEAD")
+        versioning.os.environ["CI"] = "true"
+        self.check(head)
+        self.write("static/resources/x", "ignored\n")
+        with self.assertRaisesRegex(SystemExit, "require clean latest content and static"):
+            self.check(head)
 
 
 class RouteGenerationBaseUrlTest(unittest.TestCase):

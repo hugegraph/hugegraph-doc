@@ -40,7 +40,8 @@
   {{- if and $isDocs $href (not $equivalent) -}}
     {{- $root := "" -}}
     {{- if $native -}}
-      {{- $root = cond (eq $versionID "latest") "" (printf "/%s" $versionID) -}}
+      {{- $root = strings.TrimSuffix "/" $href -}}
+      {{- if $lang }}{{ $root = strings.TrimSuffix (printf "/%s" $lang) $root }}{{ end -}}
     {{- else -}}
       {{- $root = strings.TrimSuffix (printf "/%s" (strings.TrimSuffix "/" $docsPrefix)) (strings.TrimSuffix "/" $href) -}}
     {{- end -}}

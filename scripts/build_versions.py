@@ -154,9 +154,9 @@ def execute(args):
     print(f"timing stages: {time.monotonic() - started:.3f}s "
           f"({', '.join(f'{k}={v}' for k, v in sorted(results.items())) or 'latest only'})",
           flush=True)
-    require_reusable_cache(args, entries)
     if args.stage_only:
         return
+    require_reusable_cache(args, entries)
     script = str(versioning.ROOT / "scripts/versioning.py")
     build = [sys.executable, script, "build", "--resolved-manifest", str(args.resolved_manifest),
              "--stages", str(args.stages), "--site-origin", args.site_origin,
