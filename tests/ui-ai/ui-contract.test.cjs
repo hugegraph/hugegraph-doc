@@ -65,8 +65,7 @@ test('documentation menu has five groups and no duplicate version panel', () => 
 test('backlinks are limited to latest documentation', () => {
   const partial = read('layouts/_partials/backlinks-sources.html');
   const renderer = read('layouts/_partials/backlinks.html');
-  assert.match(partial, /Params\.version/);
-  assert.match(partial, /"latest"/);
+  assert.match(partial, /eq \$page\.Site\.Version\.Name "latest"/);
   assert.match(partial, /\.Section "docs"/);
   assert.match(renderer, /\$shown := first 5/);
   assert.match(renderer, /\$rest := after 5/);
@@ -108,12 +107,13 @@ test('all three version selector surfaces expose one stable route contract', () 
   );
   assert.match(
     read('layouts/_partials/version-link.html'),
-    /partial "version-target\.html"/,
+    /href="\{\{ \$option\.url \}\}"/,
   );
-  assert.match(
-    read('layouts/_partials/version-target.html'),
-    /strings\.TrimSuffix \$docsSuffix/,
-  );
+  const options = read('layouts/_partials/version-options.html');
+  assert.match(options, /partialCached "content\/version-targets\.html"/);
+  assert.match(options, /hugo\.Data\.version_routes\.pages/);
+  assert.match(options, /#hg-version-fallback/);
+  assert.equal(fs.existsSync(path.join(root, 'layouts/_partials/version-target.html')), false);
 });
 
 test('social fallback preserves the supplied HugeGraph and Apache image dimensions', () => {

@@ -190,6 +190,8 @@ for (const locale of ["en", "cn"]) {
 for (const route of ["/docs/", "/cn/docs/"]) {
   test(`disabled AI emits no UI or third-party request at ${route}`, async ({ page }) => {
     expect(process.env.AI_DISABLED_SITE_ROOT, "Build the AI-disabled fixture").toBeTruthy();
+    // Consent granted while AI was enabled must not revive it.
+    await page.addInitScript(() => localStorage.setItem("hg-ai-consent:v2:0b277570-4740-451e-96fa-1e4ac1ac5e88", "granted"));
     const requests = [];
     page.on("request", (request) => {
       if (/kapa\.ai|hcaptcha\.com|kapa-widget-proxy/.test(request.url())) {
@@ -202,6 +204,7 @@ for (const route of ["/docs/", "/cn/docs/"]) {
     await expect(page.locator('[role="option"]').first()).toBeVisible();
     await expect(page.locator("[data-hg-ask-ai]")).toHaveCount(0);
     await expect(page.locator('script[src*="kapa-adapter"]')).toHaveCount(0);
+    await expect(page.locator("#hg-ai-config")).toHaveCount(0);
     expect(requests).toEqual([]);
   });
 }
