@@ -158,10 +158,10 @@ DOCS_NAV_GROUP_TITLES = {
 DOCS_NAV_EXPECTED_STATS = {
     "latest": {
         "groups": 5,
-        "pages": 100,
+        "pages": 101,
         "removed": 4,
         "scopedLinks": 0,
-        "treeSha256": "85f2f209301263b6d6b11eb752a35b68040bacdf814aa82799bc9ea9b3be32f3",
+        "treeSha256": "803ba90480040f6f475fc7cb280795fd78a39306b32ec884ed5e245755819bc8",
     },
     "1.7": {
         "groups": 5,

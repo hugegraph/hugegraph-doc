@@ -40,6 +40,9 @@
             },
             {
               "page": "/docs/quickstart/hugegraph/hugegraph-helm-operations"
+            },
+            {
+              "page": "/docs/quickstart/hugegraph/hugegraph-helm-backup"
             }
           ]
         },
@@ -443,6 +446,11 @@
             {
               "page": "/docs/quickstart/hugegraph/hugegraph-helm-operations",
               "url": "/docs/quickstart/hugegraph/hugegraph-helm-operations/",
+              "children": []
+            },
+            {
+              "page": "/docs/quickstart/hugegraph/hugegraph-helm-backup",
+              "url": "/docs/quickstart/hugegraph/hugegraph-helm-backup/",
               "children": []
             }
           ]
@@ -986,6 +994,11 @@
       "/docs/quickstart/hugegraph/",
       "/docs/quickstart/hugegraph/hugegraph-helm-operations/"
     ],
+    "/docs/quickstart/hugegraph/hugegraph-helm-backup/": [
+      "@group/components",
+      "/docs/quickstart/hugegraph/",
+      "/docs/quickstart/hugegraph/hugegraph-helm-backup/"
+    ],
     "/docs/quickstart/toolchain/": [
       "@group/components",
       "/docs/quickstart/toolchain/"
@@ -1085,6 +1098,11 @@
       "@group/components",
       "/docs/quickstart/hugegraph-ai/",
       "/docs/quickstart/hugegraph-ai/hugegraph-mcp/"
+    ],
+    "/docs/quickstart/hugegraph-ai/hugegraph-llm-sdk/": [
+      "@group/components",
+      "/docs/quickstart/hugegraph-ai/",
+      "/docs/quickstart/hugegraph-ai/hugegraph-llm-sdk/"
     ],
     "/docs/quickstart/hugegraph-ai/hugegraph-ml/": [
       "@group/components",
@@ -1446,11 +1464,6 @@
     "/docs/cla/": [
       "@group/reference",
       "/docs/cla/"
-    ],
-    "/docs/quickstart/hugegraph-ai/hugegraph-llm-sdk/": [
-      "@group/components",
-      "/docs/quickstart/hugegraph-ai/",
-      "/docs/quickstart/hugegraph-ai/hugegraph-llm-sdk/"
     ]
   },
   "children_by_url": {
@@ -1465,7 +1478,8 @@
       "/docs/quickstart/hugegraph/hugegraph-hstore",
       "/docs/quickstart/hugegraph/hugegraph-pd",
       "/docs/quickstart/hugegraph/hugegraph-helm",
-      "/docs/quickstart/hugegraph/hugegraph-helm-operations"
+      "/docs/quickstart/hugegraph/hugegraph-helm-operations",
+      "/docs/quickstart/hugegraph/hugegraph-helm-backup"
     ],
     "/docs/quickstart/toolchain/": [
       "/docs/quickstart/toolchain/visualization",
