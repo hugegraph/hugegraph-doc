@@ -649,7 +649,7 @@ Connecting to HugeGraphServer (http://127.0.0.1:8080/graphs)......OK
 | `-g` | `g1`、`G1`、`zgc`、`ZGC` | JVM 默认值 | 选择垃圾回收器（`g1`/`G1` 设置 `-XX:+UseG1GC`；`zgc`/`ZGC` 设置 `-XX:+UseZGC`）。不填则使用 JVM 默认收集器配置 |
 | `-m` | `true`、`false` | `false` | 安装基于 crontab 的监控任务（`bin/start-monitor.sh`），仅用于虚拟机和物理机部署 |
 | `-p` | `true`、`false` | `false` | 预加载示例图，见 5.1.4 |
-| `-s` | `true`、`false` | `true` | 检查 DNS 缓存策略。仅在 `legacy` 模式下安装 `HugeSecurityManager`。此参数不切换脚本模式。 |
+| `-s` | `true`、`false` | `true` | 检查 DNS 缓存策略（Java 17 至 23，`conf/java-security.properties`）。仅在 `legacy` 模式下安装 `HugeSecurityManager`。 |
 | `-j` | JVM 参数 | 空 | 追加到服务命令行的额外 JVM 参数 |
 | `-t` | 秒 | `30` | 判定启动失败前等待服务响应的时长 |
 | `-y` | `true`、`false` | `false` | 开启 OpenTelemetry agent 上报链路追踪 |
