@@ -57,9 +57,14 @@ markmap:
 
 从 HugeGraph 1.8.0 开始使用 **Java 17**；**1.7.0 是最后一个支持 Java 11 的版本**。
 所有模块的源码构建要求 **JDK 17 和 Maven 3.6.3 或更高版本**，Server、PD 和 Store 的运行环境统一使用 **JDK 17**。
-Server 安全检查（`-s true`）要求 Java 17 到 23 以及可读的 `conf/java-security.properties`；在 Java 24 或更高版本上，需以 `-s false` 启动 Server（JDK 24 通过 JEP 486 移除了 Security Manager）。
 
-从 1.8.0 起，Server 和 Store 默认启用 Groovy 脚本策略。`-s false` 不会关闭脚本策略。升级前请阅读[安全指南](/cn/docs/guides/security/)。
+从 1.8.0 起，Server 和 Store 默认启用 Groovy 脚本策略（`policy`）。Server 启动参数 `-s` 单独控制安全检查。
+
+- 使用默认值 `-s true` 时，启动脚本要求 Java 17 至 23，以及可读的 `conf/java-security.properties` 或等效的 JVM 配置。
+- 在 Java 24 及以上版本中，即使使用 `policy` 模式，启动脚本也要求指定 `-s false`。这会跳过 DNS 缓存检查，Groovy 脚本策略仍然生效。
+- 临时切换到 `legacy` 模式时，请使用 Java 17 至 23 并开启 `-s true` 以安装 `HugeSecurityManager`。Java 24 已移除此能力（JEP 486）。
+
+升级前请阅读[安全指南](/cn/docs/guides/security/)。
 
 **在继续阅读前，请先执行 `java -version` 命令确认 JDK 版本。**
 
