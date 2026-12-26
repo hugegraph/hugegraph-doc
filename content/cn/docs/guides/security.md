@@ -10,6 +10,12 @@ weight: 7
 > **生产环境安全要求**
 >
 > HugeGraph 默认不启用用户认证。生产环境必须启用认证与授权、将 `white_ip.status` 设为 `enable` 并启用和维护 IP 白名单，同时按最小权限为账号授权；不得将 Gremlin、Cypher 等查询接口直接暴露到公网。白名单管理方式见 [IP 白名单 API](/cn/docs/clients/restful-api/other/)。生产部署还必须隔离 Server 进程，可使用 [Docker 或 Kubernetes](/cn/docs/quickstart/hugegraph/hugegraph-server/#31-使用-docker-容器-便于测试) 等容器环境。
+
+从 1.8.0 起，默认的 Groovy 脚本模式（`policy`）会检查 Gremlin 查询和任务、Schema 模板及 Store 扫描过滤条件。
+请保持认证与授权开启，通过 REST 管理接口操作账号和角色。升级前请验证已有脚本、序列化器和插件，并移除安装 SecurityManager 的 JVM 参数。
+
+迁移期间如需恢复旧行为，可在受影响的 Server 和 Store JVM 上设置 `-Dhugegraph.script.security.mode=legacy` 并重启。
+这会关闭新增的脚本检查，请保持 Server 安全检查开启并限制网络访问。迁移完成后移除该参数并逐一重启。
 >
 > Server 标准配置将鉴权代理的审计记录写入 `audit-*.log`。部署时必须保留并限制这些日志的读取权限。`auth.audit_log_rate` 只控制每用户的最大日志输出速率，不是审计日志的启停开关。
 

@@ -62,6 +62,9 @@ Build all modules with **JDK 17 and Maven 3.6.3 or later**, and run Server, PD a
 Server security check (`-s true`) requires Java 17 to 23 and a readable `conf/java-security.properties`;
 on Java 24 or later, start Server with `-s false` (JDK 24+ dropped Security Manager via JEP 486).
 
+Starting with 1.8.0, Server and Store use Groovy script policies by default.
+The `-s false` option leaves these policies active. See the [security guide](/docs/guides/security/) before upgrading.
+
 **Before continuing, run `java -version` to confirm your JDK version.**
 
 > [!NOTE]
@@ -658,7 +661,7 @@ This indicates the successful creation of the sample graph.
 | `-g` | `g1`, `G1`, `zgc`, `ZGC` | JVM default | Garbage collector to use (`g1`/`G1` sets `-XX:+UseG1GC`; `zgc`/`ZGC` sets `-XX:+UseZGC`). Omitting `-g` uses the JVM default collector. |
 | `-m` | `true`, `false` | `false` | Install the cron-based monitor task (`bin/start-monitor.sh`). For VM and bare-metal deployments only. |
 | `-p` | `true`, `false` | `false` | Preload the sample graph, as in 5.1.4. |
-| `-s` | `true`, `false` | `true` | Enable `HugeSecurityManager`; requires Java 17 to 23 and readable `conf/java-security.properties`. On Java 24+, start with `-s false`. |
+| `-s` | `true`, `false` | `true` | Check the DNS cache policy. Install `HugeSecurityManager` only in `legacy` mode. The script mode is independent. |
 | `-j` | JVM options | empty | Extra JVM options appended to the server command line. |
 | `-t` | seconds | `30` | How long to wait for the service to answer before reporting a failed startup. |
 | `-y` | `true`, `false` | `false` | Enable the OpenTelemetry agent for traces. |

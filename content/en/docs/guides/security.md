@@ -10,6 +10,14 @@ weight: 7
 > **Production security requirements**
 >
 > HugeGraph disables user authentication by default. In production, enable authentication and authorization, set `white_ip.status=enable`, maintain the IP allowlist, and grant minimum permissions. Do not expose Gremlin, Cypher, or other query endpoints directly to the public network. See the [IP allowlist API](/docs/clients/restful-api/other/). Isolate the Server process, for example with [Docker or Kubernetes](/docs/quickstart/hugegraph/hugegraph-server/#31-use-docker-container-convenient-for-testdev).
+
+Starting with 1.8.0, the default Groovy script mode (`policy`) checks Gremlin queries and jobs, schema templates and Store scan filters.
+Keep authentication and authorization enabled. Use the REST management APIs for accounts and roles.
+Test existing scripts, serializers and plugins before upgrading. Remove any JVM option that installs a SecurityManager.
+
+If migration requires the previous behavior, set `-Dhugegraph.script.security.mode=legacy` on each affected Server and Store JVM and restart it.
+This disables the new script checks. Keep the Server security check enabled and restrict network access.
+Remove the override and restart each process after migration.
 >
 > Standard Server configuration writes authentication-proxy audit records to `audit-*.log`. Retain these files and restrict read access. `auth.audit_log_rate` controls the maximum per-user log output rate rather than serving as a dedicated audit-log on/off switch.
 
