@@ -13,6 +13,17 @@ weight: 7
 >
 > Server 标准配置将鉴权代理的审计记录写入 `audit-*.log`。部署时必须保留并限制这些日志的读取权限。`auth.audit_log_rate` 只控制每用户的最大日志输出速率，不是审计日志的启停开关。
 
+从 1.8.0 起，默认的 Groovy 脚本模式（`policy`）会检查 Gremlin 查询和任务、Schema 模板及 Store 扫描过滤条件。
+请保持认证与授权开启，通过 REST 管理接口操作账号和角色。升级前请验证已有脚本、序列化器和插件，并移除安装 SecurityManager 的 JVM 参数。
+
+启用鉴权后，`policy` 模式会在执行脚本或字节码前检查目标图的 `GREMLIN` 资源权限（`EXECUTE`）。即使只计算常量表达式，也需要此权限。
+在多图部署中发起同步查询时，请用 `aliases` 指定目标图或遍历源。每个目标都要通过检查。同步查询省略别名时，用户需要对所有已注册图拥有执行权限。
+异步 Gremlin 任务由请求 URL 指定目标图，请勿传入 `aliases`。提交任务还需要目标图的任务权限。图数据的读写权限需单独授予。
+
+迁移期间如需恢复旧行为，可在受影响的 Server 和 Store JVM 上设置 `-Dhugegraph.script.security.mode=legacy` 并重启。
+这会关闭新增的脚本检查。请限制网络访问，使用 Java 17 至 23，并保持 Server 安全检查开启（`-s true`）。
+Java 24 及以上版本无法安装 `HugeSecurityManager`，请保留 `policy` 模式。迁移完成后移除该参数并逐一重启。
+
 > [!WARNING]
 > **漏洞报告范围**
 >

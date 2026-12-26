@@ -13,6 +13,21 @@ weight: 7
 >
 > Standard Server configuration writes authentication-proxy audit records to `audit-*.log`. Retain these files and restrict read access. `auth.audit_log_rate` controls the maximum per-user log output rate rather than serving as a dedicated audit-log on/off switch.
 
+Starting with 1.8.0, the default Groovy script mode (`policy`) checks Gremlin queries and jobs, schema templates and Store scan filters.
+Keep authentication and authorization enabled. Use the REST management APIs for accounts and roles.
+Test existing scripts, serializers and plugins before upgrading. Remove any JVM option that installs a SecurityManager.
+
+With authentication enabled, `policy` checks `EXECUTE` on the target graph's `GREMLIN` resource before running scripts or bytecode.
+This includes constant expressions. For synchronous queries on a multi-graph Server, use `aliases` to specify the graphs or traversal sources.
+Each target requires an execution grant. Without aliases, synchronous queries require execution rights on every registered graph.
+For asynchronous Gremlin jobs, the request URL selects the graph. Omit `aliases` and grant task permissions on that graph as well.
+Grant read and write access to graph data separately.
+
+If migration requires the previous behavior, set `-Dhugegraph.script.security.mode=legacy` on each affected Server and Store JVM and restart it.
+This disables the new script checks. Restrict network access and keep the Server security check enabled (`-s true`) on Java 17–23.
+Java 24 and later cannot install `HugeSecurityManager`. Keep `policy` mode on those runtimes.
+Remove the override and restart each process after migration.
+
 > [!WARNING]
 > **Vulnerability reporting scope**
 >
