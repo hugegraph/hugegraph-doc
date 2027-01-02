@@ -105,6 +105,8 @@ For an authenticated Server, append `--username` and `--password` (or `--token`)
    The first query returns Alice with age `29` and Bob with age `31`. The second returns `docs-smoke-bob`.
 {.steps}
 
+{{< asciinema file="/casts/loader-local-import.cast" title="HugeGraph-Loader local file import walkthrough" speed="1" idleTimeLimit="2" markers="0.2:Inspect CSV & config,3.25:Run import,7.1:Gremlin verify" >}}
+
 For other inputs, continue with the [mapping reference](#33-write-data-source-mapping-file).
 The [bundled full example](#4-complete-example) also includes software vertices and edge properties.
 

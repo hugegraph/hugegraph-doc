@@ -103,6 +103,8 @@ search_boost: 1.6
    第一条查询返回 Alice 的年龄 `29`、Bob 的年龄 `31`，第二条返回 `docs-smoke-bob`。
 {.steps}
 
+{{< asciinema file="/casts/loader-local-import.cast" title="HugeGraph-Loader 本地文件导入实录" speed="1" idleTimeLimit="2" markers="0.2:查看 CSV 与配置,3.25:执行导入,7.1:Gremlin 校验" >}}
+
 导入其他数据源时，继续阅读[映射文件参考](#33-编写数据源映射文件)。
 [内置完整示例](#4-完整示例)还包含软件顶点和边属性。
 
