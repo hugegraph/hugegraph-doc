@@ -57,10 +57,13 @@
   {{- end -}}
 {{- end -}}
 {{- if not $rows -}}{{- errorf "%s: asf-downloads release %s has no artifacts" $position $version -}}{{- end -}}
+{{- if eq $mode "latest" }}
 <section class="hg-asf-release" id="hg-dl-{{ replace $version "." "-" }}">
-  {{- if ne $mode "latest" }}
-  <h4 class="hg-asf-release__heading">{{ $version }}</h4>
-  {{- end }}
+{{- else }}
+<details class="hg-asf-release td-callout td-callout--details td-callout--collapsible" id="hg-dl-{{ replace $version "." "-" }}">
+  <summary class="td-callout__title"><span class="td-callout__label">{{ $version }} · {{ $release.date }}</span><i class="td-callout__marker fa-solid fa-chevron-down" aria-hidden="true"></i></summary>
+  <div class="td-callout__body">
+{{- end }}
   <ul class="hg-asf-release__meta">
     <li><strong>{{ T "download_release_version" }}:</strong> {{ $version }}</li>
     <li><strong>{{ T "download_release_date" }}:</strong> {{ $release.date }}</li>
@@ -97,7 +100,12 @@
       </table>
     </div>
   </div>
+{{- if eq $mode "latest" }}
 </section>
+{{- else }}
+  </div>
+</details>
+{{- end }}
 {{- end -}}
 {{- if eq $mode "latest" }}
 <p class="hg-asf-release__note">{{ T "download_asf_note" }}</p>
