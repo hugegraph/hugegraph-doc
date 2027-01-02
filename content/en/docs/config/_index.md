@@ -13,6 +13,6 @@ This section covers HugeGraph-Server configuration files, available options, aut
 
 ## Backend Configuration
 
-- [HBase Backend Configuration](config-backend-hbase)
-- [HStore Backend Configuration](config-backend-hstore)
-- [RocksDB Backend Configuration](config-backend-rocksdb)
+- [HBase Backend Configuration](backend/hbase)
+- [HStore Backend Configuration](backend/hstore)
+- [RocksDB Backend Configuration](backend/rocksdb)

@@ -13,6 +13,6 @@ weight: 4
 
 ## 后端配置
 
-- [HBase 后端配置](config-backend-hbase)
-- [HStore 后端配置](config-backend-hstore)
-- [RocksDB 后端配置](config-backend-rocksdb)
+- [HBase 后端配置](backend/hbase)
+- [HStore 后端配置](backend/hstore)
+- [RocksDB 后端配置](backend/rocksdb)
