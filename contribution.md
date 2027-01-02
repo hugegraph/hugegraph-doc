@@ -117,9 +117,9 @@ legacy redirect). All checks remain enabled. Stage timings are printed as
 duration and must not be added twice. Each event uses at most two runners.
 
 - PRs run only the read-only `deploy` check.
-- A push to `master` runs one build. For documentation, the same runner publishes
+- A push to `master` runs one build (`Build & verify (push)`). For documentation, the same runner publishes
   the local site. For site code, the build uploads the site after the blocking
-  browser suite passes. A separate `publish` job downloads that artifact by ID.
+  browser suite passes. A separate `publish` job (`Publish validated site`) downloads that artifact by ID.
 - Manual dispatches build the candidate in `deploy` and use the same separate
   publisher. The publisher never checks out source or runs candidate scripts.
 
@@ -160,7 +160,8 @@ the baseline. Code examples are excluded from heading and table checks.
 Deferred browser checks run on the same runner after publishing to `asf-site`.
 The job summary records publication before those checks start. A failed suite
 marks the workflow red and leaves the site live. Inspect the Playwright report and fix or revert the source change on
-`master` as appropriate. Visual captures remain advisory. A newer push may
+`master` as appropriate. Visual captures remain advisory and run in the `deploy`
+job on pull requests and manual dispatches rather than on `master` pushes. A newer push may
 cancel a superseded run, including unfinished post-publication checks. Rerunning a
 documentation job repeats the build and publication. For site code, rerun only
 the failed `publish` job while the artifact is available. For either push path,

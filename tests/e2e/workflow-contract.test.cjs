@@ -22,10 +22,12 @@ test("each event starts one build and at most one separate publisher", () => {
   assert.match(read, /permissions: \{ contents: read \}/);
   assert.match(read, /ref: \$\{\{ github.event.pull_request.head.sha \|\| github.sha \}\}/);
   assert.match(read, /uses: \.\/resolved\/build-site/);
+  assert.match(master, /^    name: Build & verify \(push\)$/m);
   assert.match(master, /^    if: github.event_name == 'push' && github.ref == 'refs\/heads\/master'$/m);
   assert.match(master, /ref: \$\{\{ github.sha \}\}/);
   assert.match(master, /uses: \.\/\.github\/actions\/build-site/);
   assert.equal((workflow.match(/persist-credentials: false/g) ?? []).length, 2);
+  assert.match(publish, /^    name: Publish validated site$/m);
   assert.match(publish, /needs: \[build, master\]\s+if: >-\s+!cancelled\(\) && github.ref == 'refs\/heads\/master'/);
   for (const [event, job] of [["push", "master"], ["workflow_dispatch", "build"]]) {
     assert.ok(publish.includes(`github.event_name == '${event}' && needs.${job}.result == 'success' && needs.${job}.outputs.artifact_id != ''`));
@@ -79,7 +81,8 @@ test("paired upgrade evidence is conditional, advisory and isolated from publica
   }
   assert.match(read, /oink-evidence\/before-browser/);
   assert.match(read, /oink-evidence\/after-browser/);
-  assert.doesNotMatch(jobBody("publish"), /capture_oink_evidence/);
+  assert.doesNotMatch(jobBody("master"), /test:visual|visual-evidence/);
+  assert.doesNotMatch(jobBody("publish"), /capture_oink_evidence|test:visual|visual-evidence/);
   assert.doesNotMatch(workflow, /playwright install|npx playwright/);
   assert.equal((site.match(/run: npm ci/g) ?? []).length, 1);
 });
