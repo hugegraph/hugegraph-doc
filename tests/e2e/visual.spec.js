@@ -49,7 +49,7 @@ const states = [
     return [
       [`${language}-adopted-blog-desktop`, `${prefix}/blog/`, { width: 1440, height: 1000 }, "light", "blog"],
       [`${language}-adopted-toplingdb-desktop`, `${prefix}/blog/2025/10/09/toplingdb-quick-start/`, { width: 1440, height: 1000 }, "light", "series"],
-      [`${language}-adopted-rocksdb-desktop`, `${prefix}/docs/config/config-backend-rocksdb/`, { width: 1440, height: 1000 }, "light", "filetree"],
+      [`${language}-adopted-rocksdb-desktop`, `${prefix}/docs/config/backend/rocksdb/`, { width: 1440, height: 1000 }, "light", "filetree"],
       [`${language}-adopted-server-desktop`, `${prefix}/docs/quickstart/hugegraph/hugegraph-server/`, { width: 1440, height: 1000 }, "light", "cards"],
       [`${language}-adopted-tools-mobile`, `${prefix}/docs/quickstart/toolchain/hugegraph-tools/`, { width: 390, height: 844 }, "light", "tabs"]
     ];
