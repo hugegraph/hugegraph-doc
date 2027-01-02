@@ -40,15 +40,15 @@ const BODY_CASES = {
     ["restserver.connection_max_requests", "/docs/config/config-option/"],
     ["auth.token_secret", "/docs/config/config-authentication/"],
     ["target-trust-store-password", "/docs/config/config-https/"],
-    ["rocksdb.min_write_buffer_number_to_merge", "/docs/config/config-backend-rocksdb/"]
+    ["rocksdb.min_write_buffer_number_to_merge", "/docs/config/backend/rocksdb/"]
   ],
   cn: [
     ["restserver.connection_max_requests", "/cn/docs/config/config-option/"],
     ["auth.token_secret", "/cn/docs/config/config-authentication/"],
     ["target-trust-store-password", "/cn/docs/config/config-https/"],
-    ["rocksdb.min_write_buffer_number_to_merge", "/cn/docs/config/config-backend-rocksdb/"],
+    ["rocksdb.min_write_buffer_number_to_merge", "/cn/docs/config/backend/rocksdb/"],
     ["重启后继续有效", "/cn/docs/config/config-authentication/"],
-    ["全键布隆过滤器", "/cn/docs/config/config-backend-rocksdb/"],
+    ["全键布隆过滤器", "/cn/docs/config/backend/rocksdb/"],
     ["服务端私钥", "/cn/docs/config/config-https/"]
   ]
 };
