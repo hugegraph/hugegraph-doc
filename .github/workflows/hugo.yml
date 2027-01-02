@@ -213,6 +213,7 @@ jobs:
   # The existing token is job-scoped. This job can publish documentation
   # directly, so it has write access even when site changes require a handoff.
   master:
+    name: Build & verify (push)
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     timeout-minutes: 80
@@ -280,27 +281,11 @@ jobs:
             tests/e2e/test-results-compat
           retention-days: 7
           if-no-files-found: warn
-      - name: Capture advisory visual states
-        if: steps.site.outputs.browser_mode != 'skip'
-        continue-on-error: true
-        working-directory: tests/e2e
-        env:
-          SITE_ROOT: ${{ runner.temp }}/public-site
-        run: npm run test:visual
-      - name: Upload advisory visual evidence
-        if: ${{ !cancelled() && steps.site.outputs.browser_mode != 'skip' }}
-        continue-on-error: true
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: visual-evidence-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            tests/e2e/visual-results
-          retention-days: 7
-          if-no-files-found: warn
 
   # Only one upstream job runs per event. A nonempty artifact ID is emitted
   # only for a fully tested site. This runner never checks out source code.
   publish:
+    name: Publish validated site
     needs: [build, master]
     if: >-
       !cancelled() && github.ref == 'refs/heads/master' &&
